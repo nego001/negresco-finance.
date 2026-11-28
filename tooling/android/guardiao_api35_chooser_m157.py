@@ -166,6 +166,25 @@ def final_band_recovery(nodes,w,h,region):
         return None
     return x,start,x,end
 
+def upward_measured_recovery(nodes,w,h,region):
+    """M173: only an upward measured gesture, inside the observed viewport."""
+    g=final_band_recovery(nodes,w,h,region)
+    if g is None:
+        return "geometry-unconfirmed",None
+    if g[1]<=g[3]:
+        return "downward-disallowed",None
+    # Keep gesture endpoints away from screen edge and sheet dismissal area.
+    top,bottom=int(h*.13),int(h*.88)
+    if not (top<g[1]<bottom and top<g[3]<bottom):
+        return "gesture-outside-safe-band",None
+    x1,y1,x2,y2=region
+    labels=[rect(n.get("bounds"),w,h) for n in nodes
+            if n.get("package") in PACKAGES and LABEL in (n.get("text"),n.get("content-desc"))]
+    if not labels or any(b is None or not
+            (x1<=b[0]<b[2]<=x2 and y1<=b[1]<b[3]<=y2) for b in labels):
+        return "label-outside-scroll-region",None
+    return "upward-measured",g
+
 def receiver_registered():
     raw=base.adb("shell","cmd","package","query-activities","--brief","-a","android.intent.action.SEND","-t","application/pdf",timeout=15)
     return any(line.strip() in (COMPONENT,"com.negresco.pdfreceiver.lab/com.negresco.pdfreceiver.lab.ReceiverActivity") for line in raw.splitlines())
@@ -205,6 +224,7 @@ def find_receiver():
     ambiguity_scrolls=0
     final_recovery_used=False
     final_foreground_recheck_used=False
+    early_measured_used=False
     for _ in range(12):
         if not base.chooser_present():
             previous=None
@@ -241,9 +261,28 @@ def find_receiver():
                 scrolls<3 and ambiguity_scrolls<2)
             if category in ("target-ambiguous","target-disabled","target-parent-unconfirmed","target-parent-unsafe","target-label-ambiguous","target-overlapped") and not recovering:
                 raise RuntimeError("unsafe chooser target")
+            # M173: avoid the observed overshoot/duplicate sequence when a
+            # unique off-band label already has a safe upward path.
+            if category=="target-outside-safe-band" and scrolls==0 and not early_measured_used and region is not None:
+                early_measured_used=True
+                reason,gesture=upward_measured_recovery(nodes,w,h,region)
+                print("ENV (LAB): M173 initial measured policy="+reason,flush=True)
+                if gesture is not None:
+                    if not base.chooser_present():
+                        raise RuntimeError("chooser foreground lost")
+                    base.adb("shell","input","swipe",*(str(v) for v in gesture),"500")
+                    scrolls+=1
+                    print("ENV (LAB): M173 initial upward measured recovery",flush=True)
+                    time.sleep(.65)
+                    continue
             if (category=="target-outside-safe-band" and scrolls==3 and
                 ambiguity_scrolls==2 and not final_recovery_used and region is not None):
-                gesture=final_band_recovery(nodes,w,h,region)
+                reason,gesture=upward_measured_recovery(nodes,w,h,region)
+                print("ENV (LAB): M173 final measured policy="+reason,flush=True)
+                if gesture is None:
+                    # Do not repeatedly evaluate a rejected final gesture.
+                    final_recovery_used=True
+                    raise RuntimeError("M173 final measured gesture rejected")
                 if gesture is not None:
                     if not base.chooser_present():
                         raise RuntimeError("chooser foreground lost")

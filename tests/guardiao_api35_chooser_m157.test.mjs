@@ -145,3 +145,41 @@ test('M171 passive post-gesture foreground recovery has bounded observations and
  assert.match(p,/final_foreground_recheck_used=True/);
  assert.match(p,/if observe_final_foreground_loss\(\):/);
 });
+
+test('M173 prefers verified upward recovery initially and refuses downward or out-of-region measured gestures',()=>{
+ const code=[
+  'import sys',
+  "sys.path.insert(0,'tooling/android')",
+  'import guardiao_api35_chooser_m157 as m',
+  "p={'package':'com.android.intentresolver','clickable':'true','enabled':'true','bounds':'[100,690][300,790]','_tap_bounds':'[100,690][300,790]'}",
+  "n={'package':p['package'],'enabled':'true','text':m.LABEL,'bounds':'[120,730][280,760]','_tap_bounds':p['bounds']}",
+  "r={'package':p['package'],'enabled':'true','scrollable':'true','bounds':'[0,100][400,790]'}",
+  "q={**p,'bounds':'[100,300][300,500]','_tap_bounds':'[100,300][300,500]'}",
+  "z={**n,'bounds':'[120,350][280,410]','_tap_bounds':q['bounds']}",
+  "u={**p,'bounds':'[100,10][300,100]','_tap_bounds':'[100,10][300,100]'}",
+  "v={**n,'bounds':'[120,20][280,60]','_tap_bounds':u['bounds']}",
+  'region=(0,100,400,790); off=[p,n,r]; exact=[q,z,r]',
+  'reason,g=m.upward_measured_recovery(off,400,800,region)',
+  'assert reason=="upward-measured" and g[1]>g[3]',
+  'assert m.upward_measured_recovery([u,v,r],400,800,region)==("downward-disallowed",None)',
+  "s={**r,'bounds':'[0,100][400,740]'}",
+  'assert m.upward_measured_recovery([p,n,s],400,800,(0,100,400,740))==("label-outside-scroll-region",None)',
+  'assert m.upward_measured_recovery(off+[dict(r)],400,800,region)==("geometry-unconfirmed",None)',
+  'm.receiver_registered=lambda:True',
+  'm.base.chooser_present=lambda:True',
+  'm.base.screen_size=lambda:(400,800)',
+  'm.time.sleep=lambda _:None',
+  'it=iter([off,exact,exact]); calls=[]',
+  'm.base.xml_nodes=lambda:next(it)',
+  'def adb(*args,**kwargs):',
+  " if args[:3]==('shell','getprop','ro.build.version.sdk'): return '35'",
+  " assert args[:3]==('shell','input','swipe'),args",
+  ' calls.append(args); return ""',
+  'm.base.adb=adb',
+  'assert m.find_receiver()==z',
+  'assert len(calls)==1 and calls[0][-1]=="500"',
+  'assert int(calls[0][4])>int(calls[0][6])',
+ ].join('\n');
+ const x=spawnSync('python3',['-B','-c',code],{encoding:'utf8',timeout:30000});
+ assert.equal(x.status,0,x.stderr);
+});
