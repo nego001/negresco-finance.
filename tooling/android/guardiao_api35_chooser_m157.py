@@ -170,6 +170,29 @@ def receiver_registered():
     raw=base.adb("shell","cmd","package","query-activities","--brief","-a","android.intent.action.SEND","-t","application/pdf",timeout=15)
     return any(line.strip() in (COMPONENT,"com.negresco.pdfreceiver.lab/com.negresco.pdfreceiver.lab.ReceiverActivity") for line in raw.splitlines())
 
+def observe_final_foreground_loss():
+    """M171: at most three passive rechecks after the measured gesture.
+    Never relaunch, swipe, tap, or infer that a PDF was delivered.
+    """
+    allowed={"negresco-app","system-chooser","system-ui","other-or-unknown","unknown"}
+    for _ in range(3):
+        try:
+            environment=base.safe_environment_summary()
+            focus=environment.get("foregroundCategory")
+            focus=focus if focus in allowed else "unknown"
+            alive=environment.get("appProcessAlive") is True
+            print("ENV (LAB): M171 post-gesture foreground="+focus+
+                  " app-alive="+("yes" if alive else "no"),flush=True)
+            if not alive:
+                return False
+            if focus=="system-chooser" and base.chooser_present():
+                print("ENV (LAB): M171 chooser foreground re-observed",flush=True)
+                return True
+        except (RuntimeError,subprocess.TimeoutExpired):
+            print("ENV (LAB): M171 post-gesture observation unavailable",flush=True)
+        time.sleep(.5)
+    return False
+
 def find_receiver():
     if base.adb("shell","getprop","ro.build.version.sdk",timeout=15).strip()!="35":
         raise RuntimeError("API35 chooser scope required")
@@ -181,8 +204,16 @@ def find_receiver():
     previous=None
     ambiguity_scrolls=0
     final_recovery_used=False
+    final_foreground_recheck_used=False
     for _ in range(12):
         if not base.chooser_present():
+            previous=None
+            if final_recovery_used and not final_foreground_recheck_used:
+                final_foreground_recheck_used=True
+                if observe_final_foreground_loss():
+                    # Fresh observations only: no reuse of prior target.
+                    continue
+            print("ENV (LAB): M171 chooser foreground lost",flush=True)
             raise RuntimeError("chooser foreground lost")
         reasons=[]
         try:
@@ -242,4 +273,5 @@ def find_receiver():
                 if recovering:
                     print("ENV (LAB): M167 duplicate-only bounded exploration",flush=True)
         time.sleep(.65)
+    print("ENV (LAB): M171 chooser snapshot budget exhausted",flush=True)
     raise RuntimeError("API35 exact chooser receiver not confirmed")

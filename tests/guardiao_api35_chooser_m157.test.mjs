@@ -110,3 +110,38 @@ test('M168 permits exactly one measured off-band recovery after duplicate budget
   const x=spawnSync('python3',['-B','-c',code],{encoding:'utf8',timeout:30000});
   assert.equal(x.status,0,x.stderr);
 });
+
+test('M171 passive post-gesture foreground recovery has bounded observations and no input actions',()=>{
+ const code=[
+  'import sys,io,contextlib',
+  "sys.path.insert(0,'tooling/android')",
+  'import guardiao_api35_chooser_m157 as m',
+  'm.time.sleep=lambda _:None',
+  'def run(envs,visible,expected,count):',
+  ' e=iter(envs); v=iter(visible); calls=[]',
+  ' def env(): calls.append(1); return next(e)',
+  ' m.base.safe_environment_summary=env',
+  ' m.base.chooser_present=lambda:next(v)',
+  ' def forbidden(*a,**k): raise AssertionError("input or restart forbidden")',
+  ' m.base.adb=forbidden',
+  ' out=io.StringIO()',
+  ' with contextlib.redirect_stdout(out): actual=m.observe_final_foreground_loss()',
+  ' assert actual is expected and len(calls)==count',
+  ' assert "private-value" not in out.getvalue()',
+  ' return out.getvalue()',
+  'app={"appProcessAlive":True,"foregroundCategory":"negresco-app"}',
+  'chooser={"appProcessAlive":True,"foregroundCategory":"system-chooser"}',
+  'dead={"appProcessAlive":False,"foregroundCategory":"system-chooser"}',
+  'assert "re-observed" in run([app,chooser],[True],True,2)',
+  'assert "re-observed" not in run([app]*3,[],False,3)',
+  'run([chooser]*3,[False]*3,False,3)',
+  'run([dead],[],False,1)',
+  'run([{"appProcessAlive":True,"foregroundCategory":"private-value"}]*3,[],False,3)',
+ ].join('\n');
+ const x=spawnSync('python3',['-B','-c',code],{encoding:'utf8',timeout:30000});
+ assert.equal(x.status,0,x.stderr);
+ const p=readFileSync('tooling/android/guardiao_api35_chooser_m157.py','utf8');
+ assert.match(p,/if final_recovery_used and not final_foreground_recheck_used:/);
+ assert.match(p,/final_foreground_recheck_used=True/);
+ assert.match(p,/if observe_final_foreground_loss\(\):/);
+});
