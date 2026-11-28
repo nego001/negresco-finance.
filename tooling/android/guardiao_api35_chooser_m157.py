@@ -115,6 +115,57 @@ def ambiguity_scroll_region(nodes,w,h,reason):
         (r:=rect(n.get("bounds"),w,h)) is not None and r[2]-r[0]>=w//3 and r[3]-r[1]>=h//8]
     return regions[0] if len(regions)==1 else None
 
+def final_band_recovery(nodes,w,h,region):
+    """M168: one measured scroll for a uniquely verified off-band label."""
+    if type(nodes) is not list or len(nodes)>2500 or any(type(n) is not dict for n in nodes):
+        return None
+    if type(w) is not int or type(h) is not int or not (200<=w<=5000 and 200<=h<=5000):
+        return None
+    # Require one actual enabled scroll node, not deduplicated rectangles.
+    regions=[r for n in nodes if n.get("package") in PACKAGES and
+        n.get("scrollable")=="true" and n.get("enabled")=="true" and
+        (r:=rect(n.get("bounds"),w,h)) is not None and r[2]-r[0]>=w//3 and r[3]-r[1]>=h//8]
+    if len(regions)!=1 or regions[0]!=region:
+        return None
+    matches=[n for n in nodes if n.get("package") in PACKAGES and LABEL in (n.get("text"),n.get("content-desc"))]
+    if not matches or any(n.get("enabled")!="true" for n in matches):
+        return None
+    if len({n.get("bounds") for n in matches})!=1 or len({n.get("_tap_bounds") for n in matches})!=1:
+        return None
+    label=rect(matches[0].get("bounds"),w,h)
+    raw=matches[0].get("_tap_bounds")
+    parent=rect(raw,w,h)
+    parents=[n for n in nodes if n.get("package") in PACKAGES and n.get("clickable")=="true" and n.get("enabled")=="true" and n.get("bounds")==raw and n.get("_tap_bounds")==raw]
+    if label is None or parent is None or len(parents)!=1:
+        return None
+    a,b,c,d=parent
+    if c-a<16 or d-b<16 or (c-a)*(d-b)>w*h//2:
+        return None
+    if not (a<=label[0]<label[2]<=c and b<=label[1]<label[3]<=d):
+        return None
+    x1,y1,x2,y2=region
+    center=(label[1]+label[3])//2
+    top,bottom=int(h*.13),int(h*.88)
+    if top<center<bottom:
+        return None
+    # Move the label toward the interior of the safe band, not by a
+    # guessed fixed direction. Bound the gesture to the observed region.
+    aim=top+max(12,h//25) if center<=top else bottom-max(12,h//25)
+    signed=aim-center
+    cap=(y2-y1)//4
+    if cap<12:
+        return None
+    distance=min(cap,max(12,abs(signed)))
+    middle=(y1+y2)//2
+    start=middle-distance//2
+    end=start+distance
+    if signed<0:
+        start,end=end,start
+    x=(x1+x2)//2
+    if not (x1<x<x2 and y1<start<y2 and y1<end<y2):
+        return None
+    return x,start,x,end
+
 def receiver_registered():
     raw=base.adb("shell","cmd","package","query-activities","--brief","-a","android.intent.action.SEND","-t","application/pdf",timeout=15)
     return any(line.strip() in (COMPONENT,"com.negresco.pdfreceiver.lab/com.negresco.pdfreceiver.lab.ReceiverActivity") for line in raw.splitlines())
@@ -129,6 +180,7 @@ def find_receiver():
     scrolls=0
     previous=None
     ambiguity_scrolls=0
+    final_recovery_used=False
     for _ in range(12):
         if not base.chooser_present():
             raise RuntimeError("chooser foreground lost")
@@ -158,6 +210,16 @@ def find_receiver():
                 scrolls<3 and ambiguity_scrolls<2)
             if category in ("target-ambiguous","target-disabled","target-parent-unconfirmed","target-parent-unsafe","target-label-ambiguous","target-overlapped") and not recovering:
                 raise RuntimeError("unsafe chooser target")
+            if (category=="target-outside-safe-band" and scrolls==3 and
+                ambiguity_scrolls==2 and not final_recovery_used and region is not None):
+                gesture=final_band_recovery(nodes,w,h,region)
+                if gesture is not None:
+                    if not base.chooser_present():
+                        raise RuntimeError("chooser foreground lost")
+                    final_recovery_used=True
+                    base.adb("shell","input","swipe",*(str(v) for v in gesture),"650")
+                    scrolls+=1
+                    print("ENV (LAB): M168 unique off-band measured recovery",flush=True)
             if region is not None and scrolls<3:
                 if not base.chooser_present():
                     raise RuntimeError("chooser foreground lost")

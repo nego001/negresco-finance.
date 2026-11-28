@@ -57,3 +57,56 @@ test('M167 permits bounded scroll-only exploration for the observed duplicate re
   const x=spawnSync('python3',['-B','-c',py],{encoding:'utf8',timeout:30000});
   assert.equal(x.status,0,x.stderr);
 });
+
+test('M168 permits exactly one measured off-band recovery after duplicate budget, preserving two exact observations',()=>{
+  const code=[
+    'import sys',
+    "sys.path.insert(0,'tooling/android')",
+    'import guardiao_api35_chooser_m157 as m',
+    "p={'package':'com.android.intentresolver','clickable':'true','enabled':'true','bounds':'[100,300][300,500]','_tap_bounds':'[100,300][300,500]'}",
+    "n={'package':p['package'],'enabled':'true','text':m.LABEL,'bounds':'[120,350][280,410]','_tap_bounds':p['bounds']}",
+    "q={**p,'bounds':'[100,520][300,650]','_tap_bounds':'[100,520][300,650]'}",
+    "z={**n,'bounds':'[120,550][280,590]','_tap_bounds':q['bounds']}",
+    "r={'package':p['package'],'enabled':'true','scrollable':'true','bounds':'[0,100][400,790]'}",
+    "lo={**p,'bounds':'[100,690][300,790]','_tap_bounds':'[100,690][300,790]'}",
+    "ln={**n,'bounds':'[120,730][280,760]','_tap_bounds':lo['bounds']}",
+    "hi={**p,'bounds':'[100,10][300,100]','_tap_bounds':'[100,10][300,100]'}",
+    "hn={**n,'bounds':'[120,20][280,60]','_tap_bounds':hi['bounds']}",
+    'region=(0,100,400,790); off=[lo,ln,r]; dup=[p,n,q,z,r]; exact=[p,n,r]',
+    'g=m.final_band_recovery(off,400,800,region)',
+    'assert g is not None and g[1]>g[3]',
+    'g=m.final_band_recovery([hi,hn,r],400,800,region)',
+    'assert g is not None and g[1]<g[3]',
+    'assert m.final_band_recovery(off+[dict(r)],400,800,region) is None',
+    'assert m.final_band_recovery([ln,r],400,800,region) is None',
+    'assert m.final_band_recovery(off+[p,n],400,800,region) is None',
+    'assert m.final_band_recovery(exact,400,800,region) is None',
+    'assert m.final_band_recovery(off,400,800,(0,100,400,780)) is None',
+    'm.receiver_registered=lambda:True',
+    'm.base.chooser_present=lambda:True',
+    'm.base.screen_size=lambda:(400,800)',
+    'm.time.sleep=lambda _:None',
+    'def exercise(snapshots,expected,count):',
+    ' calls=[]; it=iter(snapshots)',
+    ' m.base.xml_nodes=lambda:next(it)',
+    ' def adb(*args,**kwargs):',
+    "  if args[:3]==('shell','getprop','ro.build.version.sdk'): return '35'",
+    "  assert args[:3]==('shell','input','swipe'),args",
+    '  calls.append(args); return ""',
+    ' m.base.adb=adb',
+    ' try: result=m.find_receiver()',
+    ' except RuntimeError: result=None',
+    ' assert result==expected,(result,expected)',
+    ' assert len(calls)==count,calls',
+    ' assert sum(c[-1]=="650" for c in calls)==(1 if count==4 else 0)',
+    ' for c in calls:',
+    '  x0,y0,x1,y1=map(int,c[3:7])',
+    '  assert 0<x0==x1<400 and 100<y0<790 and 100<y1<790',
+    'exercise([off,dup,dup,off,exact,exact],n,4)',
+    'exercise([off,dup,dup]+[off]*9,None,4)',
+    'exercise([off,dup,dup,off,exact]+[off]*7,None,4)',
+    'exercise([off,dup,dup,dup],None,3)',
+  ].join('\n');
+  const x=spawnSync('python3',['-B','-c',code],{encoding:'utf8',timeout:30000});
+  assert.equal(x.status,0,x.stderr);
+});
