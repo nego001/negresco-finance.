@@ -7,11 +7,13 @@ import os
 import re
 import stat
 import sys
+import subprocess
 from pathlib import Path
 
 import guardiao_candidate_release_root_v4_api28_pdf_lab as candidate
 import guardiao_integrated_api35_scoped_four_pdf_m153 as scoped
 import guardiao_api35_chooser_m157 as chooser
+import guardiao_initial_home_m169 as startup
 
 REF = "refs/heads/lab/p01-guardiao-active-integration-m149-v1"
 APK = Path("apps/mobile/android/app/build/outputs/apk/release/app-release.apk")
@@ -42,9 +44,21 @@ def run():
     original_smoke = candidate.BASE.run_smoke
     original_wait = candidate.BASE.wait_visible
 
+    initial_home_seen = False
+
     def chooser_wait(needle, retries=25, *, scroll=False, enabled=False):
+        nonlocal initial_home_seen
         if needle == chooser.LABEL:
             return chooser.find_receiver()
+        if needle == "Seu universo" and not initial_home_seen:
+            initial_home_seen = True
+            if scroll or retries != 45:
+                raise RuntimeError("unexpected initial Home wait contract")
+            try:
+                return original_wait(needle, retries=retries, scroll=scroll, enabled=enabled)
+            except (RuntimeError, subprocess.TimeoutExpired):
+                # No restart, app data reset, touch or blind wait extension.
+                return startup.recover_initial_home(original_wait, enabled=enabled)
         return original_wait(needle, retries=retries, scroll=scroll, enabled=enabled)
 
     def api35_smoke(after_receiver_install=None, after_verified_receipt=None):
