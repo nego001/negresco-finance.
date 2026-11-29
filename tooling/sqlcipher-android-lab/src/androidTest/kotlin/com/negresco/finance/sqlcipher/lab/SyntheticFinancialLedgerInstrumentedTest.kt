@@ -572,6 +572,13 @@ class SyntheticFinancialLedgerInstrumentedTest {
     SyntheticFinancialLedger.open(ctx,key).use {
       assertEquals(SyntheticFinancialLedger.Totals(1,100,0),it.totals())
       assertEquals(SyntheticFinancialLedger.RecoveryState.ALL_ABSENT,it.observeAttempt(batch).state)
+      val before=it.checkpointFixtureOnly()
+      val adapter=NativeSqlCipherTransactionAdapterM203(it)
+      val assessment=(adapter.execute(NativeSqlCipherTransactionAdapterM203.Request.AssessRecovery(
+        SyntheticFinancialCrashProbe.OPERATION_ID,batch)) as NativeSqlCipherTransactionAdapterM203.Result.AssessRecovery).assessment
+      assertEquals(SyntheticFinancialLedger.RecoveryDisposition.MISSING_ALL_ABSENT,assessment.disposition)
+      assertNull(assessment.receipt)
+      assertEquals(before,it.checkpointFixtureOnly())
       val receipt=it.appendIdentifiedBatch(SyntheticFinancialCrashProbe.OPERATION_ID,batch)
       assertEquals(SyntheticFinancialLedger.OperationDisposition.COMMITTED_NOW,receipt.disposition)
       assertEquals(SyntheticFinancialLedger.Totals(3,100,50),receipt.receipt.totalsAtCommit)
@@ -585,10 +592,42 @@ class SyntheticFinancialLedgerInstrumentedTest {
     SyntheticFinancialLedger.open(ctx,key).use {
       assertEquals(SyntheticFinancialLedger.Totals(3,100,50),it.totals())
       assertEquals(SyntheticFinancialLedger.RecoveryState.ALL_MATCH,it.observeAttempt(batch).state)
+      val before=it.checkpointFixtureOnly()
+      val adapter=NativeSqlCipherTransactionAdapterM203(it)
+      val assessment=(adapter.execute(NativeSqlCipherTransactionAdapterM203.Request.AssessRecovery(
+        SyntheticFinancialCrashProbe.OPERATION_ID,batch)) as NativeSqlCipherTransactionAdapterM203.Result.AssessRecovery).assessment
+      assertEquals(SyntheticFinancialLedger.RecoveryDisposition.RECEIPT_FOUND,assessment.disposition)
+      assertEquals(SyntheticFinancialLedger.AppendReceipt(2,SyntheticFinancialLedger.Totals(3,100,50)),assessment.receipt)
+      assertEquals(before,it.checkpointFixtureOnly())
       val receipt=it.appendIdentifiedBatch(SyntheticFinancialCrashProbe.OPERATION_ID,batch)
       assertEquals(SyntheticFinancialLedger.OperationDisposition.PREVIOUSLY_COMMITTED,receipt.disposition)
       assertEquals(SyntheticFinancialLedger.AppendReceipt(2,SyntheticFinancialLedger.Totals(3,100,50)),receipt.receipt)
       assertEquals(SyntheticFinancialLedger.Totals(3,100,50),it.totals())
+    }
+  }
+
+  @Test fun recoveryAssessmentDistinguishesMissingReceiptFromMatchingRows() {
+    create().use { ledger ->
+      val one=entry(1,100,salary)
+      val two=entry(2,30,food)
+      ledger.appendBatch(listOf(one))
+      val adapter=NativeSqlCipherTransactionAdapterM203(ledger)
+      val checkpoint=ledger.checkpointFixtureOnly()
+      fun assess(batch:List<SyntheticFinancialLedger.Entry>) =
+        (adapter.execute(NativeSqlCipherTransactionAdapterM203.Request.AssessRecovery(operationA,batch))
+          as NativeSqlCipherTransactionAdapterM203.Result.AssessRecovery).assessment
+      val cases=listOf(
+        listOf(two) to SyntheticFinancialLedger.RecoveryDisposition.MISSING_ALL_ABSENT,
+        listOf(one) to SyntheticFinancialLedger.RecoveryDisposition.MISSING_ALL_MATCH,
+        listOf(one,two) to SyntheticFinancialLedger.RecoveryDisposition.MISSING_PARTIAL_MATCH,
+        listOf(one.copy(cents=101)) to SyntheticFinancialLedger.RecoveryDisposition.MISSING_CONFLICT
+      )
+      for ((batch,expected) in cases) {
+        val result=assess(batch)
+        assertEquals(expected,result.disposition)
+        assertNull(result.receipt)
+        assertEquals(checkpoint,ledger.checkpointFixtureOnly())
+      }
     }
   }
 

@@ -42,6 +42,7 @@ EXPECTED=frozenset((
     "identifiedOldSchemaIsRefusedWithoutImplicitMigration",
     "killedFinancialProcessBeforeCommitRollsBackRowsAndReceipt",
     "killedFinancialProcessAfterCommitRecoversOriginalReceiptWithoutDuplicate",
+    "recoveryAssessmentDistinguishesMissingReceiptFromMatchingRows",
     "identifiedBiometricRejectsInvalidIdBeforePromptOrOpening",
     "identifiedBiometricRejectsStoppedActivityEvenForExistingReceipt",
     "identifiedBiometricRejectsMalformedEnvelopeWithoutReservingOperationId",
