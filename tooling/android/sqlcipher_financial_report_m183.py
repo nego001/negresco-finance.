@@ -52,6 +52,11 @@ EXPECTED=frozenset((
     "integrityAuditRejectsDuplicateClaimOfSameRows",
     "integrityAuditRejectsInconsistentReceiptEvenWithPlausibleTotals",
     "integrityAuditDeniesClosedConnection",
+    "financialCheckpointStableAcrossKeyedReopen",
+    "financialCheckpointDetectsRestoredOlderAuthenticatedDatabase",
+    "financialCheckpointDetectsSameCountDifferentLogicalContent",
+    "financialCheckpointIncludesOperationIdentityAndReceipt",
+    "financialCheckpointHoldsMissingOrUncheckpointedNewerState",
 ))
 if __name__=="__main__":
     try:

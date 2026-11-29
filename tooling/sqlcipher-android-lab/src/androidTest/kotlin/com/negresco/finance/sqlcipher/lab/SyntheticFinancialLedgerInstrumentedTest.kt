@@ -692,4 +692,68 @@ class SyntheticFinancialLedgerInstrumentedTest {
     ledger.close()
     assertTrue(runCatching { ledger.auditIntegrity() }.isFailure)
   }
+
+  @Test fun financialCheckpointStableAcrossKeyedReopen() {
+    val checkpoint=create().use {
+      it.appendIdentifiedBatch(operationA,listOf(entry(1,100,salary),entry(2,30,food)))
+      it.checkpointFixtureOnly()
+    }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(checkpoint,it.checkpointFixtureOnly())
+      assertEquals(SyntheticFinancialCheckpointLab.Decision.MATCH_FIXTURE_ONLY,
+        it.checkpointFixtureOnly().compareWithRetainedFixture(checkpoint))
+    }
+  }
+  @Test fun financialCheckpointDetectsRestoredOlderAuthenticatedDatabase() {
+    create().use { it.appendIdentifiedBatch(operationA,listOf(entry(1,100,salary))) }
+    assertTrue("Closed fixture must have no active sidecars",listOf("-wal","-shm","-journal").none { File(file.path+it).exists() })
+    val old=file.readBytes()
+    try {
+      val retained=SyntheticFinancialLedger.open(ctx,key).use {
+        it.appendIdentifiedBatch(operationB,listOf(entry(2,30,food)))
+        it.checkpointFixtureOnly()
+      }
+      assertTrue(listOf("-wal","-shm","-journal").none { File(file.path+it).exists() })
+      // Deliberate rollback injection only on this owned disposable fixture.
+      java.io.FileOutputStream(file).use { it.write(old);it.fd.sync() }
+      SyntheticFinancialLedger.open(ctx,key).use {
+        assertEquals(100L,it.auditIntegrity().totals.balanceCents)
+        assertEquals(SyntheticFinancialCheckpointLab.Decision.DENY_OLDER,
+          it.checkpointFixtureOnly().compareWithRetainedFixture(retained))
+      }
+    } finally { old.fill(0) }
+  }
+  @Test fun financialCheckpointDetectsSameCountDifferentLogicalContent() {
+    val retained=create().use {
+      it.appendBatch(listOf(entry(1,100,salary)))
+      it.checkpointFixtureOnly()
+    }
+    alterIntegrityFixture("UPDATE synthetic_financial_entry SET cents=101 WHERE id=1")
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(SyntheticFinancialCheckpointLab.Decision.DENY_DIVERGENT,
+        it.checkpointFixtureOnly().compareWithRetainedFixture(retained))
+    }
+  }
+  @Test fun financialCheckpointIncludesOperationIdentityAndReceipt() {
+    val retained=create().use {
+      it.appendIdentifiedBatch(operationA,listOf(entry(1,100,salary)))
+      it.checkpointFixtureOnly()
+    }
+    alterIntegrityFixture("UPDATE synthetic_financial_operation SET operation_id='$operationB'")
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(100L,it.totals().balanceCents)
+      assertEquals(SyntheticFinancialCheckpointLab.Decision.DENY_DIVERGENT,
+        it.checkpointFixtureOnly().compareWithRetainedFixture(retained))
+    }
+  }
+  @Test fun financialCheckpointHoldsMissingOrUncheckpointedNewerState() {
+    create().use {
+      val retained=it.checkpointFixtureOnly()
+      assertEquals(SyntheticFinancialCheckpointLab.Decision.HOLD_NO_INDEPENDENT_CHECKPOINT,
+        retained.compareWithRetainedFixture(null))
+      it.appendBatch(listOf(entry(1,1,food)))
+      assertEquals(SyntheticFinancialCheckpointLab.Decision.HOLD_UNCHECKPOINTED_NEWER,
+        it.checkpointFixtureOnly().compareWithRetainedFixture(retained))
+    }
+  }
 }

@@ -57,16 +57,30 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
   }
   /** Consistency of a single bounded database snapshot. Unassigned rows are
    * valid for legacy appendBatch. This cannot prove historical authenticity. */
-  @Synchronized fun auditIntegrity(): IntegritySummary {
+  @Synchronized fun auditIntegrity(): IntegritySummary = auditSnapshot().first
+
+  /** Digest of audited logical content, NOT raw ciphertext pages. */
+  @Synchronized fun checkpointFixtureOnly(): SyntheticFinancialCheckpointLab = auditSnapshot().second
+
+  private fun auditSnapshot(): Pair<IntegritySummary,SyntheticFinancialCheckpointLab> {
     requireOpen()
     db.beginTransaction()
     try {
+      val digest = java.security.MessageDigest.getInstance("SHA-256")
+      digest.update("negresco.finance.synthetic.ledger.checkpoint.v1".toByteArray(Charsets.US_ASCII))
+      db.rawQuery("SELECT version FROM synthetic_financial_meta",null).use { c ->
+        integrity(c.moveToFirst() && c.getInt(0)==2 && !c.moveToNext())
+      }
+      digest.update(2.toByte())
       val rows = mutableMapOf<Long,Entry>()
       db.rawQuery("SELECT id,cents,category,typeof(cents) FROM synthetic_financial_entry ORDER BY id LIMIT 1001",null).use { c ->
         while (c.moveToNext()) {
           integrity(rows.size < 1000 && c.getString(3)=="integer")
           val row = checkedEntry(c.getLong(0),c.getLong(1),c.getString(2))
           integrity(rows.put(row.id,row)==null)
+          digest.update(1.toByte())
+          val encoded=canonicalBatch(listOf(row))
+          try { digest.update(encoded) } finally { encoded.fill(0) }
         }
       }
       val totals = Totals(rows.size.toLong(),rows.values.filter { it.category==Category.SALARY }.sumOf { it.cents },
@@ -106,6 +120,9 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
               if(category==Category.SALARY) income+=cents else expense+=cents
             }
             integrity(!buffer.hasRemaining())
+            digest.update(2.toByte())
+            digest.update(id.toByteArray(Charsets.US_ASCII))
+            digest.update(blob)
           } finally { blob.fill(0) }
           val receipt=Totals(c.getLong(3),c.getLong(4),c.getLong(5))
           integrity(receipt.count in 1L..totals.count &&
@@ -116,6 +133,8 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
           val extraExpense=receipt.expenseCents-previous.expenseCents-expense
           integrity(gap>=0 && extraIncome>=0 && extraExpense>=0 &&
             extraIncome+extraExpense in gap..(gap*100_000_000L))
+          digest.update(java.nio.ByteBuffer.allocate(32).putLong(size).putLong(receipt.count)
+            .putLong(receipt.incomeCents).putLong(receipt.expenseCents).array())
           previous=receipt
         }
       }
@@ -123,8 +142,12 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
       val tailCents=totals.incomeCents-previous.incomeCents+totals.expenseCents-previous.expenseCents
       integrity(tail>=0 && tailCents in tail..(tail*100_000_000L))
       val summary=IntegritySummary(totals,operationCount,claimed.size,rows.size-claimed.size)
+      digest.update(3.toByte())
+      digest.update(java.nio.ByteBuffer.allocate(16).putLong(totals.count).putLong(operationCount.toLong()).array())
+      val hash=digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+      val checkpoint=SyntheticFinancialCheckpointLab(totals.count,operationCount,hash)
       db.setTransactionSuccessful()
-      return summary
+      return summary to checkpoint
     } finally { db.endTransaction() }
   }
   private fun insertRows(owned: List<Entry>) {
