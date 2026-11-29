@@ -234,7 +234,17 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
   }
   /** Read-only receipt lookup. Exact operation identity and payload must match.
    * Missing is not authorization to retry. No row or operation is inserted. */
-  @Synchronized fun recoverIdentifiedBatch(operationId: String, entries: List<Entry>): AppendReceipt? {
+  @Synchronized fun recoverIdentifiedBatch(operationId: String, entries: List<Entry>): AppendReceipt? =
+    assessIdentifiedBatch(operationId, entries).receipt
+
+  enum class RecoveryDisposition {
+    RECEIPT_FOUND, MISSING_ALL_ABSENT, MISSING_ALL_MATCH, MISSING_PARTIAL_MATCH, MISSING_CONFLICT
+  }
+  data class RecoveryAssessment(val disposition: RecoveryDisposition, val receipt: AppendReceipt?)
+  /** Receipt and row evidence are read in one native transaction. Missing
+   * evidence never authorizes retry or repairs. Conflicting stored payload,
+   * malformed receipts or inconsistent rows throw without returning a grant. */
+  @Synchronized fun assessIdentifiedBatch(operationId: String, entries: List<Entry>): RecoveryAssessment {
     requireOpen()
     require(operationId.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")))
     val owned = entries.toList()
@@ -258,9 +268,21 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
             AppendReceipt(count, totals)
           }
         }
-        if (result != null) check(observeAttempt(owned).state == RecoveryState.ALL_MATCH)
+        val observation = observeAttempt(owned)
+        val assessment = if (result != null) {
+          check(observation.state == RecoveryState.ALL_MATCH)
+          RecoveryAssessment(RecoveryDisposition.RECEIPT_FOUND, result)
+        } else {
+          val disposition = when (observation.state) {
+            RecoveryState.ALL_ABSENT -> RecoveryDisposition.MISSING_ALL_ABSENT
+            RecoveryState.ALL_MATCH -> RecoveryDisposition.MISSING_ALL_MATCH
+            RecoveryState.PARTIAL_MATCH -> RecoveryDisposition.MISSING_PARTIAL_MATCH
+            RecoveryState.CONFLICT -> RecoveryDisposition.MISSING_CONFLICT
+          }
+          RecoveryAssessment(disposition, null)
+        }
         db.setTransactionSuccessful()
-        return result
+        return assessment
       } finally { db.endTransaction() }
     } finally { payload.fill(0) }
   }
