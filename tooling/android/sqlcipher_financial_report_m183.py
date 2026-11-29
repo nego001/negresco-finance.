@@ -14,6 +14,12 @@ EXPECTED=frozenset((
     "historyAndLookupPersistAfterReopen",
     "historyRejectsInvalidParametersAndClosedHandle",
     "historyDoesNotExposeRolledBackEntries",
+    "analyticsEmptyAndIncomeOnlyHaveNoExpenseShare",
+    "analyticsGroupedAmountsAndSharesPersistAfterReopen",
+    "analyticsRoundingComplementAndLargestTieAreDeterministic",
+    "analyticsOneExpenseCategoryReceivesAllShare",
+    "analyticsRollbacksDoNotChangeGroupsAndCloseDeniesRead",
+    "analyticsLargeAmountsRetainIntegerPrecision",
 ))
 if __name__=="__main__":
     try:

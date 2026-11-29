@@ -138,4 +138,74 @@ class SyntheticFinancialLedgerInstrumentedTest {
       assertEquals(listOf(entry(1,100,salary)),it.history().entries)
     }
   }
+
+  @Test fun analyticsEmptyAndIncomeOnlyHaveNoExpenseShare() {
+    create().use {
+      val empty=it.analytics()
+      assertEquals(SyntheticFinancialLedger.Totals(0,0,0),empty.totals)
+      assertEquals(3,empty.categories.size)
+      assertTrue(empty.categories.all { c -> c.count==0L && c.cents==0L && c.expenseBasisPoints==0 })
+      assertNull(empty.largestExpenseCategory)
+      it.appendBatch(listOf(entry(1,100,salary)))
+      val income=it.analytics()
+      assertEquals(SyntheticFinancialLedger.Totals(1,100,0),income.totals)
+      assertEquals(0,income.categories.sumOf { c -> c.expenseBasisPoints })
+      assertNull(income.largestExpenseCategory)
+    }
+  }
+  @Test fun analyticsGroupedAmountsAndSharesPersistAfterReopen() {
+    create().use { it.appendBatch(listOf(entry(1,100001,salary),entry(2,10000,food),
+      entry(3,10002,food),entry(4,3003,transport))) }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      val a=it.analytics()
+      assertEquals(it.totals(),a.totals)
+      assertEquals(listOf(1L,2L,1L),a.categories.map { c -> c.count })
+      assertEquals(listOf(100001L,20002L,3003L),a.categories.map { c -> c.cents })
+      assertEquals(listOf(0,8695,1305),a.categories.map { c -> c.expenseBasisPoints })
+      assertEquals(food,a.largestExpenseCategory)
+    }
+  }
+  @Test fun analyticsRoundingComplementAndLargestTieAreDeterministic() {
+    create().use {
+      it.appendBatch(listOf(entry(1,1,food),entry(2,31,transport)))
+      val a=it.analytics()
+      assertEquals(listOf(0,313,9687),a.categories.map { c -> c.expenseBasisPoints })
+      assertEquals(10000,a.categories.sumOf { c -> c.expenseBasisPoints })
+      assertEquals(transport,a.largestExpenseCategory)
+      it.appendBatch(listOf(entry(3,30,food)))
+      val tie=it.analytics()
+      assertEquals(listOf(0,5000,5000),tie.categories.map { c -> c.expenseBasisPoints })
+      assertEquals(food,tie.largestExpenseCategory)
+    }
+  }
+  @Test fun analyticsOneExpenseCategoryReceivesAllShare() {
+    create().use {
+      it.appendBatch(listOf(entry(1,100,transport)))
+      val a=it.analytics()
+      assertEquals(listOf(0,0,10000),a.categories.map { c -> c.expenseBasisPoints })
+      assertEquals(transport,a.largestExpenseCategory)
+      assertEquals(-100L,a.totals.balanceCents)
+    }
+  }
+  @Test fun analyticsRollbacksDoNotChangeGroupsAndCloseDeniesRead() {
+    val ledger=create()
+    try {
+      ledger.appendBatch(listOf(entry(1,500,food)))
+      val before=ledger.analytics()
+      assertTrue(runCatching { ledger.appendBatch(listOf(entry(2,100,salary),entry(1,1,transport))) }.isFailure)
+      assertEquals(before,ledger.analytics())
+    } finally { ledger.close() }
+    assertTrue(runCatching { ledger.analytics() }.isFailure)
+  }
+  @Test fun analyticsLargeAmountsRetainIntegerPrecision() {
+    create().use {
+      it.appendBatch((1L..100L).map { id -> entry(id,100000000,food) })
+      it.appendBatch(listOf(entry(101,100000000,transport),entry(102,99999999,salary)))
+      val a=it.analytics()
+      assertEquals(10100000000L,a.totals.expenseCents)
+      assertEquals(99999999L,a.totals.incomeCents)
+      assertEquals(listOf(0,9901,99),a.categories.map { c -> c.expenseBasisPoints })
+      assertEquals(it.totals(),a.totals)
+    }
+  }
 }

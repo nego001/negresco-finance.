@@ -85,6 +85,50 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
     val page = rows.take(limit)
     return HistoryPage(page,if (rows.size > limit) page.last().id else null)
   }
+  data class CategoryTotal(val category: Category, val count: Long, val cents: Long,
+    val expenseBasisPoints: Int)
+  data class Analytics(val totals: Totals, val categories: List<CategoryTotal>,
+    val largestExpenseCategory: Category?)
+  /** One grouped keyed read, exact integer cents and 0.01% units.
+   * Equal largest expenses resolve to FOOD before TRANSPORT. For a
+   * half-basis-point tie FOOD receives the extra point. No expenses = zero shares.
+   */
+  @Synchronized fun analytics(): Analytics {
+    requireOpen()
+    val sums = mutableMapOf<Category, Pair<Long,Long>>()
+    db.rawQuery("SELECT category,count(*),sum(cents) FROM synthetic_financial_entry GROUP BY category",null).use { c ->
+      while (c.moveToNext()) {
+        val category = Category.valueOf(c.getString(0))
+        val count = c.getLong(1)
+        val cents = c.getLong(2)
+        check(category !in sums && count in 1L..1000L && cents in count..(count*100_000_000L))
+        sums[category] = count to cents
+      }
+    }
+    val count = sums.values.sumOf { it.first }
+    check(count <= 1000L)
+    val income = sums[Category.SALARY]?.second ?: 0L
+    val food = sums[Category.FOOD]?.second ?: 0L
+    val transport = sums[Category.TRANSPORT]?.second ?: 0L
+    val expense = food + transport
+    val foodShare = if (expense == 0L) 0 else ((food * 10_000L + expense / 2L) / expense).toInt()
+    val transportShare = if (expense == 0L) 0 else 10_000 - foodShare
+    val categories = Category.entries.map { category ->
+      val (n,cents) = sums[category] ?: (0L to 0L)
+      val share = when (category) {
+        Category.SALARY -> 0
+        Category.FOOD -> foodShare
+        Category.TRANSPORT -> transportShare
+      }
+      CategoryTotal(category,n,cents,share)
+    }
+    val largest = when {
+      expense == 0L -> null
+      food >= transport -> Category.FOOD
+      else -> Category.TRANSPORT
+    }
+    return Analytics(Totals(count,income,expense),categories,largest)
+  }
   @Synchronized override fun close() {
     if (!closed) {
       closed = true
