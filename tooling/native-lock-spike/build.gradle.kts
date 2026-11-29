@@ -156,3 +156,14 @@ tasks.register<JavaExec>("nativeFinancialExecutorCheckM199") {
 tasks.named("policyCheck") {
   dependsOn("nativeFinancialExecutorCheckM199")
 }
+
+tasks.register<JavaExec>("syntheticFinancialEngineCheckM200") {
+  group = "verification"
+  description = "Verify JVM-only in-memory financial ledger and receipt recovery"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.SyntheticFinancialEngineM200TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("syntheticFinancialEngineCheckM200")
+}
