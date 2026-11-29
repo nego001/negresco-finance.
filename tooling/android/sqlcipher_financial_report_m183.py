@@ -9,6 +9,11 @@ EXPECTED=frozenset((
     "closedLedgerRejectsAccess",
     "wrongKeyCannotReadPersistedFinancialFixture",
     "emptyOrLegacyDatabaseNeverMigratesImplicitly",
+    "historyUsesStableIdOrderAndExactCursor",
+    "historyCategoryFilterPaginatesOnlyMatchingEntries",
+    "historyAndLookupPersistAfterReopen",
+    "historyRejectsInvalidParametersAndClosedHandle",
+    "historyDoesNotExposeRolledBackEntries",
 ))
 if __name__=="__main__":
     try:

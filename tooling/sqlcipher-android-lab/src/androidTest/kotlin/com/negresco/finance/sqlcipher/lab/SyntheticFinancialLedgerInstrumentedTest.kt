@@ -82,4 +82,60 @@ class SyntheticFinancialLedgerInstrumentedTest {
     assertTrue(runCatching { SyntheticFinancialLedger.open(ctx,key).close() }.isFailure)
     SyntheticSqlCipherDatabase.openExistingSynthetic(ctx,key).close()
   }
+
+  @Test fun historyUsesStableIdOrderAndExactCursor() {
+    create().use {
+      it.appendBatch(listOf(entry(90,90,food),entry(2,200,salary),entry(50,50,transport),entry(8,8,food)))
+      val a=it.history(limit=2)
+      assertEquals(listOf(2L,8L),a.entries.map { e -> e.id })
+      assertEquals(8L,a.nextAfterId)
+      val b=it.history(afterId=requireNotNull(a.nextAfterId),limit=2)
+      assertEquals(listOf(50L,90L),b.entries.map { e -> e.id })
+      assertNull(b.nextAfterId)
+      assertTrue(it.history(afterId=90).entries.isEmpty())
+    }
+  }
+  @Test fun historyCategoryFilterPaginatesOnlyMatchingEntries() {
+    create().use {
+      it.appendBatch(listOf(entry(1,101,food),entry(2,202,salary),entry(3,303,food),entry(4,404,transport)))
+      val a=it.history(limit=1,category=food)
+      assertEquals(listOf(entry(1,101,food)),a.entries)
+      assertEquals(1L,a.nextAfterId)
+      val b=it.history(afterId=1,limit=1,category=food)
+      assertEquals(listOf(entry(3,303,food)),b.entries)
+      assertNull(b.nextAfterId)
+      assertTrue(it.history(afterId=4,category=food).entries.isEmpty())
+    }
+  }
+  @Test fun historyAndLookupPersistAfterReopen() {
+    create().use { it.appendBatch(listOf(entry(3,123,transport),entry(9,456,salary))) }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(entry(3,123,transport),it.findById(3))
+      assertNull(it.findById(4))
+      assertEquals(listOf(entry(3,123,transport),entry(9,456,salary)),it.history().entries)
+      assertEquals(333L,it.totals().balanceCents)
+    }
+  }
+  @Test fun historyRejectsInvalidParametersAndClosedHandle() {
+    val ledger=create()
+    try {
+      assertTrue(runCatching { ledger.history(limit=0) }.isFailure)
+      assertTrue(runCatching { ledger.history(limit=101) }.isFailure)
+      assertTrue(runCatching { ledger.history(afterId=-1) }.isFailure)
+      assertTrue(runCatching { ledger.history(afterId=1000001) }.isFailure)
+      assertTrue(runCatching { ledger.findById(0) }.isFailure)
+      assertTrue(runCatching { ledger.findById(1000001) }.isFailure)
+      assertNull(ledger.history(afterId=1000000).nextAfterId)
+    } finally { ledger.close() }
+    assertTrue(runCatching { ledger.history() }.isFailure)
+    assertTrue(runCatching { ledger.findById(1) }.isFailure)
+  }
+  @Test fun historyDoesNotExposeRolledBackEntries() {
+    create().use {
+      it.appendBatch(listOf(entry(1,100,salary)))
+      assertTrue(runCatching { it.appendBatch(listOf(entry(2,5,food),entry(1,7,food))) }.isFailure)
+      assertNull(it.findById(2))
+      assertEquals(listOf(entry(1,100,salary)),it.history().entries)
+    }
+  }
 }

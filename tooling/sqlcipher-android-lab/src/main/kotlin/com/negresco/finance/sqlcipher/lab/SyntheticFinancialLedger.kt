@@ -45,6 +45,46 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
       return t
     }
   }
+  /** ID order, not chronological order. Each page is a new keyed query. */
+  data class HistoryPage(val entries: List<Entry>, val nextAfterId: Long?)
+  @Synchronized fun findById(id: Long): Entry? {
+    requireOpen()
+    require(id in 1L..1_000_000L)
+    db.rawQuery("SELECT id,cents,category FROM synthetic_financial_entry WHERE id=?",
+      arrayOf(id.toString())).use { c ->
+      if (!c.moveToFirst()) return null
+      val entry = checkedEntry(c.getLong(0),c.getLong(1),c.getString(2))
+      check(!c.moveToNext())
+      return entry
+    }
+  }
+  private fun checkedEntry(id: Long, cents: Long, category: String): Entry {
+    check(id in 1L..1_000_000L && cents in 1L..100_000_000L)
+    return Entry(id,cents,Category.valueOf(category))
+  }
+  @Synchronized fun history(afterId: Long = 0, limit: Int = 25, category: Category? = null): HistoryPage {
+    requireOpen()
+    require(afterId in 0L..1_000_000L && limit in 1..100)
+    val sql = if (category == null)
+      "SELECT id,cents,category FROM synthetic_financial_entry WHERE id>? ORDER BY id ASC LIMIT ?"
+    else
+      "SELECT id,cents,category FROM synthetic_financial_entry WHERE id>? AND category=? ORDER BY id ASC LIMIT ?"
+    val args = if (category == null) arrayOf(afterId.toString(),(limit+1).toString())
+      else arrayOf(afterId.toString(),category.name,(limit+1).toString())
+    val rows = ArrayList<Entry>(limit+1)
+    var previous = afterId
+    db.rawQuery(sql,args).use { c ->
+      while (c.moveToNext()) {
+        check(rows.size <= limit)
+        val entry = checkedEntry(c.getLong(0),c.getLong(1),c.getString(2))
+        check(entry.id > previous && (category == null || entry.category == category))
+        previous = entry.id
+        rows.add(entry)
+      }
+    }
+    val page = rows.take(limit)
+    return HistoryPage(page,if (rows.size > limit) page.last().id else null)
+  }
   @Synchronized override fun close() {
     if (!closed) {
       closed = true
