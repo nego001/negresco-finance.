@@ -10,5 +10,12 @@ test('M196 signs persisted PostgreSQL head, not supplied candidate, and yields n
  assert.match(s,/HOLD_UNAVAILABLE/);
  assert.match(s,/TOCTOU boundary/);
  assert.doesNotMatch(s,/VERIFIED_LIVE_CURRENT|unlock\(/);
- assert.match(readFileSync('.github/workflows/ci.yml','utf8'),/pgBoundProofCheck pgRekeyCasCheck pgFinancialAuthorityCheckM196 --no-daemon/);
+ const w=readFileSync('.github/workflows/ci.yml','utf8').split('  authority-postgres-lab:')[1];
+ const pre=w.indexOf('bash tooling/ci/gradle-metadata-429-preflight.sh tooling/native-lock-spike');
+ const previous='gradle -p tooling/native-lock-spike pgBoundProofCheck pgRekeyCasCheck --no-daemon';
+ const current='gradle -p tooling/native-lock-spike pgFinancialAuthorityCheckM196 --no-daemon';
+ assert.ok(pre>=0 && w.indexOf(previous)>pre && w.indexOf(current)>w.indexOf(previous));
+ assert.equal(w.split(previous).length-1,1);
+ assert.equal(w.split(current).length-1,1);
+ assert.doesNotMatch(w,/continue-on-error:\s*true/);
 });
