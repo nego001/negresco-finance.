@@ -756,4 +756,124 @@ class SyntheticFinancialLedgerInstrumentedTest {
         it.checkpointFixtureOnly().compareWithRetainedFixture(retained))
     }
   }
+
+  private val authorityAccount="19400000-0000-4000-8000-000000000001"
+  private fun authorityKey()=java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
+  private fun authorityClaim(ledger:SyntheticFinancialLedger,generation:Long):
+    com.negresco.finance.security.SyntheticFinancialAuthorityClaimLab {
+    val checkpoint=ledger.checkpointFixtureOnly()
+    return com.negresco.finance.security.SyntheticFinancialAuthorityClaimLab(authorityAccount,generation,
+      checkpoint.rowCount.toInt(),checkpoint.operationCount,checkpoint.sha256)
+  }
+  private fun authorityResponse(claim:com.negresco.finance.security.SyntheticFinancialAuthorityClaimLab,
+    nonce:ByteArray,key:java.security.KeyPair):SyntheticFinancialAuthorityDiagnosticLab.Response {
+    val sig=java.security.Signature.getInstance("Ed25519").run {
+      initSign(key.private)
+      update(com.negresco.finance.security.SyntheticFinancialAuthorityChallengeLab.payloadFixtureOnly(claim,nonce))
+      sign()
+    }
+    return SyntheticFinancialAuthorityDiagnosticLab.Response(nonce.copyOf(),claim,sig)
+  }
+  @Test fun authorityDiagnosticMatchesActualSqlcipherSnapshot() {
+    val signer=authorityKey()
+    val retained=create().use {
+      it.appendIdentifiedBatch(operationA,listOf(entry(1,100,salary)))
+      authorityClaim(it,1)
+    }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.MATCH_SIGNED_FIXTURE_ONLY,
+        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,1,signer.public) { account,nonce ->
+          assertEquals(authorityAccount,account)
+          authorityResponse(retained,nonce,signer)
+        })
+      assertEquals(retained,authorityClaim(it,1))
+    }
+  }
+  @Test fun authorityDiagnosticRejectsRestoredOlderEncryptedSnapshot() {
+    val signer=authorityKey()
+    create().use { it.appendIdentifiedBatch(operationA,listOf(entry(1,100,salary))) }
+    assertTrue(listOf("-wal","-shm","-journal").none { File(file.path+it).exists() })
+    val old=file.readBytes()
+    try {
+      val retained=SyntheticFinancialLedger.open(ctx,key).use {
+        it.appendIdentifiedBatch(operationB,listOf(entry(2,30,food)))
+        authorityClaim(it,2)
+      }
+      assertTrue(listOf("-wal","-shm","-journal").none { File(file.path+it).exists() })
+      java.io.FileOutputStream(file).use { it.write(old);it.fd.sync() }
+      SyntheticFinancialLedger.open(ctx,key).use {
+        assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.DENY_RESPONSE,
+          SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,2,signer.public) { _,nonce ->
+            authorityResponse(retained,nonce,signer)
+          })
+      }
+    } finally { old.fill(0) }
+  }
+  @Test fun authorityDiagnosticRejectsWrongSignerAndMissingPin() {
+    val signer=authorityKey()
+    val stranger=authorityKey()
+    create().use {
+      val retained=authorityClaim(it,0)
+      for (pin in listOf(signer.public,null)) {
+        assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.DENY_RESPONSE,
+          SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,pin) { _,nonce ->
+            authorityResponse(retained,nonce,stranger)
+          })
+      }
+    }
+  }
+  @Test fun authorityDiagnosticHoldsAbsentResponseAndRejectsReplay() {
+    val signer=authorityKey()
+    create().use {
+      val retained=authorityClaim(it,0)
+      assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.HOLD_MISSING_RESPONSE,
+        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,signer.public) { _,_->null })
+      val replay=authorityResponse(retained,ByteArray(32),signer)
+      assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.DENY_RESPONSE,
+        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,signer.public) { _,_->replay })
+    }
+  }
+  @Test fun authorityDiagnosticRejectsConcurrentCheckpointChange() {
+    val signer=authorityKey()
+    create().use {
+      val retained=authorityClaim(it,0)
+      assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.DENY_RESPONSE,
+        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,signer.public) { _,nonce ->
+          SyntheticFinancialLedger.open(ctx,key).use { other -> other.appendBatch(listOf(entry(1,100,salary))) }
+          authorityResponse(retained,nonce,signer)
+        })
+      assertEquals(1L,it.totals().count)
+    }
+  }
+  @Test fun authorityBiometricDiagnosticRejectsMalformedFrameWithoutResponder() {
+    androidx.test.core.app.ActivityScenario.launch(SyntheticBiometricTestActivity::class.java).use { scenario ->
+      val activity=java.util.concurrent.atomic.AtomicReference<SyntheticBiometricTestActivity>()
+      scenario.onActivity { activity.set(it) }
+      val called=java.util.concurrent.atomic.AtomicBoolean(false)
+      val error=runCatching { kotlinx.coroutines.runBlocking {
+        SyntheticFinancialAuthorityDiagnosticLab.inspectExistingBiometricFixtureOnly(activity.get(),ByteArray(1),
+          authorityAccount,0,null) { _,_->called.set(true);null }
+      }}.exceptionOrNull()
+      assertTrue(error is BiometricSqlCipherKeyEnvelopeLab.Unavailable)
+      assertFalse(called.get())
+      assertFalse(file.exists())
+    }
+  }
+  @Test fun authorityBiometricDiagnosticRejectsStoppedActivityWithoutResponder() {
+    create().close()
+    val frame=byteArrayOf(0x4e,0x42,0x4b,0x57,0x01)+ByteArray(60)
+    androidx.test.core.app.ActivityScenario.launch(SyntheticBiometricTestActivity::class.java).use { scenario ->
+      val activity=java.util.concurrent.atomic.AtomicReference<SyntheticBiometricTestActivity>()
+      scenario.onActivity { activity.set(it) }
+      scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+      val called=java.util.concurrent.atomic.AtomicBoolean(false)
+      val error=runCatching { kotlinx.coroutines.runBlocking {
+        SyntheticFinancialAuthorityDiagnosticLab.inspectExistingBiometricFixtureOnly(activity.get(),frame,
+          authorityAccount,0,null) { _,_->called.set(true);null }
+      }}.exceptionOrNull()
+      assertTrue(error is SyntheticFinancialAuthorityDiagnosticLab.Unavailable)
+      assertFalse(called.get())
+    }
+    SyntheticFinancialLedger.open(ctx,key).use { assertEquals(0L,it.totals().count) }
+  }
 }

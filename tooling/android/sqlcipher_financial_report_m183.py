@@ -57,6 +57,13 @@ EXPECTED=frozenset((
     "financialCheckpointDetectsSameCountDifferentLogicalContent",
     "financialCheckpointIncludesOperationIdentityAndReceipt",
     "financialCheckpointHoldsMissingOrUncheckpointedNewerState",
+    "authorityDiagnosticMatchesActualSqlcipherSnapshot",
+    "authorityDiagnosticRejectsRestoredOlderEncryptedSnapshot",
+    "authorityDiagnosticRejectsWrongSignerAndMissingPin",
+    "authorityDiagnosticHoldsAbsentResponseAndRejectsReplay",
+    "authorityDiagnosticRejectsConcurrentCheckpointChange",
+    "authorityBiometricDiagnosticRejectsMalformedFrameWithoutResponder",
+    "authorityBiometricDiagnosticRejectsStoppedActivityWithoutResponder",
 ))
 if __name__=="__main__":
     try:
