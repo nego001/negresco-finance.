@@ -14,6 +14,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 class NegrescoFinanceSecurityV1Module : Module() {
   // Native lifecycle signals are revocation-only. There is no grant API.
   private val diagnosticLifecycle = NativeLockLifecycleFence()
+  private val financialExecutor = NativeFinancialExecutor(diagnosticLifecycle)
 
   override fun definition() = ModuleDefinition {
     Name("NegrescoFinanceSecurityV1")
@@ -37,7 +38,7 @@ class NegrescoFinanceSecurityV1Module : Module() {
         "hardwareKeyAuthorizationIntegrated" to false,
         "financialBridgeRevision" to NativeFinancialBridgeCapabilities.revision,
         "financialBridgeMode" to NativeFinancialBridgeCapabilities.mode,
-        "financialOperationStatus" to NativeFinancialBridgeCapabilities.snapshot()
+        "financialOperationStatus" to financialExecutor.blockedSnapshot()
       )
     }
 
