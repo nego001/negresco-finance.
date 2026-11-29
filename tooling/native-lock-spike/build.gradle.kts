@@ -61,3 +61,21 @@ tasks.register<JavaExec>("financialPreflightCheckM175") {
 tasks.named("policyCheck") {
   dependsOn("financialPreflightCheckM175")
 }
+
+ // M176: actual native-only lifecycle and denial fences in the isolated JVM.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+  source(rootProject.file("../../apps/mobile/modules/negresco-finance-security/android/src/main/java/com/negresco/finance/security/NativeLockLifecycleFence.kt"))
+  source(rootProject.file("../../apps/mobile/modules/negresco-finance-security/android/src/main/java/com/negresco/finance/security/NativeSyntheticOperationAttemptFence.kt"))
+  source(rootProject.file("../../apps/mobile/modules/negresco-finance-security/android/src/main/java/com/negresco/finance/security/NativeSyntheticCallbackDenialFence.kt"))
+}
+
+tasks.register<JavaExec>("financialDenialFenceCheckM176") {
+  group = "verification"
+  description = "Execute native denial fences against synthetic lifecycle, replay and concurrent attempts"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.FinancialDenialFenceM176TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("financialDenialFenceCheckM176")
+}
