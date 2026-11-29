@@ -32,6 +32,8 @@ dependencies {
   implementation("androidx.fragment:fragment-ktx:1.8.6")
   implementation("androidx.datastore:datastore-preferences:1.2.1")
   implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+  // Independent Ed25519 signer/verifier fixture, instrumentation APK only.
+  androidTestImplementation("org.bouncycastle:bcprov-jdk18on:1.87")
   androidTestImplementation("junit:junit:4.13.2")
   androidTestImplementation("androidx.test:runner:1.6.2")
   androidTestImplementation("androidx.test:core:1.6.1")
