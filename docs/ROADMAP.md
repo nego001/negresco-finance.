@@ -20,3 +20,7 @@ Prioridade corrente: **Fase 1 — Base confiável**. Em seguida: Fase 2 (finanç
 Nomes, cargos, personalidades, vozes, avaliações independentes e módulos proativos de compras, jogos, assinaturas e economia estão descritos em [Visão Multiagente Futura](AI_MULTIAGENT_FUTURE_VISION.md). **Não são recursos implementados**, não possuem acesso bancário real e não alteram a ordem de entrega.
 
 **Etapa atual de segurança: SEC-05K**, journal durável e recuperação de migração criptográfica interrompida, limitada a fixtures descartáveis. Leia [SEC-05K](security/SEC_05K_DURABLE_REKEY_JOURNAL_LAB.md). PR #14 segue em rascunho e não autoriza APK/merge.
+
+## Negresco Finance Ultimate — escopo de produto aprovado
+
+A visão ampliada de administração financeira, crédito responsável, planejamento de encerramento contratual, inteligência de decisão com evidências, educação e automação está em [Negresco Finance Ultimate](NEGRESCO_FINANCE_ULTIMATE_ROADMAP.md). É backlog de desenvolvimento, não declaração de recursos implementados. Preservar Fase 1 e gates de produção; M184 homologada no laboratório e M185 é a revisão corrente. As referências SEC anteriores são históricas, não substituem evidência de CI por revisão.
