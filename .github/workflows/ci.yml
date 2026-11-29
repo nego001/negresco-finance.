@@ -398,4 +398,4 @@ jobs:
           # PostgreSQL SQL and Kotlin policy tests are never retried or suppressed.
           bash tooling/ci/gradle-metadata-429-preflight.sh tooling/native-lock-spike
           NEGRESCO_LAB_PG_URL=jdbc:postgresql://localhost:5432/negresco_sec05c_lab \
-            PGUSER=postgres gradle -p tooling/native-lock-spike pgBoundProofCheck pgRekeyCasCheck --no-daemon
+            PGUSER=postgres gradle -p tooling/native-lock-spike pgBoundProofCheck pgRekeyCasCheck pgFinancialAuthorityCheckM196 --no-daemon

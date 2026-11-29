@@ -120,3 +120,11 @@ tasks.register<JavaExec>("financialAuthorityChallengeCheckM195") {
 tasks.named("policyCheck") {
   dependsOn("financialAuthorityChallengeCheckM195")
 }
+
+tasks.register<JavaExec>("pgFinancialAuthorityCheckM196") {
+  group = "verification"
+  description = "Disposable PostgreSQL checkpoint to Ed25519 challenge integration"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.SyntheticJdbcFinancialAuthorityM196TestKt")
+}
