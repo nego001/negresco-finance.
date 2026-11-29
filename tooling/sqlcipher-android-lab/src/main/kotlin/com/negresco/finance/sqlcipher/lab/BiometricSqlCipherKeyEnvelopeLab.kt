@@ -15,19 +15,17 @@ import kotlinx.coroutines.withContext
  * Each encrypt/decrypt needs the exact Cipher authenticated by CryptoObject.
  */
 internal object BiometricSqlCipherKeyEnvelopeLab {
-  private val MAGIC = byteArrayOf(0x4e, 0x42, 0x4b, 0x57, 0x01)
-  private val DOMAIN = "negresco.finance.sqlcipher.biometric-envelope.lab.v1"
-    .toByteArray(Charsets.US_ASCII)
-  private const val IV_BYTES = 12
-  private const val TAG_BYTES = 16
+  private const val IV_BYTES = BiometricEnvelopeFrameLab.IV_BYTES
+  private const val TAG_BYTES = BiometricEnvelopeFrameLab.TAG_BYTES
   internal class Unavailable : IllegalStateException("Synthetic biometric envelope unavailable")
 
   /** Reject bad length/version before asking for a biometric scan. */
   fun validateEnvelopeForLabOnly(envelope: ByteArray) {
-    val length = MAGIC.size + IV_BYTES +
-      SqlCipherLabGuard.SYNTHETIC_PASSPHRASE_BYTES + TAG_BYTES
-    if (envelope.size != length ||
-      !MAGIC.indices.all { envelope[it] == MAGIC[it] }) throw Unavailable()
+    try {
+      BiometricEnvelopeFrameLab.snapshot(envelope).close()
+    } catch (_: Exception) {
+      throw Unavailable()
+    }
   }
 
   suspend fun wrapForLabOnly(activity: FragmentActivity, passphrase: ByteArray): ByteArray =
@@ -42,10 +40,10 @@ internal object BiometricSqlCipherKeyEnvelopeLab {
         val approved = BiometricCipherAuthorizationLab.authorize(activity, cipher)
         if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
           throw Unavailable()
-        approved.updateAAD(DOMAIN)
+        approved.updateAAD(BiometricEnvelopeFrameLab.aad())
         val result = approved.doFinal(temporary)
         if (result.size != temporary.size + TAG_BYTES) throw Unavailable()
-        MAGIC + iv + result
+        BiometricEnvelopeFrameLab.encode(iv, result)
       } catch (c: CancellationException) {
         throw c
       } catch (_: Exception) {
@@ -55,28 +53,36 @@ internal object BiometricSqlCipherKeyEnvelopeLab {
       }
     }
 
-  suspend fun unwrapForLabOnly(activity: FragmentActivity, envelope: ByteArray): ByteArray =
-    withContext(Dispatchers.Main.immediate) {
-      validateEnvelopeForLabOnly(envelope)
-      var recovered: ByteArray? = null
-      try {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        val iv = envelope.copyOfRange(MAGIC.size, MAGIC.size + IV_BYTES)
-        cipher.init(Cipher.DECRYPT_MODE, BiometricCipherAuthorizationLab.existingKey(),
-          GCMParameterSpec(TAG_BYTES * 8, iv))
-        val approved = BiometricCipherAuthorizationLab.authorize(activity, cipher)
-        if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-          throw Unavailable()
-        approved.updateAAD(DOMAIN)
-        recovered = approved.doFinal(envelope.copyOfRange(MAGIC.size + IV_BYTES, envelope.size))
-        SqlCipherLabGuard.validateSyntheticPassphrase(recovered)
-        recovered
-      } catch (c: CancellationException) {
-        recovered?.fill(0)
-        throw c
-      } catch (_: Exception) {
-        recovered?.fill(0)
-        throw Unavailable()
-      }
+  suspend fun unwrapForLabOnly(activity: FragmentActivity, envelope: ByteArray): ByteArray {
+    val snapshot = try {
+      BiometricEnvelopeFrameLab.snapshot(envelope)
+    } catch (_: Exception) {
+      throw Unavailable()
     }
+    try {
+      return withContext(Dispatchers.Main.immediate) {
+        var recovered: ByteArray? = null
+        try {
+          val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+          cipher.init(Cipher.DECRYPT_MODE, BiometricCipherAuthorizationLab.existingKey(),
+            GCMParameterSpec(TAG_BYTES * 8, snapshot.iv()))
+          val approved = BiometricCipherAuthorizationLab.authorize(activity, cipher)
+          if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+            throw Unavailable()
+          approved.updateAAD(BiometricEnvelopeFrameLab.aad())
+          recovered = approved.doFinal(snapshot.body())
+          SqlCipherLabGuard.validateSyntheticPassphrase(recovered)
+          recovered
+        } catch (c: CancellationException) {
+          recovered?.fill(0)
+          throw c
+        } catch (_: Exception) {
+          recovered?.fill(0)
+          throw Unavailable()
+        }
+      }
+    } finally {
+      snapshot.close()
+    }
+  }
 }

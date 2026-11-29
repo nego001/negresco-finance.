@@ -94,3 +94,18 @@ tasks.register<JavaExec>("biometricOperationGateCheckM179") {
 tasks.named("policyCheck") {
   dependsOn("biometricOperationGateCheckM179")
 }
+
+ // M181: compile actual framing shared by the isolated Android lab.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+  source(rootProject.file("../../tooling/sqlcipher-android-lab/src/main/kotlin/com/negresco/finance/sqlcipher/lab/BiometricEnvelopeFrameLab.kt"))
+}
+tasks.register<JavaExec>("biometricEnvelopeFrameCheckM181") {
+  group = "verification"
+  description = "Verify actual disposable biometric envelope format using JVM AES-GCM"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.sqlcipher.lab.BiometricEnvelopeFrameM181TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("biometricEnvelopeFrameCheckM181")
+}
