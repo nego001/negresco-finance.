@@ -232,6 +232,39 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
     crashProbe?.reach(SyntheticFinancialCrashProbe.Point.AFTER_COMMIT)
     return result
   }
+  /** Read-only receipt lookup. Exact operation identity and payload must match.
+   * Missing is not authorization to retry. No row or operation is inserted. */
+  @Synchronized fun recoverIdentifiedBatch(operationId: String, entries: List<Entry>): AppendReceipt? {
+    requireOpen()
+    require(operationId.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")))
+    val owned = entries.toList()
+    require(owned.size in 1..100 && owned.all { it.id in 1L..1_000_000L && it.cents in 1L..100_000_000L })
+    require(owned.map { it.id }.toSet().size == owned.size)
+    val payload = canonicalBatch(owned)
+    try {
+      db.beginTransaction()
+      try {
+        val result = db.rawQuery("""SELECT payload,inserted_count,total_count,income_cents,expense_cents
+          FROM synthetic_financial_operation WHERE operation_id=?""", arrayOf(operationId)).use { c ->
+          if (!c.moveToFirst()) null else {
+            val stored = c.getBlob(0)
+            try { check(stored.contentEquals(payload)) } finally { stored.fill(0) }
+            val count = c.getInt(1)
+            val totals = Totals(c.getLong(2), c.getLong(3), c.getLong(4))
+            check(count == owned.size && totals.count in count.toLong()..1000L)
+            check(totals.incomeCents in 0L..100_000_000_000L && totals.expenseCents in 0L..100_000_000_000L)
+            check(totals.incomeCents + totals.expenseCents in totals.count..(totals.count * 100_000_000L))
+            check(!c.moveToNext())
+            AppendReceipt(count, totals)
+          }
+        }
+        if (result != null) check(observeAttempt(owned).state == RecoveryState.ALL_MATCH)
+        db.setTransactionSuccessful()
+        return result
+      } finally { db.endTransaction() }
+    } finally { payload.fill(0) }
+  }
+
   enum class RecoveryState { ALL_ABSENT, ALL_MATCH, PARTIAL_MATCH, CONFLICT }
   data class RecoveryObservation(val state: RecoveryState, val matched: Int,
     val missing: Int, val conflicting: Int)
