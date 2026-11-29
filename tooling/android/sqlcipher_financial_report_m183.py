@@ -42,6 +42,9 @@ EXPECTED=frozenset((
     "identifiedOldSchemaIsRefusedWithoutImplicitMigration",
     "killedFinancialProcessBeforeCommitRollsBackRowsAndReceipt",
     "killedFinancialProcessAfterCommitRecoversOriginalReceiptWithoutDuplicate",
+    "identifiedBiometricRejectsInvalidIdBeforePromptOrOpening",
+    "identifiedBiometricRejectsStoppedActivityEvenForExistingReceipt",
+    "identifiedBiometricRejectsMalformedEnvelopeWithoutReservingOperationId",
 ))
 if __name__=="__main__":
     try:

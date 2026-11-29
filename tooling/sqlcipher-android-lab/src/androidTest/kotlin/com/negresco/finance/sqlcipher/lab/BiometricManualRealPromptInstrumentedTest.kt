@@ -177,4 +177,46 @@ class BiometricManualRealPromptInstrumentedTest {
       files.forEach { if (it.exists()) assertTrue(it.delete()) }
     }
   }
+
+  @Test fun manuallyAuthorizeIdentifiedCommitAndReplayWithFreshBiometricEachTime() {
+    assumeTrue("Explicit manual biometric opt-in required",
+      InstrumentationRegistry.getArguments().getString("negrescoBiometricManual") == "true")
+    val ctx=InstrumentationRegistry.getInstrumentation().targetContext
+    val file=java.io.File(ctx.noBackupFilesDir,"negresco_sqlcipher_synthetic_v1.db")
+    val files=listOf(file,java.io.File(file.path+"-wal"),java.io.File(file.path+"-shm"),java.io.File(file.path+"-journal"))
+    assertTrue("Disposable fixture must be clean",files.none { it.exists() })
+    val key=ByteArray(32).also { SecureRandom().nextBytes(it) }
+    val id="00000000-0000-4000-8000-000000000191"
+    val batch=listOf(SyntheticFinancialLedger.Entry(2,30,SyntheticFinancialLedger.Category.FOOD))
+    try {
+      SyntheticFinancialLedger.create(ctx,key).use {
+        it.appendBatch(listOf(SyntheticFinancialLedger.Entry(1,100,SyntheticFinancialLedger.Category.SALARY)))
+      }
+      ActivityScenario.launch(SyntheticBiometricTestActivity::class.java).use { scenario ->
+        val activity=AtomicReference<SyntheticBiometricTestActivity>()
+        scenario.onActivity { activity.set(it) }
+        assertTrue(BiometricManager.from(activity.get()).canAuthenticate(
+          BiometricManager.Authenticators.BIOMETRIC_STRONG)==BiometricManager.BIOMETRIC_SUCCESS)
+        BiometricCipherAuthorizationLab.provisionForLabOnly(activity.get())
+        runBlocking {
+          withTimeout(180_000) {
+            val envelope=BiometricSqlCipherKeyEnvelopeLab.wrapForLabOnly(activity.get(),key)
+            try {
+              val first=BiometricFinancialAppendLab.appendIdentifiedExistingForLabOnly(activity.get(),envelope,id,batch)
+              org.junit.Assert.assertEquals(SyntheticFinancialLedger.OperationDisposition.COMMITTED_NOW,first.disposition)
+              val replay=BiometricFinancialAppendLab.appendIdentifiedExistingForLabOnly(activity.get(),envelope,id,batch)
+              org.junit.Assert.assertEquals(SyntheticFinancialLedger.OperationDisposition.PREVIOUSLY_COMMITTED,replay.disposition)
+              org.junit.Assert.assertEquals(first.receipt,replay.receipt)
+            } finally { envelope.fill(0) }
+          }
+        }
+      }
+      SyntheticFinancialLedger.open(ctx,key).use {
+        org.junit.Assert.assertEquals(SyntheticFinancialLedger.Totals(2,100,30),it.totals())
+      }
+    } finally {
+      key.fill(0)
+      files.forEach { if (it.exists()) assertTrue(it.delete()) }
+    }
+  }
 }
