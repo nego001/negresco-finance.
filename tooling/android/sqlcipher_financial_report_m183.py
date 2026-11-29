@@ -45,6 +45,13 @@ EXPECTED=frozenset((
     "identifiedBiometricRejectsInvalidIdBeforePromptOrOpening",
     "identifiedBiometricRejectsStoppedActivityEvenForExistingReceipt",
     "identifiedBiometricRejectsMalformedEnvelopeWithoutReservingOperationId",
+    "integrityAuditAcceptsMixedIdentifiedAndUnassignedRows",
+    "integrityAuditRejectsMissingIdentifiedRow",
+    "integrityAuditRejectsChangedIdentifiedRow",
+    "integrityAuditRejectsInvalidCanonicalPayload",
+    "integrityAuditRejectsDuplicateClaimOfSameRows",
+    "integrityAuditRejectsInconsistentReceiptEvenWithPlausibleTotals",
+    "integrityAuditDeniesClosedConnection",
 ))
 if __name__=="__main__":
     try:

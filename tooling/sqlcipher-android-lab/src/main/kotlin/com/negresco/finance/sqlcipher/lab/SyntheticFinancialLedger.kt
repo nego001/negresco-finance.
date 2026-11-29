@@ -49,6 +49,84 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
       return t
     }
   }
+  data class IntegritySummary(val totals: Totals, val operationCount: Int,
+    val identifiedRows: Int, val unassignedRows: Int)
+  internal class IntegrityViolation : IllegalStateException("Synthetic financial consistency check failed")
+  private fun integrity(condition: Boolean) {
+    if (!condition) throw IntegrityViolation()
+  }
+  /** Consistency of a single bounded database snapshot. Unassigned rows are
+   * valid for legacy appendBatch. This cannot prove historical authenticity. */
+  @Synchronized fun auditIntegrity(): IntegritySummary {
+    requireOpen()
+    db.beginTransaction()
+    try {
+      val rows = mutableMapOf<Long,Entry>()
+      db.rawQuery("SELECT id,cents,category,typeof(cents) FROM synthetic_financial_entry ORDER BY id LIMIT 1001",null).use { c ->
+        while (c.moveToNext()) {
+          integrity(rows.size < 1000 && c.getString(3)=="integer")
+          val row = checkedEntry(c.getLong(0),c.getLong(1),c.getString(2))
+          integrity(rows.put(row.id,row)==null)
+        }
+      }
+      val totals = Totals(rows.size.toLong(),rows.values.filter { it.category==Category.SALARY }.sumOf { it.cents },
+        rows.values.filter { it.category!=Category.SALARY }.sumOf { it.cents })
+      integrity(totals==totals())
+      val claimed = mutableSetOf<Long>()
+      var operationCount = 0
+      var previous = Totals(0,0,0)
+      db.rawQuery("""SELECT operation_id,payload,inserted_count,total_count,income_cents,expense_cents
+        FROM synthetic_financial_operation ORDER BY total_count,operation_id LIMIT 1001""",null).use { c ->
+        while (c.moveToNext()) {
+          integrity(++operationCount <= 1000)
+          val id = c.getString(0)
+          integrity(id.length==36 && id.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")))
+          val size = c.getLong(2)
+          integrity(size in 1L..100L)
+          val blob = c.getBlob(1)
+          var income = 0L
+          var expense = 0L
+          try {
+            integrity(blob.size==4+17*size.toInt())
+            val buffer = java.nio.ByteBuffer.wrap(blob)
+            integrity(buffer.int==size.toInt())
+            var previousId = 0L
+            repeat(size.toInt()) {
+              val rowId=buffer.long
+              val cents=buffer.long
+              val category=when(buffer.get().toInt()) {
+                1 -> Category.SALARY
+                2 -> Category.FOOD
+                3 -> Category.TRANSPORT
+                else -> throw IntegrityViolation()
+              }
+              integrity(rowId>previousId && rows[rowId]==Entry(rowId,cents,category))
+              integrity(claimed.add(rowId))
+              previousId=rowId
+              if(category==Category.SALARY) income+=cents else expense+=cents
+            }
+            integrity(!buffer.hasRemaining())
+          } finally { blob.fill(0) }
+          val receipt=Totals(c.getLong(3),c.getLong(4),c.getLong(5))
+          integrity(receipt.count in 1L..totals.count &&
+            receipt.incomeCents in 0L..totals.incomeCents &&
+            receipt.expenseCents in 0L..totals.expenseCents)
+          val gap=receipt.count-previous.count-size
+          val extraIncome=receipt.incomeCents-previous.incomeCents-income
+          val extraExpense=receipt.expenseCents-previous.expenseCents-expense
+          integrity(gap>=0 && extraIncome>=0 && extraExpense>=0 &&
+            extraIncome+extraExpense in gap..(gap*100_000_000L))
+          previous=receipt
+        }
+      }
+      val tail=totals.count-previous.count
+      val tailCents=totals.incomeCents-previous.incomeCents+totals.expenseCents-previous.expenseCents
+      integrity(tail>=0 && tailCents in tail..(tail*100_000_000L))
+      val summary=IntegritySummary(totals,operationCount,claimed.size,rows.size-claimed.size)
+      db.setTransactionSuccessful()
+      return summary
+    } finally { db.endTransaction() }
+  }
   private fun insertRows(owned: List<Entry>) {
     for (entry in owned) {
       db.execSQL("INSERT INTO synthetic_financial_entry(id,cents,category) VALUES (?,?,?)",
@@ -297,7 +375,7 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
           check(c.moveToFirst() && c.getLong(0) in 0L..1000L && !c.moveToNext())
         }
         val ledger = SyntheticFinancialLedger(db)
-        ledger.totals()
+        ledger.auditIntegrity()
         return ledger
       } catch (e: Exception) {
         db.close()

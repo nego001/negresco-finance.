@@ -637,4 +637,59 @@ class SyntheticFinancialLedgerInstrumentedTest {
       assertEquals(SyntheticFinancialLedger.OperationDisposition.COMMITTED_NOW,it.appendIdentifiedBatch(operationA,batch).disposition)
     }
   }
+
+  @Test fun integrityAuditAcceptsMixedIdentifiedAndUnassignedRows() {
+    create().use {
+      assertEquals(SyntheticFinancialLedger.IntegritySummary(SyntheticFinancialLedger.Totals(0,0,0),0,0,0),it.auditIntegrity())
+      it.appendBatch(listOf(entry(9,100,salary)))
+      it.appendIdentifiedBatch(operationA,listOf(entry(2,30,food)))
+      it.appendBatch(listOf(entry(8,40,salary)))
+      it.appendIdentifiedBatch(operationB,listOf(entry(4,20,transport)))
+      it.appendBatch(listOf(entry(6,10,food)))
+      assertEquals(SyntheticFinancialLedger.IntegritySummary(SyntheticFinancialLedger.Totals(5,140,60),2,2,3),it.auditIntegrity())
+    }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(80L,it.auditIntegrity().totals.balanceCents)
+    }
+  }
+  private fun seedIntegrityReceipt() {
+    create().use { it.appendIdentifiedBatch(operationA,listOf(entry(1,100,salary),entry(2,30,food))) }
+  }
+  private fun alterIntegrityFixture(sql:String) {
+    SyntheticSqlCipherDatabase.openExistingSynthetic(ctx,key).use { it.execSQL(sql) }
+  }
+  private fun assertIntegrityOpenDenied() {
+    assertTrue(runCatching { SyntheticFinancialLedger.open(ctx,key).close() }.exceptionOrNull()
+      is SyntheticFinancialLedger.IntegrityViolation)
+  }
+  @Test fun integrityAuditRejectsMissingIdentifiedRow() {
+    seedIntegrityReceipt()
+    alterIntegrityFixture("DELETE FROM synthetic_financial_entry WHERE id=2")
+    assertIntegrityOpenDenied()
+  }
+  @Test fun integrityAuditRejectsChangedIdentifiedRow() {
+    seedIntegrityReceipt()
+    alterIntegrityFixture("UPDATE synthetic_financial_entry SET cents=31 WHERE id=2")
+    assertIntegrityOpenDenied()
+  }
+  @Test fun integrityAuditRejectsInvalidCanonicalPayload() {
+    seedIntegrityReceipt()
+    alterIntegrityFixture("UPDATE synthetic_financial_operation SET payload=zeroblob(length(payload))")
+    assertIntegrityOpenDenied()
+  }
+  @Test fun integrityAuditRejectsDuplicateClaimOfSameRows() {
+    seedIntegrityReceipt()
+    alterIntegrityFixture("INSERT INTO synthetic_financial_operation SELECT '$operationB',payload,inserted_count,total_count,income_cents,expense_cents FROM synthetic_financial_operation")
+    assertIntegrityOpenDenied()
+  }
+  @Test fun integrityAuditRejectsInconsistentReceiptEvenWithPlausibleTotals() {
+    seedIntegrityReceipt()
+    alterIntegrityFixture("UPDATE synthetic_financial_operation SET income_cents=99")
+    assertIntegrityOpenDenied()
+  }
+  @Test fun integrityAuditDeniesClosedConnection() {
+    val ledger=create()
+    ledger.close()
+    assertTrue(runCatching { ledger.auditIntegrity() }.isFailure)
+  }
 }
