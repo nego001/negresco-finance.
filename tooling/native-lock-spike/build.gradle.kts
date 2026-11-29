@@ -167,3 +167,14 @@ tasks.register<JavaExec>("syntheticFinancialEngineCheckM200") {
 tasks.named("policyCheck") {
   dependsOn("syntheticFinancialEngineCheckM200")
 }
+
+tasks.register<JavaExec>("persistentFinancialEngineCheckM201") {
+  group = "verification"
+  description = "Verify test-only persistent journal across real JVM process interruptions"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.PersistentFinancialEngineM201TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("persistentFinancialEngineCheckM201")
+}
