@@ -14,6 +14,7 @@ import guardiao_candidate_release_root_v4_api28_pdf_lab as candidate
 import guardiao_integrated_api35_scoped_four_pdf_m153 as scoped
 import guardiao_api35_chooser_m157 as chooser
 import guardiao_initial_home_m169 as startup
+import guardiao_startup_diagnostic_m174 as startup_diagnostic
 
 REF = "refs/heads/lab/p01-guardiao-active-integration-m149-v1"
 APK = Path("apps/mobile/android/app/build/outputs/apk/release/app-release.apk")
@@ -58,7 +59,11 @@ def run():
                 return original_wait(needle, retries=retries, scroll=scroll, enabled=enabled)
             except (RuntimeError, subprocess.TimeoutExpired):
                 # No restart, app data reset, touch or blind wait extension.
-                return startup.recover_initial_home(original_wait, enabled=enabled)
+                try:
+                    return startup.recover_initial_home(original_wait, enabled=enabled)
+                except (RuntimeError, subprocess.TimeoutExpired):
+                    startup_diagnostic.emit()
+                    raise
         return original_wait(needle, retries=retries, scroll=scroll, enabled=enabled)
 
     def api35_smoke(after_receiver_install=None, after_verified_receipt=None):
