@@ -79,3 +79,18 @@ tasks.register<JavaExec>("financialDenialFenceCheckM176") {
 tasks.named("policyCheck") {
   dependsOn("financialDenialFenceCheckM176")
 }
+
+ // M179: actual isolated SQLCipher lab gate, no Android runtime dependency.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+  source(rootProject.file("../../tooling/sqlcipher-android-lab/src/main/kotlin/com/negresco/finance/sqlcipher/lab/BiometricOperationGate.kt"))
+}
+tasks.register<JavaExec>("biometricOperationGateCheckM179") {
+  group = "verification"
+  description = "Verify one-use Cipher identity gate in isolated JVM; no biometric or key proof"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.sqlcipher.lab.BiometricOperationGateM179TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("biometricOperationGateCheckM179")
+}
