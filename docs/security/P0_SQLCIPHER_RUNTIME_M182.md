@@ -1,0 +1,5 @@
+# M182 — execute actual isolated SQLCipher JNI database tests on push
+
+M181 CI 46210575685 passed six required jobs, 1977/1977 contracts and 9/9 actual AES-GCM frame scenarios. M180 CI passed, API35 run 46210065487 proved one PDF and one safe Home return; eleven duplicate target observations remained, no guessed selection.
+
+M182 adds a read-only-permissions workflow scoped to distribution lab branch and relevant paths, no app build or upload. Existing isolated Android library instrumentation test class only, on API35 emulator. No real biometric prompts, financial data or production credentials. It executes 15 existing native database cases including encryption, wrong key, corruption, transactions, WAL, killed subprocess recovery and disposable AndroidKeyStore wrapping. Exact report coverage gate requires all 15 unique cases from that class, zero failure/error/skip, no raw reports uploaded. A missing/malformed report blocks even if Gradle returns zero. Static test checks source inventory and report negatives. Runtime pending, no claim of actual biometric or integrated app SQLCipher authorization. No main or mobile changes. 
