@@ -142,3 +142,17 @@ tasks.register<JavaExec>("financialBridgeCapabilitiesCheckM198") {
 tasks.named("policyCheck") {
   dependsOn("financialBridgeCapabilitiesCheckM198")
 }
+
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+  source(rootProject.file("../../apps/mobile/modules/negresco-finance-security/android/src/main/java/com/negresco/finance/security/NativeFinancialExecutor.kt"))
+}
+tasks.register<JavaExec>("nativeFinancialExecutorCheckM199") {
+  group = "verification"
+  description = "Verify actual app-native typed deny-only executor"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.NativeFinancialExecutorM199TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("nativeFinancialExecutorCheckM199")
+}
