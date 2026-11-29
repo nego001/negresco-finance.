@@ -178,3 +178,14 @@ tasks.register<JavaExec>("persistentFinancialEngineCheckM201") {
 tasks.named("policyCheck") {
   dependsOn("persistentFinancialEngineCheckM201")
 }
+
+tasks.register<JavaExec>("pgTransactionalFinancialAdapterCheckM202") {
+  group = "verification"
+  description = "Run isolated PostgreSQL transaction and receipt recovery checks"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.TransactionalFinancialAdapterM202TestKt")
+}
+tasks.named("pgFinancialAuthorityCheckM196") {
+  dependsOn("pgTransactionalFinancialAdapterCheckM202")
+}
