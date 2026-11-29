@@ -53,6 +53,45 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
       return t
     }
   }
+  enum class RecoveryState { ALL_ABSENT, ALL_MATCH, PARTIAL_MATCH, CONFLICT }
+  data class RecoveryObservation(val state: RecoveryState, val matched: Int,
+    val missing: Int, val conflicting: Int)
+  /**
+   * Read-only reconciliation of a previously attempted synthetic batch.
+   * One native SELECT observes a consistent set of rows. Exact matching
+   * content is NOT proof of who wrote it or of a particular prior commit.
+   * No retry, repair, deletion or authorization is performed here.
+   */
+  @Synchronized fun observeAttempt(entries: List<Entry>): RecoveryObservation {
+    requireOpen()
+    require(entries.size in 1..100)
+    val owned = entries.toList()
+    require(owned.isNotEmpty() && owned.size <= 100)
+    require(owned.all { it.id in 1L..1_000_000L && it.cents in 1L..100_000_000L })
+    val expected = owned.associateBy { it.id }
+    require(expected.size == owned.size)
+    val placeholders = List(owned.size) { "?" }.joinToString(",")
+    val args = owned.map { it.id.toString() }.toTypedArray()
+    val seen = mutableSetOf<Long>()
+    var matched = 0
+    var conflicting = 0
+    db.rawQuery("SELECT id,cents,category FROM synthetic_financial_entry WHERE id IN ($placeholders)",args).use { c ->
+      while (c.moveToNext()) {
+        val actual = checkedEntry(c.getLong(0),c.getLong(1),c.getString(2))
+        val wanted = checkNotNull(expected[actual.id])
+        check(seen.add(actual.id))
+        if (actual == wanted) matched++ else conflicting++
+      }
+    }
+    val missing = owned.size - seen.size
+    val state = when {
+      conflicting > 0 -> RecoveryState.CONFLICT
+      missing == owned.size -> RecoveryState.ALL_ABSENT
+      matched == owned.size -> RecoveryState.ALL_MATCH
+      else -> RecoveryState.PARTIAL_MATCH
+    }
+    return RecoveryObservation(state,matched,missing,conflicting)
+  }
   /** ID order, not chronological order. Each page is a new keyed query. */
   data class HistoryPage(val entries: List<Entry>, val nextAfterId: Long?)
   @Synchronized fun findById(id: Long): Entry? {

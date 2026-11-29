@@ -25,6 +25,12 @@ EXPECTED=frozenset((
     "independentConnectionsDuplicateRaceRollsBackLosingBatch",
     "independentConnectionsCannotExceedSharedCapacity",
     "receiptReportsOnlyCommittedBatchAndRejectsOversizedInput",
+    "recoveryObservesExactBatchAfterKeyedReopen",
+    "recoveryObservesAbsentBatchWithoutCreatingRows",
+    "recoveryDistinguishesPartialMatchFromConflict",
+    "recoveryAfterDuplicateRollbackNeverReportsFullMatch",
+    "recoveryRejectsInvalidBatchAndClosedConnection",
+    "recoveryReconcilesMaximumBatchAcrossIndependentConnections",
 ))
 if __name__=="__main__":
     try:

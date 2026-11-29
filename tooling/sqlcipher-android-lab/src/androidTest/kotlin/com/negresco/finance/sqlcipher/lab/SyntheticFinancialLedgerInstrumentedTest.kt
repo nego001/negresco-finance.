@@ -306,4 +306,77 @@ class SyntheticFinancialLedgerInstrumentedTest {
       assertEquals(65L,ledger.totals().balanceCents)
     }
   }
+
+  @Test fun recoveryObservesExactBatchAfterKeyedReopen() {
+    val batch=listOf(entry(1,100,salary),entry(9,30,food))
+    create().use { it.appendBatch(batch) } // deliberately discard local receipt
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(SyntheticFinancialLedger.RecoveryObservation(
+        SyntheticFinancialLedger.RecoveryState.ALL_MATCH,2,0,0),it.observeAttempt(batch))
+      assertEquals(SyntheticFinancialLedger.Totals(2,100,30),it.totals())
+      assertEquals(SyntheticFinancialLedger.RecoveryState.ALL_MATCH,it.observeAttempt(batch.reversed()).state)
+    }
+  }
+  @Test fun recoveryObservesAbsentBatchWithoutCreatingRows() {
+    val batch=listOf(entry(3,10,food),entry(4,20,transport))
+    create().use { it.appendBatch(listOf(entry(1,100,salary))) }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      val before=it.totals()
+      assertEquals(SyntheticFinancialLedger.RecoveryObservation(
+        SyntheticFinancialLedger.RecoveryState.ALL_ABSENT,0,2,0),it.observeAttempt(batch))
+      assertEquals(before,it.totals())
+      assertNull(it.findById(3))
+    }
+  }
+  @Test fun recoveryDistinguishesPartialMatchFromConflict() {
+    create().use {
+      it.appendBatch(listOf(entry(1,100,salary),entry(2,30,food)))
+      assertEquals(SyntheticFinancialLedger.RecoveryObservation(
+        SyntheticFinancialLedger.RecoveryState.PARTIAL_MATCH,1,1,0),
+        it.observeAttempt(listOf(entry(1,100,salary),entry(3,10,food))))
+      assertEquals(SyntheticFinancialLedger.RecoveryObservation(
+        SyntheticFinancialLedger.RecoveryState.CONFLICT,1,1,1),
+        it.observeAttempt(listOf(entry(1,100,salary),entry(2,30,transport),entry(3,10,food))))
+      assertEquals(SyntheticFinancialLedger.RecoveryState.CONFLICT,
+        it.observeAttempt(listOf(entry(2,31,food))).state)
+      assertEquals(SyntheticFinancialLedger.Totals(2,100,30),it.totals())
+    }
+  }
+  @Test fun recoveryAfterDuplicateRollbackNeverReportsFullMatch() {
+    val attempted=listOf(entry(2,20,food),entry(1,99,salary))
+    create().use {
+      it.appendBatch(listOf(entry(1,100,salary)))
+      assertTrue(runCatching { it.appendBatch(attempted) }.isFailure)
+    }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(SyntheticFinancialLedger.RecoveryObservation(
+        SyntheticFinancialLedger.RecoveryState.CONFLICT,0,1,1),it.observeAttempt(attempted))
+      assertNull(it.findById(2))
+      assertEquals(100L,it.totals().balanceCents)
+    }
+  }
+  @Test fun recoveryRejectsInvalidBatchAndClosedConnection() {
+    val ledger=create()
+    try {
+      val valid=entry(1,100,salary)
+      for (bad in listOf(emptyList(),listOf(valid,valid),listOf(entry(0,1,food)),
+        listOf(entry(1,0,food)),(1L..101L).map { entry(it,1,food) })) {
+        assertTrue(runCatching { ledger.observeAttempt(bad) }.isFailure)
+      }
+      assertEquals(0L,ledger.totals().count)
+    } finally { ledger.close() }
+    assertTrue(runCatching { ledger.observeAttempt(listOf(entry(1,1,food))) }.isFailure)
+  }
+  @Test fun recoveryReconcilesMaximumBatchAcrossIndependentConnections() {
+    val batch=(1L..100L).map { entry(it,it,food) }
+    create().use { first ->
+      SyntheticFinancialLedger.open(ctx,key).use { second ->
+        assertEquals(SyntheticFinancialLedger.RecoveryState.ALL_ABSENT,second.observeAttempt(batch).state)
+        first.appendBatch(batch)
+        assertEquals(SyntheticFinancialLedger.RecoveryObservation(
+          SyntheticFinancialLedger.RecoveryState.ALL_MATCH,100,0,0),second.observeAttempt(batch))
+        assertEquals(5050L,second.totals().expenseCents)
+      }
+    }
+  }
 }
