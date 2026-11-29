@@ -15,6 +15,7 @@ import guardiao_integrated_api35_scoped_four_pdf_m153 as scoped
 import guardiao_api35_chooser_m157 as chooser
 import guardiao_initial_home_m169 as startup
 import guardiao_startup_diagnostic_m174 as startup_diagnostic
+import guardiao_fresh_snapshot_m180 as fresh
 
 REF = "refs/heads/lab/p01-guardiao-active-integration-m149-v1"
 APK = Path("apps/mobile/android/app/build/outputs/apk/release/app-release.apk")
@@ -44,6 +45,7 @@ def run():
     previous_base = candidate.BASE.APK, candidate.BASE.EXPECTED_SHA
     original_smoke = candidate.BASE.run_smoke
     original_wait = candidate.BASE.wait_visible
+    original_nodes = candidate.BASE.xml_nodes
 
     initial_home_seen = False
 
@@ -60,9 +62,9 @@ def run():
             except (RuntimeError, subprocess.TimeoutExpired):
                 # No restart, app data reset, touch or blind wait extension.
                 try:
-                    return startup.recover_initial_home(original_wait, enabled=enabled)
+                    return startup.recover_initial_home(original_wait, enabled=enabled, nodes_fn=fresh.xml_nodes)
                 except (RuntimeError, subprocess.TimeoutExpired):
-                    startup_diagnostic.emit()
+                    startup_diagnostic.emit(nodes_fn=fresh.xml_nodes)
                     raise
         return original_wait(needle, retries=retries, scroll=scroll, enabled=enabled)
 
@@ -76,6 +78,7 @@ def run():
             raise RuntimeError("M157 immutable local candidate identity failed")
         candidate.BASE.run_smoke = api35_smoke
         candidate.BASE.wait_visible = chooser_wait
+        candidate.BASE.xml_nodes = fresh.xml_nodes
         scoped.run()
         if not candidate.candidate_identity(APK):
             raise RuntimeError("candidate changed during runtime")
@@ -85,6 +88,7 @@ def run():
         candidate.BASE.APK, candidate.BASE.EXPECTED_SHA = previous_base
         candidate.BASE.run_smoke = original_smoke
         candidate.BASE.wait_visible = original_wait
+        candidate.BASE.xml_nodes = original_nodes
 
 if __name__ == "__main__":
     try:
