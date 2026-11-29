@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.security.MessageDigest
 import java.security.PublicKey
+import java.security.Provider
 import java.security.SecureRandom
 import java.security.Signature
 import java.util.UUID
@@ -65,7 +66,8 @@ internal class SyntheticFinancialAuthoritySessionLab(
   }
 
   @Synchronized fun verifyOnceFixtureOnly(returnedNonce: ByteArray?,
-    claim: SyntheticFinancialAuthorityClaimLab?, signature: ByteArray?): SyntheticFinancialAuthorityVerdictLab {
+    claim: SyntheticFinancialAuthorityClaimLab?, signature: ByteArray?,
+    labVerifierProvider: Provider? = null): SyntheticFinancialAuthorityVerdictLab {
     if(consumed) return SyntheticFinancialAuthorityVerdictLab.DENY_CONSUMED_OR_EXPIRED
     consumed=true
     try {
@@ -79,7 +81,10 @@ internal class SyntheticFinancialAuthoritySessionLab(
         return SyntheticFinancialAuthorityVerdictLab.DENY_NONCE
       if(signature?.size!=64) return SyntheticFinancialAuthorityVerdictLab.DENY_SIGNATURE
       val valid=runCatching {
-        Signature.getInstance("Ed25519").run {
+        // Provider injection is restricted to trusted laboratory callers, never JS.
+        val verifier = if (labVerifierProvider == null) Signature.getInstance("Ed25519")
+          else Signature.getInstance("Ed25519",labVerifierProvider)
+        verifier.run {
           initVerify(pin)
           update(SyntheticFinancialAuthorityChallengeLab.payloadFixtureOnly(claim,nonce))
           verify(signature.copyOf())
