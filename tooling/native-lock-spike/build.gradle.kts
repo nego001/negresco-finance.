@@ -109,3 +109,14 @@ tasks.register<JavaExec>("biometricEnvelopeFrameCheckM181") {
 tasks.named("policyCheck") {
   dependsOn("biometricEnvelopeFrameCheckM181")
 }
+
+tasks.register<JavaExec>("financialAuthorityChallengeCheckM195") {
+  group = "verification"
+  description = "Disposable Ed25519 financial checkpoint challenge, no live authority"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.SyntheticFinancialAuthorityChallengeM195TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("financialAuthorityChallengeCheckM195")
+}
