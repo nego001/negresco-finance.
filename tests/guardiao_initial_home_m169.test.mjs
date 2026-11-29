@@ -37,6 +37,6 @@ test('M169 initial Home recovery requires two exact observations, original looku
   assert.equal(x.status,0,x.stderr);
   const wrapper=readFileSync('tooling/android/guardiao_integrated_release_m157.py','utf8');
   assert.match(wrapper,/if needle == "Seu universo" and not initial_home_seen:/);
-  assert.match(wrapper,/return startup.recover_initial_home\(original_wait, enabled=enabled\)/);
+  assert.match(wrapper,/return startup.recover_initial_home\(original_wait, enabled=enabled, nodes_fn=fresh\.xml_nodes\)/);
   assert.match(wrapper,/scoped\.run\(\)/);
 });

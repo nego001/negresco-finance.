@@ -13,9 +13,7 @@ def xml_nodes(*,adb_fn=None, token_fn=secrets.token_hex):
     try:
         # A missing file is required before the capture; never consume old XML.
         adb_fn("shell","rm","-f",path,timeout=10)
-        absent=adb_fn("shell","sh","-c","test ! -e "+path+" && echo M180_ABSENT",timeout=10)
-        if absent.strip()!="M180_ABSENT":
-            raise RuntimeError("M180 snapshot absence unconfirmed")
+        adb_fn("shell","test","!","-e",path,timeout=10)
         status=adb_fn("shell","uiautomator","dump",path,timeout=35)
         if status.strip() not in ("UI hierchary dumped to: "+path,"UI hierarchy dumped to: "+path):
             raise RuntimeError("M180 snapshot completion unconfirmed")
@@ -51,6 +49,4 @@ def xml_nodes(*,adb_fn=None, token_fn=secrets.token_hex):
     finally:
         # Cleanup failure is a blocked observation, never a valid snapshot.
         adb_fn("shell","rm","-f",path,timeout=10)
-        absent=adb_fn("shell","sh","-c","test ! -e "+path+" && echo M180_ABSENT",timeout=10)
-        if absent.strip()!="M180_ABSENT":
-            raise RuntimeError("M180 snapshot cleanup unconfirmed")
+        adb_fn("shell","test","!","-e",path,timeout=10)

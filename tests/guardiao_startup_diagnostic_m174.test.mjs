@@ -36,5 +36,5 @@ test('M174 startup diagnostics classify PID-scoped fixed markers and UI without 
  const x=spawnSync('python3',['-B','-c',code],{encoding:'utf8',timeout:30000});
  assert.equal(x.status,0,x.stderr);
  const w=readFileSync('tooling/android/guardiao_integrated_release_m157.py','utf8');
- assert.match(w,/startup_diagnostic\.emit\(\)\n                    raise/);
+ assert.match(w,/startup_diagnostic\.emit\(nodes_fn=fresh\.xml_nodes\)\n                    raise/);
 });

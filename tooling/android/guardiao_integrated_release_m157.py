@@ -45,6 +45,7 @@ def run():
     previous_base = candidate.BASE.APK, candidate.BASE.EXPECTED_SHA
     original_smoke = candidate.BASE.run_smoke
     original_wait = candidate.BASE.wait_visible
+    # M180: restore the legacy function outside this isolated run.
     original_nodes = candidate.BASE.xml_nodes
 
     initial_home_seen = False
