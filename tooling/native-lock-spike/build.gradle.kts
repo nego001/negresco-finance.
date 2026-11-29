@@ -43,3 +43,21 @@ tasks.register<JavaExec>("pgRekeyCasCheck") {
   classpath = sourceSets["test"].runtimeClasspath
   mainClass.set("com.negresco.finance.security.SyntheticJdbcRekeyCasPersistenceLabTestKt")
 }
+
+ // M175: compile the actual app-native deny-only source into the isolated JVM
+ // test compilation, not a duplicate or a production dependency.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+  source(rootProject.file("../../apps/mobile/modules/negresco-finance-security/android/src/main/java/com/negresco/finance/security/NativeFinancialOperationPreflight.kt"))
+}
+
+tasks.register<JavaExec>("financialPreflightCheckM175") {
+  group = "verification"
+  description = "Run actual native financial preflight truth table on JVM (no app APK)"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.FinancialPreflightM175TestKt")
+}
+
+tasks.named("policyCheck") {
+  dependsOn("financialPreflightCheckM175")
+}
