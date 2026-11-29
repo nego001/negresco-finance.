@@ -156,3 +156,36 @@ tasks.register<JavaExec>("nativeFinancialExecutorCheckM199") {
 tasks.named("policyCheck") {
   dependsOn("nativeFinancialExecutorCheckM199")
 }
+
+tasks.register<JavaExec>("syntheticFinancialEngineCheckM200") {
+  group = "verification"
+  description = "Verify JVM-only in-memory financial ledger and receipt recovery"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.SyntheticFinancialEngineM200TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("syntheticFinancialEngineCheckM200")
+}
+
+tasks.register<JavaExec>("persistentFinancialEngineCheckM201") {
+  group = "verification"
+  description = "Verify test-only persistent journal across real JVM process interruptions"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.PersistentFinancialEngineM201TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("persistentFinancialEngineCheckM201")
+}
+
+tasks.register<JavaExec>("pgTransactionalFinancialAdapterCheckM202") {
+  group = "verification"
+  description = "Run isolated PostgreSQL transaction and receipt recovery checks"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.TransactionalFinancialAdapterM202TestKt")
+}
+tasks.named("pgFinancialAuthorityCheckM196") {
+  dependsOn("pgTransactionalFinancialAdapterCheckM202")
+}
