@@ -6,6 +6,7 @@ import com.negresco.finance.security.SyntheticFinancialAuthorityClaimLab
 import com.negresco.finance.security.SyntheticFinancialAuthoritySessionLab
 import com.negresco.finance.security.SyntheticFinancialAuthorityVerdictLab
 import java.security.PublicKey
+import java.security.Provider
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -27,7 +28,8 @@ internal object SyntheticFinancialAuthorityDiagnosticLab {
    * an authorization or a capability. No transaction is held over the call
    * to the simulated responder: result describes only the audited snapshot. */
   fun inspectSnapshotFixtureOnly(ledger:SyntheticFinancialLedger,account:String,generation:Long,
-    pin:PublicKey?,respond:(String,ByteArray)->Response?):Result {
+    pin:PublicKey?,labVerifierProvider:Provider?=null,
+    respond:(String,ByteArray)->Response?):Result {
     require(UUID.fromString(account).toString()==account && generation in 0L..1000L)
     val checkpoint=ledger.checkpointFixtureOnly()
     val expected=SyntheticFinancialAuthorityClaimLab(account,generation,
@@ -35,7 +37,7 @@ internal object SyntheticFinancialAuthorityDiagnosticLab {
     val session=SyntheticFinancialAuthoritySessionLab(expected,pin)
     val nonce=session.challengeFixtureOnly() ?: return Result.DENY_RESPONSE
     val response=respond(account,nonce) ?: return Result.HOLD_MISSING_RESPONSE
-    val verdict=session.verifyOnceFixtureOnly(response.nonce,response.claim,response.signature)
+    val verdict=session.verifyOnceFixtureOnly(response.nonce,response.claim,response.signature,labVerifierProvider)
     if(verdict!=SyntheticFinancialAuthorityVerdictLab.VERIFIED_SIGNATURE_FIXTURE_ONLY_NOT_LIVE_AUTHORITY)
       return Result.DENY_RESPONSE
     // Detect a state change during the exchange. This is not a persistent
@@ -62,7 +64,7 @@ internal object SyntheticFinancialAuthorityDiagnosticLab {
           coroutineContext.ensureActive()
           if(!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) throw Unavailable()
           SyntheticFinancialLedger.open(activity.applicationContext,key).use { ledger ->
-            inspectSnapshotFixtureOnly(ledger,account,generation,pin,respond)
+            inspectSnapshotFixtureOnly(ledger,account,generation,pin,respond=respond)
           }
         } finally { key.fill(0) }
       }

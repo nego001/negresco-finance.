@@ -758,7 +758,10 @@ class SyntheticFinancialLedgerInstrumentedTest {
   }
 
   private val authorityAccount="19400000-0000-4000-8000-000000000001"
-  private fun authorityKey()=java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
+  // Explicit test-only software provider models the independent fixture signer.
+  // Do not register globally or change AndroidKeyStore provider order.
+  private val authorityProvider by lazy { org.bouncycastle.jce.provider.BouncyCastleProvider() }
+  private fun authorityKey()=java.security.KeyPairGenerator.getInstance("Ed25519",authorityProvider).generateKeyPair()
   private fun authorityClaim(ledger:SyntheticFinancialLedger,generation:Long):
     com.negresco.finance.security.SyntheticFinancialAuthorityClaimLab {
     val checkpoint=ledger.checkpointFixtureOnly()
@@ -767,7 +770,7 @@ class SyntheticFinancialLedgerInstrumentedTest {
   }
   private fun authorityResponse(claim:com.negresco.finance.security.SyntheticFinancialAuthorityClaimLab,
     nonce:ByteArray,key:java.security.KeyPair):SyntheticFinancialAuthorityDiagnosticLab.Response {
-    val sig=java.security.Signature.getInstance("Ed25519").run {
+    val sig=java.security.Signature.getInstance("Ed25519",authorityProvider).run {
       initSign(key.private)
       update(com.negresco.finance.security.SyntheticFinancialAuthorityChallengeLab.payloadFixtureOnly(claim,nonce))
       sign()
@@ -782,7 +785,7 @@ class SyntheticFinancialLedgerInstrumentedTest {
     }
     SyntheticFinancialLedger.open(ctx,key).use {
       assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.MATCH_SIGNED_FIXTURE_ONLY,
-        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,1,signer.public) { account,nonce ->
+        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,1,signer.public,labVerifierProvider=authorityProvider) { account,nonce ->
           assertEquals(authorityAccount,account)
           authorityResponse(retained,nonce,signer)
         })
@@ -803,7 +806,7 @@ class SyntheticFinancialLedgerInstrumentedTest {
       java.io.FileOutputStream(file).use { it.write(old);it.fd.sync() }
       SyntheticFinancialLedger.open(ctx,key).use {
         assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.DENY_RESPONSE,
-          SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,2,signer.public) { _,nonce ->
+          SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,2,signer.public,labVerifierProvider=authorityProvider) { _,nonce ->
             authorityResponse(retained,nonce,signer)
           })
       }
@@ -816,7 +819,7 @@ class SyntheticFinancialLedgerInstrumentedTest {
       val retained=authorityClaim(it,0)
       for (pin in listOf(signer.public,null)) {
         assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.DENY_RESPONSE,
-          SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,pin) { _,nonce ->
+          SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,pin,labVerifierProvider=authorityProvider) { _,nonce ->
             authorityResponse(retained,nonce,stranger)
           })
       }
@@ -827,10 +830,10 @@ class SyntheticFinancialLedgerInstrumentedTest {
     create().use {
       val retained=authorityClaim(it,0)
       assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.HOLD_MISSING_RESPONSE,
-        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,signer.public) { _,_->null })
+        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,signer.public,labVerifierProvider=authorityProvider) { _,_->null })
       val replay=authorityResponse(retained,ByteArray(32),signer)
       assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.DENY_RESPONSE,
-        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,signer.public) { _,_->replay })
+        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,signer.public,labVerifierProvider=authorityProvider) { _,_->replay })
     }
   }
   @Test fun authorityDiagnosticRejectsConcurrentCheckpointChange() {
@@ -838,7 +841,7 @@ class SyntheticFinancialLedgerInstrumentedTest {
     create().use {
       val retained=authorityClaim(it,0)
       assertEquals(SyntheticFinancialAuthorityDiagnosticLab.Result.DENY_RESPONSE,
-        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,signer.public) { _,nonce ->
+        SyntheticFinancialAuthorityDiagnosticLab.inspectSnapshotFixtureOnly(it,authorityAccount,0,signer.public,labVerifierProvider=authorityProvider) { _,nonce ->
           SyntheticFinancialLedger.open(ctx,key).use { other -> other.appendBatch(listOf(entry(1,100,salary))) }
           authorityResponse(retained,nonce,signer)
         })
