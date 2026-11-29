@@ -208,4 +208,102 @@ class SyntheticFinancialLedgerInstrumentedTest {
       assertEquals(it.totals(),a.totals)
     }
   }
+
+  private fun parallelWrites(a: () -> SyntheticFinancialLedger.AppendReceipt,
+    b: () -> SyntheticFinancialLedger.AppendReceipt): List<Result<SyntheticFinancialLedger.AppendReceipt>> {
+    val executor = java.util.concurrent.Executors.newFixedThreadPool(2)
+    val ready = java.util.concurrent.CountDownLatch(2)
+    val start = java.util.concurrent.CountDownLatch(1)
+    val seconds = java.util.concurrent.TimeUnit.SECONDS
+    try {
+      val jobs = listOf(a,b).map { operation ->
+        executor.submit(java.util.concurrent.Callable {
+          ready.countDown()
+          check(start.await(15,seconds))
+          runCatching { operation() }
+        })
+      }
+      assertTrue(ready.await(15,seconds))
+      start.countDown()
+      return jobs.map { it.get(45,seconds) }
+    } finally {
+      start.countDown()
+      executor.shutdownNow()
+      assertTrue("Writer threads did not terminate",executor.awaitTermination(45,seconds))
+    }
+  }
+  @Test fun concurrentSameHandleCommitsEachDistinctBatchExactlyOnce() {
+    create().use { ledger ->
+      val results=parallelWrites(
+        { ledger.appendBatch(listOf(entry(1,100,salary),entry(2,30,food))) },
+        { ledger.appendBatch(listOf(entry(3,200,salary),entry(4,50,transport))) })
+      val receipts=results.map { it.getOrThrow() }
+      assertTrue(receipts.all { it.insertedCount==2 })
+      assertEquals(listOf(2L,4L),receipts.map { it.totalsAtCommit.count }.sorted())
+      assertEquals(SyntheticFinancialLedger.Totals(4,300,80),ledger.totals())
+    }
+    SyntheticFinancialLedger.open(ctx,key).use { assertEquals(220L,it.totals().balanceCents) }
+  }
+  @Test fun independentConnectionsCommitDistinctBatchesWithoutLostUpdate() {
+    create().use { first ->
+      SyntheticFinancialLedger.open(ctx,key).use { second ->
+        val results=parallelWrites(
+          { first.appendBatch(listOf(entry(1,100,salary))) },
+          { second.appendBatch(listOf(entry(2,33,food))) })
+        val receipts=results.map { it.getOrThrow() }
+        assertEquals(listOf(1L,2L),receipts.map { it.totalsAtCommit.count }.sorted())
+        assertEquals(SyntheticFinancialLedger.Totals(2,100,33),first.totals())
+        assertEquals(first.totals(),second.totals())
+      }
+    }
+    SyntheticFinancialLedger.open(ctx,key).use { assertEquals(67L,it.totals().balanceCents) }
+  }
+  @Test fun independentConnectionsDuplicateRaceRollsBackLosingBatch() {
+    create().use { first ->
+      SyntheticFinancialLedger.open(ctx,key).use { second ->
+        val results=parallelWrites(
+          { first.appendBatch(listOf(entry(11,10,food),entry(99,100,salary))) },
+          { second.appendBatch(listOf(entry(22,20,transport),entry(99,200,salary))) })
+        assertEquals(1,results.count { it.isSuccess })
+        assertEquals(1,results.count { it.isFailure })
+        val winner=if (results[0].isSuccess) 11L else 22L
+        val loser=if (winner==11L) 22L else 11L
+        assertNotNull(first.findById(winner))
+        assertNull(second.findById(loser))
+        assertEquals(listOf(winner,99L),first.history().entries.map { it.id })
+        assertEquals(results.single { it.isSuccess }.getOrThrow().totalsAtCommit,second.totals())
+      }
+    }
+    SyntheticFinancialLedger.open(ctx,key).use { assertEquals(2L,it.totals().count) }
+  }
+  @Test fun independentConnectionsCannotExceedSharedCapacity() {
+    create().use { first ->
+      (1L..999L).toList().chunked(100).forEach { ids ->
+        first.appendBatch(ids.map { id -> entry(id,1,food) })
+      }
+      SyntheticFinancialLedger.open(ctx,key).use { second ->
+        val results=parallelWrites(
+          { first.appendBatch(listOf(entry(1000,1,salary))) },
+          { second.appendBatch(listOf(entry(1001,1,transport))) })
+        assertEquals(1,results.count { it.isSuccess })
+        assertEquals(1,results.count { it.isFailure })
+        assertEquals(1000L,first.totals().count)
+        assertEquals(first.totals(),second.totals())
+        assertEquals(1,listOf(first.findById(1000),second.findById(1001)).count { it!=null })
+      }
+    }
+    SyntheticFinancialLedger.open(ctx,key).use { assertEquals(1000L,it.totals().count) }
+  }
+  @Test fun receiptReportsOnlyCommittedBatchAndRejectsOversizedInput() {
+    create().use { ledger ->
+      val receipt=ledger.appendBatch(listOf(entry(1,100,salary),entry(2,25,food)))
+      assertEquals(SyntheticFinancialLedger.AppendReceipt(2,SyntheticFinancialLedger.Totals(2,100,25)),receipt)
+      assertTrue(runCatching { ledger.appendBatch((3L..103L).map { entry(it,1,food) }) }.isFailure)
+      assertTrue(runCatching { ledger.appendBatch(listOf(entry(3,1,food),entry(1,1,food))) }.isFailure)
+      assertEquals(receipt.totalsAtCommit,ledger.totals())
+      ledger.appendBatch(listOf(entry(3,10,transport)))
+      assertEquals(75L,receipt.totalsAtCommit.balanceCents)
+      assertEquals(65L,ledger.totals().balanceCents)
+    }
+  }
 }

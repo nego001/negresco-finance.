@@ -15,7 +15,7 @@ test('M183 typed financial ledger uses bounded integer cents and exact native re
  assert.match(w,/class=com.negresco.finance.sqlcipher.lab.SyntheticFinancialLedgerInstrumentedTest/);
  assert.match(w,/python3 tooling\/android\/sqlcipher_financial_report_m183.py/);
  const names=[...t.matchAll(/@Test fun (\w+)\(/g)].map(m=>m[1]);
- assert.equal(names.length,17);
+ assert.equal(names.length,22);
  const r=spawnSync('python3',['-B','-c',"import sys,json;sys.path.insert(0,'tooling/android');import sqlcipher_financial_report_m183 as m;assert set(json.loads(sys.argv[1]))==m.EXPECTED",JSON.stringify(names)],{encoding:'utf8',timeout:30000});
  assert.equal(r.status,0,r.stderr);
 });

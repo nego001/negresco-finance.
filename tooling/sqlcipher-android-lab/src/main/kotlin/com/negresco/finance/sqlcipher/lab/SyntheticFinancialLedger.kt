@@ -13,12 +13,17 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
   }
   private var closed = false
   private fun requireOpen() { check(!closed) }
-  @Synchronized fun appendBatch(entries: List<Entry>) {
+  /** Local result of a successfully completed transaction, not an authority
+   * receipt or a guarantee that no later transaction has committed. */
+  data class AppendReceipt(val insertedCount: Int, val totalsAtCommit: Totals)
+  @Synchronized fun appendBatch(entries: List<Entry>): AppendReceipt {
     requireOpen()
+    require(entries.size in 1..100)
     val owned = entries.toList()
     require(owned.isNotEmpty() && owned.size <= 100)
     require(owned.all { it.id in 1L..1_000_000L && it.cents in 1L..100_000_000L })
     require(owned.map { it.id }.toSet().size == owned.size)
+    val committedTotals: Totals
     db.beginTransaction()
     try {
       val count = totals().count
@@ -28,10 +33,13 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
         db.execSQL("INSERT INTO synthetic_financial_entry(id,cents,category) VALUES (?,?,?)",
           arrayOf<Any>(entry.id, entry.cents, entry.category.name))
       }
+      committedTotals = totals()
+      check(committedTotals.count == count + owned.size)
       db.setTransactionSuccessful()
     } finally {
       db.endTransaction()
     }
+    return AppendReceipt(owned.size, committedTotals)
   }
   @Synchronized fun totals(): Totals {
     requireOpen()

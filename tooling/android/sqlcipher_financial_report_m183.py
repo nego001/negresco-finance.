@@ -20,6 +20,11 @@ EXPECTED=frozenset((
     "analyticsOneExpenseCategoryReceivesAllShare",
     "analyticsRollbacksDoNotChangeGroupsAndCloseDeniesRead",
     "analyticsLargeAmountsRetainIntegerPrecision",
+    "concurrentSameHandleCommitsEachDistinctBatchExactlyOnce",
+    "independentConnectionsCommitDistinctBatchesWithoutLostUpdate",
+    "independentConnectionsDuplicateRaceRollsBackLosingBatch",
+    "independentConnectionsCannotExceedSharedCapacity",
+    "receiptReportsOnlyCommittedBatchAndRejectsOversizedInput",
 ))
 if __name__=="__main__":
     try:
