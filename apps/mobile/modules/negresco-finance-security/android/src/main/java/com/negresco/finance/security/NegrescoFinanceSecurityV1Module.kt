@@ -34,7 +34,10 @@ class NegrescoFinanceSecurityV1Module : Module() {
         "keyReleaseAllowed" to false,
         "migrationAllowed" to false,
         "sqlcipherIntegrated" to false,
-        "hardwareKeyAuthorizationIntegrated" to false
+        "hardwareKeyAuthorizationIntegrated" to false,
+        "financialBridgeRevision" to NativeFinancialBridgeCapabilities.revision,
+        "financialBridgeMode" to NativeFinancialBridgeCapabilities.mode,
+        "financialOperationStatus" to NativeFinancialBridgeCapabilities.snapshot()
       )
     }
 

@@ -128,3 +128,17 @@ tasks.register<JavaExec>("pgFinancialAuthorityCheckM196") {
   classpath = sourceSets["test"].runtimeClasspath
   mainClass.set("com.negresco.finance.security.SyntheticJdbcFinancialAuthorityM196TestKt")
 }
+
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+  source(rootProject.file("../../apps/mobile/modules/negresco-finance-security/android/src/main/java/com/negresco/finance/security/NativeFinancialBridgeCapabilities.kt"))
+}
+tasks.register<JavaExec>("financialBridgeCapabilitiesCheckM198") {
+  group = "verification"
+  description = "Verify actual app-native diagnostic-only operation contract"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.FinancialBridgeCapabilitiesM198TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("financialBridgeCapabilitiesCheckM198")
+}

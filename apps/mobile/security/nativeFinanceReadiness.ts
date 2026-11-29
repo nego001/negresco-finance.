@@ -95,7 +95,7 @@ export async function inspectNativeFinanceReadiness(
     // result is ignored and NEVER becomes an authorization for JS/SQLCipher.
     const observations = await Promise.race([
       Promise.resolve().then(async () => {
-        await probe.call(rawHost);
+        const info = await probe.call(rawHost);
         // Only reads optional metadata. The returned JS object is untrusted.
         const inspector = (rawHost as NativeDiagnosticHost).inspectNativeLockStorePresence;
         const file = typeof inspector === 'function' ? await inspector.call(rawHost) : null;
@@ -105,7 +105,7 @@ export async function inspectNativeFinanceReadiness(
           const readRecord = (rawHost as NativeDiagnosticHost).inspectExistingNativeLockRecord;
           if (typeof readRecord === 'function') record = await readRecord.call(rawHost);
         }
-        return {file, record};
+        return {file, record, info};
       }),
       new Promise<never>((_, reject) => {
         timeout = setTimeout(() => reject(new Error('diagnostic timeout')), duration);
@@ -152,10 +152,18 @@ export async function inspectNativeFinanceReadiness(
     const recordDiagnostic: NativeRecordDiagnostic =
       typeof rawRecord === 'string' && Object.prototype.hasOwnProperty.call(allowedRecords, rawRecord)
         ? allowedRecords[rawRecord] : 'not-checked';
+    // Capability claims are informational only. Never echo host-provided values
+    // or use them as grants. Preserve the older three-method bridge.
+    const info = observations.info;
+    const bridge = info && typeof info === 'object' &&
+      (info as {financialBridgeRevision?: unknown}).financialBridgeRevision === 1 &&
+      (info as {financialBridgeMode?: unknown}).financialBridgeMode === 'BLOCKED_DIAGNOSTIC_ONLY'
+      ? ' Contrato de operações financeiras nativas v1 anunciado; nenhuma operação liberada.'
+      : '';
     return outcome(
       'native-lab-only',
       'Interface diagnóstica nativa encontrada. Integração financeira continua BLOQUEADA até testes de chaves, banco, recuperação e homologação física. ' +
-        labels[presence] + recordLabels[recordDiagnostic],
+        labels[presence] + recordLabels[recordDiagnostic] + bridge,
       presence,
       recordDiagnostic,
     );
