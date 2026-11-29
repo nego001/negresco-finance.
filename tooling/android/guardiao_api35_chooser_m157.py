@@ -212,6 +212,39 @@ def observe_final_foreground_loss():
         time.sleep(.5)
     return False
 
+def structural_categories(nodes,w,h):
+    """M177: fixed categories only, never raw XML, coordinates or IDs."""
+    if type(nodes) is not list or len(nodes)>2500 or any(type(n) is not dict for n in nodes) or type(w) is not int or type(h) is not int or not (200<=w<=5000 and 200<=h<=5000):
+        return ("invalid-snapshot",)
+    own=[n for n in nodes if n.get("package") in PACKAGES]
+    matches=[n for n in own if LABEL in (n.get("text"),n.get("content-desc"))]
+    parents={n.get("_tap_bounds","") for n in matches if isinstance(n.get("_tap_bounds",""),str)}
+    out=["label-groups-"+("none" if not matches else "one" if len(parents)==1 else "multiple")]
+    known={"text1":"text1","text2":"text2","chooser_row_text_option":"row-text",
+           "icon":"icon","chooser_list":"chooser-list","resolver_list":"resolver-list",
+           "chooser_grid":"chooser-grid","profile_pager":"profile-pager"}
+    def rid(n):
+        value=n.get("resource-id")
+        m=re.fullmatch(r"(android|com\.android\.intentresolver|com\.google\.android\.intentresolver):id/([a-zA-Z0-9_]+)",value) if isinstance(value,str) else None
+        return known.get(m.group(2),"other") if m else "other"
+    for name in sorted({rid(n) for n in matches}):
+        out.append("label-resource-"+name)
+    for name in sorted({rid(n) for n in own if isinstance(n.get("bounds"),str) and n.get("bounds") in parents and n.get("clickable")=="true"}):
+        out.append("parent-resource-"+name)
+    for name in sorted({rid(n) for n in own if n.get("scrollable")=="true" and n.get("enabled")=="true"}):
+        out.append("scroll-resource-"+name)
+    top,bottom=int(h*.13),int(h*.88)
+    bands=set()
+    for n in matches:
+        b=rect(n.get("bounds"),w,h)
+        if b is None: bands.add("invalid")
+        elif b[3]<=top: bands.add("above")
+        elif b[1]>=bottom: bands.add("below")
+        elif top<b[1]<b[3]<bottom: bands.add("inside")
+        else: bands.add("partial")
+    out.extend("label-band-"+b for b in sorted(bands))
+    return tuple(out)
+
 def find_receiver():
     if base.adb("shell","getprop","ro.build.version.sdk",timeout=15).strip()!="35":
         raise RuntimeError("API35 chooser scope required")
@@ -221,17 +254,14 @@ def find_receiver():
     print("ENV (LAB): API35 PDF receiver registered",flush=True)
     scrolls=0
     previous=None
-    ambiguity_scrolls=0
-    final_recovery_used=False
-    final_foreground_recheck_used=False
-    early_measured_used=False
+    foreground_recheck_used=False
+    prior_structure=None
     for _ in range(12):
         if not base.chooser_present():
             previous=None
-            if final_recovery_used and not final_foreground_recheck_used:
-                final_foreground_recheck_used=True
+            if scrolls and not foreground_recheck_used:
+                foreground_recheck_used=True
                 if observe_final_foreground_loss():
-                    # Fresh observations only: no reuse of prior target.
                     continue
             print("ENV (LAB): M171 chooser foreground lost",flush=True)
             raise RuntimeError("chooser foreground lost")
@@ -242,8 +272,11 @@ def find_receiver():
             category,target,region=inspect(nodes,w,h,on_ambiguity=reasons.append)
             for reason in reasons:
                 print("ENV (LAB): API35 duplicate detail "+reason,flush=True)
-            if category=="target-ambiguous" and reasons==["multiple-in-band-groups"]:
-                region=ambiguity_scroll_region(nodes,w,h,reasons[0])
+            if category in ("target-ambiguous","target-outside-safe-band","target-not-observed"):
+                structure=structural_categories(nodes,w,h)
+                if structure!=prior_structure:
+                    print("ENV (LAB): M177 structure "+",".join(structure),flush=True)
+                    prior_structure=structure
         except (RuntimeError,ET.ParseError,subprocess.TimeoutExpired):
             category,target,region="snapshot-unavailable",None,None
         print("ENV (LAB): API35 chooser "+category,flush=True)
@@ -254,63 +287,24 @@ def find_receiver():
             previous=identity
         else:
             previous=None
-            # Only the diagnosed duplicate case may receive a bounded
-            # scroll-only retry. No ambiguous target is ever returned.
-            recovering=(category=="target-ambiguous" and
-                reasons==["multiple-in-band-groups"] and region is not None and
-                scrolls<3 and ambiguity_scrolls<2)
-            if category in ("target-ambiguous","target-disabled","target-parent-unconfirmed","target-parent-unsafe","target-label-ambiguous","target-overlapped") and not recovering:
+            if category=="target-ambiguous" and reasons==["multiple-in-band-groups"]:
+                # Only passive observations; never choose between duplicates.
+                time.sleep(.65)
+                continue
+            if category in ("target-ambiguous","target-disabled","target-parent-unconfirmed","target-parent-unsafe","target-label-ambiguous","target-overlapped"):
                 raise RuntimeError("unsafe chooser target")
-            # M173: avoid the observed overshoot/duplicate sequence when a
-            # unique off-band label already has a safe upward path.
-            if category=="target-outside-safe-band" and scrolls==0 and not early_measured_used and region is not None:
-                early_measured_used=True
-                reason,gesture=upward_measured_recovery(nodes,w,h,region)
-                print("ENV (LAB): M173 initial measured policy="+reason,flush=True)
-                if gesture is not None:
-                    if not base.chooser_present():
-                        raise RuntimeError("chooser foreground lost")
-                    base.adb("shell","input","swipe",*(str(v) for v in gesture),"500")
-                    scrolls+=1
-                    print("ENV (LAB): M173 initial upward measured recovery",flush=True)
-                    time.sleep(.65)
-                    continue
-            if (category=="target-outside-safe-band" and scrolls==3 and
-                ambiguity_scrolls==2 and not final_recovery_used and region is not None):
-                reason,gesture=upward_measured_recovery(nodes,w,h,region)
-                print("ENV (LAB): M173 final measured policy="+reason,flush=True)
-                if gesture is None:
-                    # Do not repeatedly evaluate a rejected final gesture.
-                    final_recovery_used=True
-                    raise RuntimeError("M173 final measured gesture rejected")
-                if gesture is not None:
-                    if not base.chooser_present():
-                        raise RuntimeError("chooser foreground lost")
-                    final_recovery_used=True
-                    base.adb("shell","input","swipe",*(str(v) for v in gesture),"650")
-                    scrolls+=1
-                    print("ENV (LAB): M168 unique off-band measured recovery",flush=True)
-            if region is not None and scrolls<3:
+            # M177 retires measured/reverse gestures. One conventional
+            # upward discovery, as used in successful cycle A.
+            if category in ("target-not-observed","target-outside-safe-band") and region is not None and scrolls==0:
                 if not base.chooser_present():
                     raise RuntimeError("chooser foreground lost")
                 x1,y1,x2,y2=region
                 x=(x1+x2)//2
-                y0=y1+3*(y2-y1)//4
-                y1=y1+(y2-y1)//4
-                if recovering:
-                    # A short first forward exploration, then reverse once.
-                    # Both gestures remain within the observed scroll region.
-                    middle=(y0+y1)//2
-                    delta=max(1,(y0-y1)//4)
-                    y0,y1=middle+delta,middle-delta
-                    if ambiguity_scrolls==1:
-                        y0,y1=y1,y0
-                    ambiguity_scrolls+=1
-                base.adb("shell","input","swipe",str(x),str(y0),str(x),str(y1),"300")
+                start=y1+3*(y2-y1)//4
+                end=y1+(y2-y1)//4
+                base.adb("shell","input","swipe",str(x),str(start),str(x),str(end),"300")
                 scrolls+=1
                 print("ENV (LAB): API35 chooser observed-scroll-region gesture",flush=True)
-                if recovering:
-                    print("ENV (LAB): M167 duplicate-only bounded exploration",flush=True)
         time.sleep(.65)
     print("ENV (LAB): M171 chooser snapshot budget exhausted",flush=True)
     raise RuntimeError("API35 exact chooser receiver not confirmed")
