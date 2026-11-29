@@ -31,6 +31,9 @@ EXPECTED=frozenset((
     "recoveryAfterDuplicateRollbackNeverReportsFullMatch",
     "recoveryRejectsInvalidBatchAndClosedConnection",
     "recoveryReconcilesMaximumBatchAcrossIndependentConnections",
+    "biometricFinancialAppendRejectsMalformedFrameWithoutChangingLedger",
+    "biometricFinancialAppendRejectsStoppedActivityBeforeKeyAccess",
+    "biometricFinancialAppendRejectsInvalidBatchBeforePromptOrDatabaseCreation",
 ))
 if __name__=="__main__":
     try:

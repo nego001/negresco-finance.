@@ -379,4 +379,50 @@ class SyntheticFinancialLedgerInstrumentedTest {
       }
     }
   }
+
+  @Test fun biometricFinancialAppendRejectsMalformedFrameWithoutChangingLedger() {
+    create().use { it.appendBatch(listOf(entry(1,100,salary))) }
+    androidx.test.core.app.ActivityScenario.launch(SyntheticBiometricTestActivity::class.java).use { scenario ->
+      val activity=java.util.concurrent.atomic.AtomicReference<SyntheticBiometricTestActivity>()
+      scenario.onActivity { activity.set(it) }
+      val failure=runCatching { kotlinx.coroutines.runBlocking {
+        BiometricFinancialAppendLab.appendExistingForLabOnly(activity.get(),ByteArray(1),listOf(entry(2,10,food)))
+      }}.exceptionOrNull()
+      assertTrue(failure is BiometricSqlCipherKeyEnvelopeLab.Unavailable)
+    }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(SyntheticFinancialLedger.Totals(1,100,0),it.totals())
+      assertNull(it.findById(2))
+    }
+  }
+  @Test fun biometricFinancialAppendRejectsStoppedActivityBeforeKeyAccess() {
+    create().use { it.appendBatch(listOf(entry(1,100,salary))) }
+    val frame=byteArrayOf(0x4e,0x42,0x4b,0x57,0x01)+ByteArray(60)
+    androidx.test.core.app.ActivityScenario.launch(SyntheticBiometricTestActivity::class.java).use { scenario ->
+      val activity=java.util.concurrent.atomic.AtomicReference<SyntheticBiometricTestActivity>()
+      scenario.onActivity { activity.set(it) }
+      scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+      val failure=runCatching { kotlinx.coroutines.runBlocking {
+        BiometricFinancialAppendLab.appendExistingForLabOnly(activity.get(),frame,listOf(entry(2,10,food)))
+      }}.exceptionOrNull()
+      assertTrue(failure is BiometricFinancialAppendLab.Unavailable)
+    }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(1L,it.totals().count)
+      assertNull(it.findById(2))
+    }
+  }
+  @Test fun biometricFinancialAppendRejectsInvalidBatchBeforePromptOrDatabaseCreation() {
+    androidx.test.core.app.ActivityScenario.launch(SyntheticBiometricTestActivity::class.java).use { scenario ->
+      val activity=java.util.concurrent.atomic.AtomicReference<SyntheticBiometricTestActivity>()
+      scenario.onActivity { activity.set(it) }
+      for (batch in listOf(emptyList(),listOf(entry(1,0,food)),listOf(entry(1,1,food),entry(1,2,salary)))) {
+        val failure=runCatching { kotlinx.coroutines.runBlocking {
+          BiometricFinancialAppendLab.appendExistingForLabOnly(activity.get(),ByteArray(1),batch)
+        }}.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+      }
+    }
+    assertFalse(file.exists())
+  }
 }
