@@ -34,6 +34,12 @@ EXPECTED=frozenset((
     "biometricFinancialAppendRejectsMalformedFrameWithoutChangingLedger",
     "biometricFinancialAppendRejectsStoppedActivityBeforeKeyAccess",
     "biometricFinancialAppendRejectsInvalidBatchBeforePromptOrDatabaseCreation",
+    "identifiedReplayReturnsOriginalReceiptAfterReopenAndLaterWrite",
+    "identifiedConflictingPayloadNeverChangesExistingLedger",
+    "identifiedFailedBatchLeavesNoReceiptAndNoPartialRows",
+    "identifiedIndependentConnectionsRaceReturnsOneCommitAndOneReplay",
+    "identifiedInvalidIdAndClosedHandleAreRejected",
+    "identifiedOldSchemaIsRefusedWithoutImplicitMigration",
 ))
 if __name__=="__main__":
     try:

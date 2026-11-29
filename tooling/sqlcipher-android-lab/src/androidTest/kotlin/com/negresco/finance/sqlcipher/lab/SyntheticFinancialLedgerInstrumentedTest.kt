@@ -425,4 +425,103 @@ class SyntheticFinancialLedgerInstrumentedTest {
     }
     assertFalse(file.exists())
   }
+
+  private val operationA="00000000-0000-4000-8000-000000000001"
+  private val operationB="00000000-0000-4000-8000-000000000002"
+
+  @Test fun identifiedReplayReturnsOriginalReceiptAfterReopenAndLaterWrite() {
+    val batch=listOf(entry(1,100,salary),entry(2,30,food))
+    val original=create().use {
+      val a=it.appendIdentifiedBatch(operationA,batch)
+      assertEquals(SyntheticFinancialLedger.OperationDisposition.COMMITTED_NOW,a.disposition)
+      it.appendBatch(listOf(entry(3,20,transport)))
+      a.receipt
+    }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      val replay=it.appendIdentifiedBatch(operationA,batch.reversed())
+      assertEquals(SyntheticFinancialLedger.OperationDisposition.PREVIOUSLY_COMMITTED,replay.disposition)
+      assertEquals(original,replay.receipt)
+      assertEquals(70L,replay.receipt.totalsAtCommit.balanceCents)
+      assertEquals(50L,it.totals().balanceCents)
+    }
+  }
+  @Test fun identifiedConflictingPayloadNeverChangesExistingLedger() {
+    create().use {
+      val batch=listOf(entry(1,100,salary))
+      it.appendIdentifiedBatch(operationA,batch)
+      for (bad in listOf(listOf(entry(1,101,salary)),listOf(entry(1,100,food)),listOf(entry(2,100,salary)))) {
+        assertTrue(runCatching { it.appendIdentifiedBatch(operationA,bad) }.isFailure)
+      }
+      assertEquals(SyntheticFinancialLedger.Totals(1,100,0),it.totals())
+      assertEquals(SyntheticFinancialLedger.OperationDisposition.PREVIOUSLY_COMMITTED,
+        it.appendIdentifiedBatch(operationA,batch).disposition)
+    }
+  }
+  @Test fun identifiedFailedBatchLeavesNoReceiptAndNoPartialRows() {
+    create().use {
+      it.appendBatch(listOf(entry(1,100,salary)))
+      assertTrue(runCatching { it.appendIdentifiedBatch(operationA,listOf(entry(2,20,food),entry(1,99,salary))) }.isFailure)
+      assertNull(it.findById(2))
+      assertEquals(SyntheticFinancialLedger.OperationDisposition.COMMITTED_NOW,
+        it.appendIdentifiedBatch(operationA,listOf(entry(2,20,food))).disposition)
+      assertTrue(runCatching { it.appendIdentifiedBatch(operationB,listOf(entry(2,20,food))) }.isFailure)
+      assertEquals(80L,it.totals().balanceCents)
+    }
+  }
+  @Test fun identifiedIndependentConnectionsRaceReturnsOneCommitAndOneReplay() {
+    create().use { first ->
+      SyntheticFinancialLedger.open(ctx,key).use { second ->
+        val batch=listOf(entry(1,100,salary),entry(2,30,food))
+        val outcomes=java.util.concurrent.ConcurrentLinkedQueue<SyntheticFinancialLedger.OperationDisposition>()
+        val results=parallelWrites(
+          { first.appendIdentifiedBatch(operationA,batch).also { outcomes.add(it.disposition) }.receipt },
+          { second.appendIdentifiedBatch(operationA,batch).also { outcomes.add(it.disposition) }.receipt })
+        assertEquals(results[0].getOrThrow(),results[1].getOrThrow())
+        assertEquals(1,outcomes.count { it==SyntheticFinancialLedger.OperationDisposition.COMMITTED_NOW })
+        assertEquals(1,outcomes.count { it==SyntheticFinancialLedger.OperationDisposition.PREVIOUSLY_COMMITTED })
+        assertEquals(SyntheticFinancialLedger.Totals(2,100,30),second.totals())
+      }
+    }
+  }
+  @Test fun identifiedInvalidIdAndClosedHandleAreRejected() {
+    val ledger=create()
+    val batch=listOf(entry(1,1,food))
+    try {
+      for (bad in listOf("",operationA.uppercase().replace("0","A"),"x".repeat(37))) {
+        assertTrue(runCatching { ledger.appendIdentifiedBatch(bad,batch) }.isFailure)
+      }
+      assertEquals(0L,ledger.totals().count)
+    } finally { ledger.close() }
+    assertTrue(runCatching { ledger.appendIdentifiedBatch(operationA,batch) }.isFailure)
+  }
+  @Test fun identifiedOldSchemaIsRefusedWithoutImplicitMigration() {
+    owned=true
+    SyntheticSqlCipherDatabase.createFreshSynthetic(ctx,key).use { db ->
+      db.execSQL("CREATE TABLE synthetic_financial_meta(version INTEGER NOT NULL CHECK(version=1))")
+      db.execSQL("INSERT INTO synthetic_financial_meta(version) VALUES (1)")
+      db.execSQL("""CREATE TABLE synthetic_financial_entry(
+        id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 1000000),
+        cents INTEGER NOT NULL CHECK(typeof(cents)='integer' AND cents BETWEEN 1 AND 100000000),
+        category TEXT NOT NULL CHECK(category IN ('SALARY','FOOD','TRANSPORT')))""")
+      db.execSQL("INSERT INTO synthetic_financial_entry(id,cents,category) VALUES (1,123,'SALARY')")
+    }
+    assertTrue(runCatching { SyntheticFinancialLedger.open(ctx,key).close() }.isFailure)
+    SyntheticSqlCipherDatabase.openExistingSynthetic(ctx,key).use { db ->
+      db.rawQuery("SELECT version FROM synthetic_financial_meta",null).use { c ->
+        assertTrue(c.moveToFirst())
+        assertEquals(1,c.getInt(0))
+      }
+      db.rawQuery("SELECT id,cents,category FROM synthetic_financial_entry",null).use { c ->
+        assertTrue(c.moveToFirst())
+        assertEquals(1L,c.getLong(0))
+        assertEquals(123L,c.getLong(1))
+        assertEquals("SALARY",c.getString(2))
+        assertFalse(c.moveToNext())
+      }
+      db.rawQuery("SELECT count(*) FROM sqlite_master WHERE name='synthetic_financial_operation'",null).use { c ->
+        assertTrue(c.moveToFirst())
+        assertEquals(0L,c.getLong(0))
+      }
+    }
+  }
 }

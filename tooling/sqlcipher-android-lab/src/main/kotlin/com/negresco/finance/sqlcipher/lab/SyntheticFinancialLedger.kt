@@ -28,11 +28,7 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
     try {
       val count = totals().count
       check(count + owned.size <= 1000L)
-      for (entry in owned) {
-        // Strict INSERT: repeated ID fails and rolls back the whole batch.
-        db.execSQL("INSERT INTO synthetic_financial_entry(id,cents,category) VALUES (?,?,?)",
-          arrayOf<Any>(entry.id, entry.cents, entry.category.name))
-      }
+      insertRows(owned)
       committedTotals = totals()
       check(committedTotals.count == count + owned.size)
       db.setTransactionSuccessful()
@@ -52,6 +48,78 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
       check(!c.moveToNext())
       return t
     }
+  }
+  private fun insertRows(owned: List<Entry>) {
+    for (entry in owned) {
+      db.execSQL("INSERT INTO synthetic_financial_entry(id,cents,category) VALUES (?,?,?)",
+        arrayOf<Any>(entry.id, entry.cents, entry.category.name))
+    }
+  }
+  enum class OperationDisposition { COMMITTED_NOW, PREVIOUSLY_COMMITTED }
+  data class IdentifiedReceipt(val disposition: OperationDisposition, val receipt: AppendReceipt)
+  private fun canonicalBatch(batch: List<Entry>): ByteArray {
+    val buffer = java.nio.ByteBuffer.allocate(4 + 17 * batch.size)
+    buffer.putInt(batch.size)
+    for (entry in batch.sortedBy { it.id }) {
+      buffer.putLong(entry.id).putLong(entry.cents).put(when (entry.category) {
+        Category.SALARY -> 1.toByte()
+        Category.FOOD -> 2.toByte()
+        Category.TRANSPORT -> 3.toByte()
+      })
+    }
+    return buffer.array()
+  }
+  /** Exact payload and original receipt live in the same encrypted transaction.
+   * This is local idempotency, not a signed receipt or anti-rollback authority.
+   * A caller must reuse its original ID and unchanged payload after uncertainty. */
+  @Synchronized fun appendIdentifiedBatch(operationId: String, entries: List<Entry>): IdentifiedReceipt {
+    requireOpen()
+    require(operationId.length == 36 && operationId.matches(
+      Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")))
+    require(entries.size in 1..100)
+    val owned = entries.toList()
+    require(owned.size in 1..100 && owned.all { it.id in 1L..1_000_000L && it.cents in 1L..100_000_000L })
+    require(owned.map { it.id }.toSet().size == owned.size)
+    val payload = canonicalBatch(owned)
+    val result: IdentifiedReceipt
+    try {
+      db.beginTransaction()
+      try {
+      val prior = db.rawQuery("""SELECT payload,inserted_count,total_count,income_cents,expense_cents
+        FROM synthetic_financial_operation WHERE operation_id=?""",arrayOf(operationId)).use { c ->
+        if (!c.moveToFirst()) null else {
+          check(c.getBlob(0).contentEquals(payload))
+          val count = c.getInt(1)
+          val totals = Totals(c.getLong(2),c.getLong(3),c.getLong(4))
+          check(count == owned.size && totals.count in count.toLong()..1000L)
+          check(totals.incomeCents in 0L..100_000_000_000L && totals.expenseCents in 0L..100_000_000_000L)
+          check(totals.incomeCents + totals.expenseCents in totals.count..(totals.count*100_000_000L))
+          check(!c.moveToNext())
+          AppendReceipt(count,totals)
+        }
+      }
+      if (prior != null) {
+        check(observeAttempt(owned).state == RecoveryState.ALL_MATCH)
+        result = IdentifiedReceipt(OperationDisposition.PREVIOUSLY_COMMITTED,prior)
+      } else {
+        val before = totals().count
+        check(before + owned.size <= 1000L)
+        insertRows(owned)
+        val committed = totals()
+        check(committed.count == before + owned.size)
+        db.execSQL("""INSERT INTO synthetic_financial_operation
+          (operation_id,payload,inserted_count,total_count,income_cents,expense_cents) VALUES (?,?,?,?,?,?)""",
+          arrayOf<Any>(operationId,payload,owned.size,committed.count,committed.incomeCents,committed.expenseCents))
+        result = IdentifiedReceipt(OperationDisposition.COMMITTED_NOW,AppendReceipt(owned.size,committed))
+      }
+      db.setTransactionSuccessful()
+      } finally {
+        db.endTransaction()
+      }
+    } finally {
+      payload.fill(0)
+    }
+    return result
   }
   enum class RecoveryState { ALL_ABSENT, ALL_MATCH, PARTIAL_MATCH, CONFLICT }
   data class RecoveryObservation(val state: RecoveryState, val matched: Int,
@@ -188,12 +256,19 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
       try {
         db.beginTransaction()
         try {
-          db.execSQL("CREATE TABLE synthetic_financial_meta(version INTEGER NOT NULL CHECK(version=1))")
-          db.execSQL("INSERT INTO synthetic_financial_meta(version) VALUES (1)")
+          db.execSQL("CREATE TABLE synthetic_financial_meta(version INTEGER NOT NULL CHECK(version=2))")
+          db.execSQL("INSERT INTO synthetic_financial_meta(version) VALUES (2)")
           db.execSQL("""CREATE TABLE synthetic_financial_entry(
             id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 1000000),
             cents INTEGER NOT NULL CHECK(typeof(cents)='integer' AND cents BETWEEN 1 AND 100000000),
             category TEXT NOT NULL CHECK(category IN ('SALARY','FOOD','TRANSPORT')))""")
+          db.execSQL("""CREATE TABLE synthetic_financial_operation(
+            operation_id TEXT PRIMARY KEY NOT NULL CHECK(length(operation_id)=36),
+            payload BLOB NOT NULL CHECK(typeof(payload)='blob' AND length(payload)=4+17*inserted_count),
+            inserted_count INTEGER NOT NULL CHECK(inserted_count BETWEEN 1 AND 100),
+            total_count INTEGER NOT NULL CHECK(total_count BETWEEN inserted_count AND 1000),
+            income_cents INTEGER NOT NULL CHECK(income_cents BETWEEN 0 AND 100000000000),
+            expense_cents INTEGER NOT NULL CHECK(expense_cents BETWEEN 0 AND 100000000000))""")
           db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         return SyntheticFinancialLedger(db)
@@ -206,7 +281,10 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
       val db = SyntheticSqlCipherDatabase.openExistingSynthetic(context, passphrase)
       try {
         db.rawQuery("SELECT version FROM synthetic_financial_meta", null).use { c ->
-          check(c.moveToFirst() && c.getInt(0)==1 && !c.moveToNext())
+          check(c.moveToFirst() && c.getInt(0)==2 && !c.moveToNext())
+        }
+        db.rawQuery("SELECT count(*) FROM synthetic_financial_operation",null).use { c ->
+          check(c.moveToFirst() && c.getLong(0) in 0L..1000L && !c.moveToNext())
         }
         val ledger = SyntheticFinancialLedger(db)
         ledger.totals()
