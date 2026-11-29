@@ -16,7 +16,7 @@ class SyntheticFinancialLedgerInstrumentedTest {
   private val file get() = File(ctx.noBackupFilesDir,"negresco_sqlcipher_synthetic_v1.db")
   private val key = ByteArray(32).also { SecureRandom().nextBytes(it) }
   private var owned = false
-  private fun files() = listOf(file,File(file.path+"-wal"),File(file.path+"-shm"),File(file.path+"-journal"))
+  private fun files() = listOf(file,File(file.path+"-wal"),File(file.path+"-shm"),File(file.path+"-journal"),financialWitness,financialPending,financialAck)
   @Before fun cleanStart() { assertTrue(files().none { it.exists() }) }
   @After fun cleanup() {
     try {
@@ -522,6 +522,73 @@ class SyntheticFinancialLedgerInstrumentedTest {
         assertTrue(c.moveToFirst())
         assertEquals(0L,c.getLong(0))
       }
+    }
+  }
+
+  private val financialWitness get() = File(ctx.noBackupFilesDir,SyntheticFinancialCrashProbe.WITNESS_FILE)
+  private val financialPending get() = File(ctx.noBackupFilesDir,SyntheticFinancialCrashProbe.WITNESS_PENDING_FILE)
+  private val financialAck get() = File(ctx.noBackupFilesDir,SyntheticFinancialCrashProbe.ACK_FILE)
+  private fun awaitFinancialProcessDeath(method:String, point:SyntheticFinancialCrashProbe.Point) {
+    assertTrue(listOf(financialWitness,financialPending,financialAck).none { it.exists() })
+    val result=ctx.contentResolver.call(android.net.Uri.parse("content://${SyntheticSqlCipherCrashProvider.AUTHORITY}"),method,null,null)
+    assertNotNull("Isolated provider did not accept crash fixture",result)
+    val manager=ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+    val prefix=point.name+":"
+    val deadline=android.os.SystemClock.elapsedRealtime()+15_000L
+    var pid:Int?=null
+    while (android.os.SystemClock.elapsedRealtime()<deadline && pid==null) {
+      if (financialWitness.isFile) {
+        val observed=financialWitness.readText(Charsets.US_ASCII)
+        if (observed.startsWith(prefix)) pid=observed.removePrefix(prefix).toIntOrNull()
+      }
+      if (pid==null) Thread.sleep(100L)
+    }
+    val remote=checkNotNull(pid) { "Exact crash boundary not witnessed" }
+    assertTrue(remote>0 && remote!=android.os.Process.myPid())
+    val live=checkNotNull(manager.runningAppProcesses)
+    assertTrue("Expected live isolated PID at witnessed boundary",live.any {
+      it.pid==remote && it.uid==android.os.Process.myUid() &&
+        it.processName==ctx.packageName+":sqlcipher_crash_test"
+    })
+    assertTrue("Could not acknowledge isolated crash boundary",financialAck.createNewFile())
+    val deathDeadline=android.os.SystemClock.elapsedRealtime()+15_000L
+    var dead=false
+    while (android.os.SystemClock.elapsedRealtime()<deathDeadline && !dead) {
+      val running=checkNotNull(manager.runningAppProcesses)
+      dead=running.none { it.pid==remote || it.processName.endsWith(":sqlcipher_crash_test") }
+      if (!dead) Thread.sleep(100L)
+    }
+    assertTrue("Crash subprocess still running",dead)
+  }
+  private fun seedCrashFixture() {
+    for (i in key.indices) key[i]=(i*7+1).toByte()
+    create().use { it.appendBatch(listOf(entry(1,100,salary))) }
+  }
+  @Test fun killedFinancialProcessBeforeCommitRollsBackRowsAndReceipt() {
+    seedCrashFixture()
+    awaitFinancialProcessDeath(SyntheticSqlCipherCrashProvider.FINANCIAL_BEFORE,
+      SyntheticFinancialCrashProbe.Point.BEFORE_COMMIT)
+    val batch=SyntheticFinancialCrashProbe.batch()
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(SyntheticFinancialLedger.Totals(1,100,0),it.totals())
+      assertEquals(SyntheticFinancialLedger.RecoveryState.ALL_ABSENT,it.observeAttempt(batch).state)
+      val receipt=it.appendIdentifiedBatch(SyntheticFinancialCrashProbe.OPERATION_ID,batch)
+      assertEquals(SyntheticFinancialLedger.OperationDisposition.COMMITTED_NOW,receipt.disposition)
+      assertEquals(SyntheticFinancialLedger.Totals(3,100,50),receipt.receipt.totalsAtCommit)
+    }
+  }
+  @Test fun killedFinancialProcessAfterCommitRecoversOriginalReceiptWithoutDuplicate() {
+    seedCrashFixture()
+    awaitFinancialProcessDeath(SyntheticSqlCipherCrashProvider.FINANCIAL_AFTER,
+      SyntheticFinancialCrashProbe.Point.AFTER_COMMIT)
+    val batch=SyntheticFinancialCrashProbe.batch()
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(SyntheticFinancialLedger.Totals(3,100,50),it.totals())
+      assertEquals(SyntheticFinancialLedger.RecoveryState.ALL_MATCH,it.observeAttempt(batch).state)
+      val receipt=it.appendIdentifiedBatch(SyntheticFinancialCrashProbe.OPERATION_ID,batch)
+      assertEquals(SyntheticFinancialLedger.OperationDisposition.PREVIOUSLY_COMMITTED,receipt.disposition)
+      assertEquals(SyntheticFinancialLedger.AppendReceipt(2,SyntheticFinancialLedger.Totals(3,100,50)),receipt.receipt)
+      assertEquals(SyntheticFinancialLedger.Totals(3,100,50),it.totals())
     }
   }
 }

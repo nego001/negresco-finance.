@@ -40,6 +40,8 @@ EXPECTED=frozenset((
     "identifiedIndependentConnectionsRaceReturnsOneCommitAndOneReplay",
     "identifiedInvalidIdAndClosedHandleAreRejected",
     "identifiedOldSchemaIsRefusedWithoutImplicitMigration",
+    "killedFinancialProcessBeforeCommitRollsBackRowsAndReceipt",
+    "killedFinancialProcessAfterCommitRecoversOriginalReceiptWithoutDuplicate",
 ))
 if __name__=="__main__":
     try:

@@ -19,19 +19,37 @@ internal class SyntheticSqlCipherCrashProvider : ContentProvider() {
   companion object {
     const val AUTHORITY = "com.negresco.finance.sqlcipher.lab.synthetic_crash"
     const val METHOD = "kill_during_uncommitted_transaction"
+    const val FINANCIAL_BEFORE = "kill_financial_before_commit"
+    const val FINANCIAL_AFTER = "kill_financial_after_commit"
     const val WITNESS_FILE = "negresco_sqlcipher_crash_witness_test_only"
   }
 
   override fun onCreate(): Boolean = true
 
   override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-    if (method != METHOD) throw IllegalArgumentException("Unsupported synthetic crash operation")
+    if (method !in setOf(METHOD,FINANCIAL_BEFORE,FINANCIAL_AFTER) || arg != null || extras != null) throw IllegalArgumentException("Unsupported synthetic crash operation")
     // Absolutely NEVER terminate the instrumentation/normal app process.
     val name = Application.getProcessName()
     check(name.endsWith(":sqlcipher_crash_test")) {
       "Refusing to terminate anything other than the isolated SQLCipher crash fixture"
     }
     val ctx = requireNotNull(context)
+    if (method != METHOD) {
+      val point = if (method == FINANCIAL_BEFORE) SyntheticFinancialCrashProbe.Point.BEFORE_COMMIT
+        else SyntheticFinancialCrashProbe.Point.AFTER_COMMIT
+      val probe = SyntheticFinancialCrashProbe.forIsolatedProcess(ctx,point)
+      Thread({
+        val key = ByteArray(32) { (it * 7 + 1).toByte() } // synthetic fixture ONLY
+        try {
+          SyntheticFinancialLedger.open(ctx,key).use {
+            it.appendIdentifiedBatch(SyntheticFinancialCrashProbe.OPERATION_ID,
+              SyntheticFinancialCrashProbe.batch(),probe)
+          }
+          error("Financial crash boundary not reached")
+        } finally { key.fill(0) }
+      },"synthetic-financial-crash-only").start()
+      return Bundle.EMPTY
+    }
     val witness = File(ctx.noBackupFilesDir, WITNESS_FILE)
     check(!witness.exists()) { "Prior synthetic witness must be cleaned explicitly" }
 

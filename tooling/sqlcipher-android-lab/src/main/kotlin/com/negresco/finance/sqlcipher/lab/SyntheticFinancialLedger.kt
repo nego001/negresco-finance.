@@ -72,7 +72,8 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
   /** Exact payload and original receipt live in the same encrypted transaction.
    * This is local idempotency, not a signed receipt or anti-rollback authority.
    * A caller must reuse its original ID and unchanged payload after uncertainty. */
-  @Synchronized fun appendIdentifiedBatch(operationId: String, entries: List<Entry>): IdentifiedReceipt {
+  @Synchronized fun appendIdentifiedBatch(operationId: String, entries: List<Entry>,
+    crashProbe: SyntheticFinancialCrashProbe? = null): IdentifiedReceipt {
     requireOpen()
     require(operationId.length == 36 && operationId.matches(
       Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")))
@@ -80,6 +81,12 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
     val owned = entries.toList()
     require(owned.size in 1..100 && owned.all { it.id in 1L..1_000_000L && it.cents in 1L..100_000_000L })
     require(owned.map { it.id }.toSet().size == owned.size)
+    if (crashProbe != null) {
+      crashProbe.assertIsolated()
+      db.rawQuery("PRAGMA journal_mode=WAL",null).use { c ->
+        check(c.moveToFirst() && c.getString(0).equals("wal",ignoreCase=true))
+      }
+    }
     val payload = canonicalBatch(owned)
     val result: IdentifiedReceipt
     try {
@@ -99,6 +106,7 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
         }
       }
       if (prior != null) {
+        check(crashProbe == null)
         check(observeAttempt(owned).state == RecoveryState.ALL_MATCH)
         result = IdentifiedReceipt(OperationDisposition.PREVIOUSLY_COMMITTED,prior)
       } else {
@@ -112,6 +120,7 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
           arrayOf<Any>(operationId,payload,owned.size,committed.count,committed.incomeCents,committed.expenseCents))
         result = IdentifiedReceipt(OperationDisposition.COMMITTED_NOW,AppendReceipt(owned.size,committed))
       }
+      crashProbe?.reach(SyntheticFinancialCrashProbe.Point.BEFORE_COMMIT)
       db.setTransactionSuccessful()
       } finally {
         db.endTransaction()
@@ -119,6 +128,7 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
     } finally {
       payload.fill(0)
     }
+    crashProbe?.reach(SyntheticFinancialCrashProbe.Point.AFTER_COMMIT)
     return result
   }
   enum class RecoveryState { ALL_ABSENT, ALL_MATCH, PARTIAL_MATCH, CONFLICT }
