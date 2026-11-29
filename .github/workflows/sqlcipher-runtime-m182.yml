@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/sqlcipher-runtime-m182.yml'
       - 'tooling/android/sqlcipher_runtime_report_m182.py'
+      - 'tooling/android/sqlcipher_financial_report_m183.py'
       - 'tooling/sqlcipher-android-lab/**'
       - 'tooling/native-lock-spike/src/main/**'
       - 'tests/sqlcipher_runtime_m182.test.mjs'
@@ -47,3 +48,5 @@ jobs:
           script: |
             gradle -p tooling/sqlcipher-android-lab clean connectedDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=com.negresco.finance.sqlcipher.lab.SyntheticSqlCipherDatabaseInstrumentedTest
             python3 tooling/android/sqlcipher_runtime_report_m182.py tooling/sqlcipher-android-lab/build/outputs/androidTest-results/connected
+            gradle -p tooling/sqlcipher-android-lab clean connectedDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=com.negresco.finance.sqlcipher.lab.SyntheticFinancialLedgerInstrumentedTest
+            python3 tooling/android/sqlcipher_financial_report_m183.py tooling/sqlcipher-android-lab/build/outputs/androidTest-results/connected

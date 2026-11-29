@@ -1,0 +1,85 @@
+package com.negresco.finance.sqlcipher.lab
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.security.SecureRandom
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.Assert.*
+
+@RunWith(AndroidJUnit4::class)
+class SyntheticFinancialLedgerInstrumentedTest {
+  private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
+  private val file get() = File(ctx.noBackupFilesDir,"negresco_sqlcipher_synthetic_v1.db")
+  private val key = ByteArray(32).also { SecureRandom().nextBytes(it) }
+  private var owned = false
+  private fun files() = listOf(file,File(file.path+"-wal"),File(file.path+"-shm"),File(file.path+"-journal"))
+  @Before fun cleanStart() { assertTrue(files().none { it.exists() }) }
+  @After fun cleanup() {
+    try {
+      if (owned) {
+        files().forEach { if (it.exists()) assertTrue(it.delete()) }
+      }
+    } finally { key.fill(0) }
+  }
+  private fun create(): SyntheticFinancialLedger {
+    owned = true
+    return SyntheticFinancialLedger.create(ctx,key)
+  }
+  private fun entry(id:Long,cents:Long,category:SyntheticFinancialLedger.Category) =
+    SyntheticFinancialLedger.Entry(id,cents,category)
+  private val salary = SyntheticFinancialLedger.Category.SALARY
+  private val food = SyntheticFinancialLedger.Category.FOOD
+  private val transport = SyntheticFinancialLedger.Category.TRANSPORT
+
+  @Test fun integerTotalsSurviveKeyedReopen() {
+    create().use { it.appendBatch(listOf(entry(1,100001,salary),entry(2,20002,food),entry(3,3003,transport))) }
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(SyntheticFinancialLedger.Totals(3,100001,23005),it.totals())
+      assertEquals(76996L,it.totals().balanceCents)
+    }
+  }
+  @Test fun duplicateExistingIdRollsBackEntireBatch() {
+    create().use {
+      it.appendBatch(listOf(entry(1,100,salary)))
+      assertTrue(runCatching { it.appendBatch(listOf(entry(2,20,food),entry(1,99,salary))) }.isFailure)
+      assertEquals(SyntheticFinancialLedger.Totals(1,100,0),it.totals())
+    }
+    SyntheticFinancialLedger.open(ctx,key).use { assertEquals(1L,it.totals().count) }
+  }
+  @Test fun invalidAmountAndDuplicateBatchRejectedBeforeWrite() {
+    create().use {
+      for (bad in listOf(listOf(entry(1,0,food)),listOf(entry(1,-1,food)),
+        listOf(entry(0,1,food)),listOf(entry(1,100000001,food)),
+        listOf(entry(1,1,food),entry(1,2,food)),emptyList())) {
+        assertTrue(runCatching { it.appendBatch(bad) }.isFailure)
+      }
+      assertEquals(0L,it.totals().count)
+    }
+  }
+  @Test fun closedLedgerRejectsAccess() {
+    val ledger = create()
+    ledger.close()
+    ledger.close()
+    assertTrue(runCatching { ledger.totals() }.isFailure)
+    assertTrue(runCatching { ledger.appendBatch(listOf(entry(1,1,food))) }.isFailure)
+  }
+  @Test fun wrongKeyCannotReadPersistedFinancialFixture() {
+    create().use { it.appendBatch(listOf(entry(1,123,salary))) }
+    val wrong = key.copyOf().also { it[0]=(it[0].toInt() xor 1).toByte() }
+    try { assertTrue(runCatching { SyntheticFinancialLedger.open(ctx,wrong).close() }.isFailure) }
+    finally { wrong.fill(0) }
+    SyntheticFinancialLedger.open(ctx,key).use { assertEquals(123L,it.totals().balanceCents) }
+  }
+  @Test fun emptyOrLegacyDatabaseNeverMigratesImplicitly() {
+    assertTrue(runCatching { SyntheticFinancialLedger.open(ctx,key).close() }.isFailure)
+    assertFalse(file.exists())
+    owned = true
+    SyntheticSqlCipherDatabase.createFreshSynthetic(ctx,key).close()
+    assertTrue(runCatching { SyntheticFinancialLedger.open(ctx,key).close() }.isFailure)
+    SyntheticSqlCipherDatabase.openExistingSynthetic(ctx,key).close()
+  }
+}

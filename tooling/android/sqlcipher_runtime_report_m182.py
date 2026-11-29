@@ -22,7 +22,7 @@ EXPECTED = frozenset((
     "encryptedWalDoesNotRevealSyntheticMarkerAsPlaintext",
 ))
 
-def verify(root):
+def verify(root, expected=EXPECTED, class_name=CLASS):
     root=Path(root)
     if not root.is_dir() or root.is_symlink():
         raise RuntimeError("M182 report directory absent")
@@ -47,11 +47,11 @@ def verify(root):
                 raise RuntimeError("M182 nonpassing report")
         for c in cases:
             name=c.get("name")
-            if (c.get("classname")!=CLASS or name not in EXPECTED or name in seen
+            if (c.get("classname")!=class_name or name not in expected or name in seen
                     or any(x.tag in ("failure","error","skipped") for x in c)):
                 raise RuntimeError("M182 unexpected or nonpassing scenario")
             seen.add(name)
-    if seen!=EXPECTED:
+    if seen!=expected:
         raise RuntimeError("M182 incomplete scenario coverage")
     return len(seen)
 

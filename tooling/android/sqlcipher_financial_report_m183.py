@@ -1,0 +1,21 @@
+"""M183: require every actual synthetic finance JNI scenario."""
+import sys
+from sqlcipher_runtime_report_m182 import verify
+CLASS="com.negresco.finance.sqlcipher.lab.SyntheticFinancialLedgerInstrumentedTest"
+EXPECTED=frozenset((
+    "integerTotalsSurviveKeyedReopen",
+    "duplicateExistingIdRollsBackEntireBatch",
+    "invalidAmountAndDuplicateBatchRejectedBeforeWrite",
+    "closedLedgerRejectsAccess",
+    "wrongKeyCannotReadPersistedFinancialFixture",
+    "emptyOrLegacyDatabaseNeverMigratesImplicitly",
+))
+if __name__=="__main__":
+    try:
+        if len(sys.argv)!=2:
+            raise RuntimeError("report path required")
+        count=verify(sys.argv[1],EXPECTED,CLASS)
+        print("PASS (LAB): M183 actual SQLCipher financial ledger "+str(count)+"/"+str(len(EXPECTED))+" scenarios, zero skips")
+    except Exception:
+        print("BLOCK (LAB): M183 financial ledger runtime incomplete",file=sys.stderr)
+        raise SystemExit(1)
