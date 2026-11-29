@@ -8,7 +8,7 @@ test('M198 real Expo module advertises fixed native operation holds through orig
  const g=readFileSync('tooling/native-lock-spike/build.gradle.kts','utf8');
  assert.match(k,/BLOCKED_DIAGNOSTIC_ONLY/);
  assert.match(k,/HOLD_NATIVE_INTEGRATION_REQUIRED/);
- assert.match(m,/"financialOperationStatus" to NativeFinancialBridgeCapabilities.snapshot\(\)/);
+ assert.match(m,/"financialOperationStatus" to financialExecutor.blockedSnapshot\(\)/);
  assert.deepEqual([...m.matchAll(/AsyncFunction\("([^"]+)"\)/g)].map(x=>x[1]),['getIntegrationInfo','inspectNativeLockStorePresence','inspectExistingNativeLockRecord']);
  assert.match(g,/dependsOn\("financialBridgeCapabilitiesCheckM198"\)/);
  for(const mode of ['BLOCKED_DIAGNOSTIC_ONLY','FORGED_GRANT',null]) {
