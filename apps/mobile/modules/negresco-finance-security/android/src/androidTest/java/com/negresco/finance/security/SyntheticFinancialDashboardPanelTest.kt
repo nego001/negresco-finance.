@@ -54,9 +54,11 @@ class SyntheticFinancialDashboardPanelTest {
       val insights=SyntheticFinancialInsights.build(
         SyntheticCustomEntryLedger.Snapshot(rows,10000,10000),selected)
       panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,true,insights))
+      assertFalse((0 until panel.view.childCount).map { panel.view.getChildAt(it) }.filterIsInstance<TextView>().any { it.text.toString().contains("NEGRESCO FINANCIAL ADVISOR") })
       assertFalse((0 until panel.view.childCount).any { panel.view.getChildAt(it) is EditText })
       panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,false,insights))
       val goalChildren=(0 until panel.view.childCount).map { panel.view.getChildAt(it) }
+      assertTrue(goalChildren.filterIsInstance<TextView>().any { it.text.toString().contains("NEGRESCO FINANCIAL ADVISOR") })
       val fields=goalChildren.filterIsInstance<EditText>()
       assertEquals(3,fields.size)
       fields[0].setText("100")
