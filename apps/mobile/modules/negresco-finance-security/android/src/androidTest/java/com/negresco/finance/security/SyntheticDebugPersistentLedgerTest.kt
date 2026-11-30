@@ -165,4 +165,24 @@ class SyntheticDebugPersistentLedgerTest {
     assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
     assertArrayEquals(frame,ledger.envelope())
   }
+
+  @Test fun savedEditAndLogicalRemovalSurviveReopenAndUpdateTotals() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val original=SyntheticEntryDraft.parse("19,99",SyntheticEntryDraft.Category.FOOD,"Teste fictício","29/11/2026")
+    val request=SyntheticCustomEntryAttempt().prepare(original)
+    ledger.appendCustom(decrypt(key,frame),frame,request)
+    val edit=SyntheticCustomEntryChanges.Change(java.util.UUID.randomUUID().toString(),request.id,0,original.copy(cents=2500))
+    val edited=ledger.changeCustom(decrypt(key,frame),frame,edit)
+    assertTrue(edited.contains("Saldo: R$ 775,00"))
+    val reopened=SyntheticDebugPersistentLedger(context)
+    assertEquals(edited,reopened.reopen(decrypt(key,frame),frame))
+    assertTrue(reopened.searchCustom(decrypt(key,frame),frame,SyntheticCustomEntrySearch.Filter()).contains("Revisão: 1"))
+    val remove=SyntheticCustomEntryChanges.Change(java.util.UUID.randomUUID().toString(),request.id,1,null)
+    val deleted=reopened.changeCustom(decrypt(key,frame),frame,remove)
+    assertTrue(deleted.contains("Saldo: R$ 800,00"))
+    assertEquals(deleted,reopened.changeCustom(decrypt(key,frame),frame,remove))
+    assertTrue(reopened.searchCustom(decrypt(key,frame),frame,SyntheticCustomEntrySearch.Filter()).contains("Nenhum lançamento encontrado."))
+    assertArrayEquals(frame,reopened.envelope())
+  }
 }
