@@ -81,6 +81,7 @@ internal object SyntheticCustomEntryChanges {
     val expense=rows.filter { it.entry.category!=SyntheticEntryDraft.Category.SALARY }.sumOf { it.entry.cents }
     return History(events,SyntheticCustomEntryLedger.Snapshot(rows,income,expense))
   }
+  internal fun initialize(db:SQLiteDatabase) { check(!present(db)); db.execSQL(CREATE) }
   fun read(db:SQLiteDatabase):History=project(SyntheticCustomEntryLedger.read(db),readEvents(db))
   fun preflight(db:SQLiteDatabase,change:Change) {
     validate(change)
