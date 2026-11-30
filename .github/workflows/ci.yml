@@ -11,22 +11,22 @@ concurrency:
 jobs:
   contracts:
     runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Capture reviewed source inputs before tests (no build or signing)
+        run: python3 tooling/android/build_provenance_m219.py "$GITHUB_WORKSPACE" "$GITHUB_SHA" > "$RUNNER_TEMP/negresco-source-inputs-m219.json"
       - run: npm test
       - name: Verify offline release evidence remains fail-closed
         run: python3 tooling/android/release_candidate_readiness_m217_test.py
       - name: Verify offline APK inspection negative controls
         run: python3 tooling/android/release_artifact_verification_m218_test.py
-      - name: Verify and capture reviewed source inputs (no build or signing)
-        env:
-          PYTHONDONTWRITEBYTECODE: "1"
-        run: |
-          python3 tooling/android/build_provenance_m219_test.py
-          python3 tooling/android/build_provenance_m219.py "$GITHUB_WORKSPACE" "$GITHUB_SHA" > "$RUNNER_TEMP/negresco-source-inputs-m219.json"
+      - name: Verify source input provenance controls
+        run: python3 tooling/android/build_provenance_m219_test.py
       - name: Preserve source input manifest (not a build attestation)
         uses: actions/upload-artifact@v4
         with:
