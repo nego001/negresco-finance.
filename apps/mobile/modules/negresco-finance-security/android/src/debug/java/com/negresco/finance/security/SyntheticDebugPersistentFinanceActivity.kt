@@ -37,6 +37,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var recoverButton: Button
   private lateinit var dashboardButton: Button
   private lateinit var dashboardMonth: android.widget.EditText
+  private lateinit var dashboardPanel: SyntheticFinancialDashboardPanel
   private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER, DASHBOARD }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
@@ -88,6 +89,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     }
     layout.addView(dashboardMonth)
     layout.addView(dashboardButton)
+    dashboardPanel = SyntheticFinancialDashboardPanel(this)
+    layout.addView(dashboardPanel.view)
     customForm = SyntheticCustomEntryForm(this) { begin(Action.CUSTOM) }
     layout.addView(customForm.view)
     searchForm = SyntheticCustomEntrySearchForm(this) { begin(Action.SEARCH) }
@@ -141,6 +144,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     val create = action == Action.CREATE
     if (ownsAttempt || isFinishing || isDestroyed || !hasWindowFocus() ||
         Build.VERSION.SDK_INT < 30) return
+    dashboardPanel.clear()
     val selected = choices.filterValues { it.isChecked }.keys.toSet()
     if (action == Action.APPEND && selected.isEmpty()) {
       refresh("Selecione ao menos um lançamento fictício ainda não registrado.")
@@ -229,7 +233,11 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               Action.SEARCH -> ledger.searchCustom(cipher,requireNotNull(envelope),requireNotNull(filter))
               Action.EDIT, Action.DELETE -> ledger.changeCustom(cipher,requireNotNull(envelope),requireNotNull(change))
               Action.RECOVER -> ledger.recoverCustom(cipher,requireNotNull(envelope))
-              Action.DASHBOARD -> ledger.dashboard(cipher,requireNotNull(envelope),requireNotNull(month))
+              Action.DASHBOARD -> {
+                val snapshot=ledger.dashboardSnapshot(cipher,requireNotNull(envelope),requireNotNull(month))
+                dashboardPanel.render(snapshot)
+                "Dashboard fictício atualizado. Consulte os indicadores abaixo."
+              }
             }
             if (action == Action.CUSTOM) customForm.confirmed(requireNotNull(customPending))
             if (change != null) changeForm.confirmed(change)
@@ -238,8 +246,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               finishAttempt("Pesquisa concluída. Confira o resultado abaixo.")
               searchOutput.text = message
             } else finishAttempt(message)
-          } catch (_: Exception) { finishAttempt("Operação não confirmada. Reabra o banco para conferir o histórico antes de tentar novamente.") }
-          catch (_: UnsatisfiedLinkError) { finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
+          } catch (_: Exception) { dashboardPanel.clear(); finishAttempt("Operação não confirmada. Reabra o banco para conferir o histórico antes de tentar novamente.") }
+          catch (_: UnsatisfiedLinkError) { dashboardPanel.clear(); finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
         }
       })
       prompt?.authenticate(BiometricPrompt.PromptInfo.Builder()
@@ -284,6 +292,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   }
 
   override fun onStop() {
+    dashboardPanel.clear()
     searchOutput.text = ""
     searchForm.clear()
     if (ownsAttempt) finishAttempt("Sessão encerrada. Reabra com biometria.")
@@ -292,6 +301,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   }
 
   override fun onDestroy() {
+    dashboardPanel.clear()
     if (ownsAttempt) finishAttempt("Sessão encerrada.")
     super.onDestroy()
   }
