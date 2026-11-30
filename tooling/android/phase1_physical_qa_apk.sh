@@ -110,7 +110,33 @@ cd android
 chmod +x gradlew
 sed -i '/^networkTimeout=/d' gradle/wrapper/gradle-wrapper.properties
 printf 'networkTimeout=60000\n' >> gradle/wrapper/gradle-wrapper.properties
+# Disposable synthetic QA only: allow screenshots in the persistent central.
+# The original source remains unchanged; even this overlay requires the exact
+# isolated QA package and a debuggable application at runtime.
+capture_path=modules/negresco-finance-security/android/src/debug/java/com/negresco/finance/security/SyntheticDebugPersistentFinanceActivity.kt
+restore_capture_overlay() {
+  git -C "$repo/apps/mobile" restore --source="$candidate" -- "$capture_path"
+}
+trap restore_capture_overlay EXIT
+python3 - "../$capture_path" <<'PY'
+import sys
+from pathlib import Path
+path=Path(sys.argv[1])
+text=path.read_text()
+old="    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)"
+new="""    if (packageName != "com.negresco.finance.phase1qa" ||
+        (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
+      window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }"""
+assert text.count(old)==1, "unexpected secure-window source"
+path.write_text(text.replace(old,new))
+PY
+git -C "$repo/apps/mobile" diff -- "$capture_path" > "$RUNNER_TEMP/qa-capture-overlay.patch"
+test -s "$RUNNER_TEMP/qa-capture-overlay.patch"
 ./gradlew :app:assembleDebug --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,x86_64
+restore_capture_overlay
+trap - EXIT
+git -C "$repo" diff --exit-code "$candidate" -- apps/mobile
 apk=app/build/outputs/apk/debug/app-debug.apk
 test -s "$apk"
 signer="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)"
@@ -130,6 +156,7 @@ cp "$apk" "$out/Negresco-Finance-Phase1-QA-arm64.apk"
 "$signer" verify --verbose --print-certs "$out/Negresco-Finance-Phase1-QA-arm64.apk" > "$out/signature.txt"
 cp "$RUNNER_TEMP/qa-manifest-tree.txt" "$out/manifest-tree.txt"
 cp "$RUNNER_TEMP/qa-bundle-overlay.patch" "$out/bundle-overlay.patch"
-printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\njs_dev=false\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a,x86_64\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
+cp "$RUNNER_TEMP/qa-capture-overlay.patch" "$out/capture-overlay.patch"
+printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\njs_dev=false\nsynthetic_central_capture=QA_ONLY\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a,x86_64\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
 (cd "$out" && sha256sum Negresco-Finance-Phase1-QA-arm64.apk > SHA256SUMS)
 git -C "$repo" diff --exit-code -- apps/mobile
