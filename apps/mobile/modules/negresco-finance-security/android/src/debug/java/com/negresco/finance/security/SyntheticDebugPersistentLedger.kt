@@ -141,18 +141,27 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
   fun recoverCustom(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray): String =
     accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), recover = true)
 
-  fun dashboard(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
-    month: java.time.YearMonth): String =
-    accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), dashboardMonth = month)
+  data class DashboardSnapshot(val report:SyntheticFinancialDashboard.Report,val pending:Boolean)
 
-  private fun accessSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
-    chosen: Set<SyntheticDebugFinancialLedger.Preset>,
-    custom: SyntheticCustomEntryAttempt.Pending? = null,
-    search: SyntheticCustomEntrySearch.Filter? = null,
-    change: SyntheticCustomEntryChanges.Change? = null,
-    recover: Boolean = false,
-    dashboardMonth: java.time.YearMonth? = null): String = locked {
-    check(listOf(chosen.isNotEmpty(),custom != null,search != null,change != null,recover,dashboardMonth != null).count { it } <= 1)
+  fun dashboard(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    month: java.time.YearMonth): String {
+    val snapshot=dashboardSnapshot(authenticatedDecryptor,expectedEnvelope,month)
+    val result=SyntheticFinancialDashboard.summary(snapshot.report)
+    return if(snapshot.pending) "Operação pendente: use Recuperar operação com biometria.\n\n"+result else result
+  }
+
+  fun dashboardSnapshot(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    month: java.time.YearMonth): DashboardSnapshot =
+    withSaved(authenticatedDecryptor,expectedEnvelope,false) { database ->
+      val (base,_) = SyntheticDebugFinancialLedger.readSavedDemo(database)
+      val active = SyntheticCustomEntryChanges.read(database).active
+      val status = SyntheticCustomOperationRecovery.read(database)
+      DashboardSnapshot(SyntheticFinancialDashboard.build(base,active,month),
+        status?.phase == SyntheticCustomOperationRecovery.Phase.PENDING)
+    }
+
+  private fun <T> withSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    writable:Boolean, work:(SQLiteDatabase)->T): T = locked {
     check(state() == State.READY && expectedEnvelope.size == 60)
     val current = frame.readBytes()
     check(java.security.MessageDigest.isEqual(current, expectedEnvelope))
@@ -160,9 +169,23 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     try {
       check(secret.size == 32)
       System.loadLibrary("sqlcipher")
-      val flags = if (chosen.isEmpty() && custom == null && change == null && !recover) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE
+      val flags = if (writable) SQLiteDatabase.OPEN_READWRITE else SQLiteDatabase.OPEN_READONLY
       SQLiteDatabase.openDatabase(db.absolutePath, secret, null, flags, null).use {
         verify(it)
+        work(it)
+      }
+    } finally { secret.fill(0) }
+  }
+
+  private fun accessSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    chosen: Set<SyntheticDebugFinancialLedger.Preset>,
+    custom: SyntheticCustomEntryAttempt.Pending? = null,
+    search: SyntheticCustomEntrySearch.Filter? = null,
+    change: SyntheticCustomEntryChanges.Change? = null,
+    recover: Boolean = false): String {
+    check(listOf(chosen.isNotEmpty(),custom != null,search != null,change != null,recover).count { it } <= 1)
+    return withSaved(authenticatedDecryptor,expectedEnvelope,
+      chosen.isNotEmpty() || custom != null || change != null || recover) {
         SyntheticDebugFinancialLedger.readSavedDemo(it)
         SyntheticCustomEntryChanges.read(it)
         val previous = SyntheticCustomOperationRecovery.read(it)
@@ -175,8 +198,7 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
         val recovered = if (recover) SyntheticCustomOperationRecovery.recover(it) else null
         val (overview, selected) = SyntheticDebugFinancialLedger.readSavedDemo(it)
         val added = SyntheticCustomEntryChanges.read(it).active
-        val result = if (dashboardMonth != null) SyntheticFinancialDashboard.summary(SyntheticFinancialDashboard.build(overview, added, dashboardMonth))
-        else if (search != null) SyntheticCustomEntrySearch.summary(SyntheticCustomEntrySearch.search(added, search))
+        val result = if (search != null) SyntheticCustomEntrySearch.summary(SyntheticCustomEntrySearch.search(added, search))
         else if (added.rows.isEmpty()) SyntheticDebugFinancialLedger.summary(overview, selected)
         else combinedSummary(overview, added)
         val status = SyntheticCustomOperationRecovery.read(it)
@@ -186,7 +208,6 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
         } else if (status?.phase == SyntheticCustomOperationRecovery.Phase.PENDING) {
           "Operação pendente: use Recuperar operação com biometria.\n\n" + result
         } else result
-      }
-    } finally { secret.fill(0) }
+    }
   }
 }
