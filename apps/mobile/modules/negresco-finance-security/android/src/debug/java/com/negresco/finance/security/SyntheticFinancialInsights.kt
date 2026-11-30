@@ -17,10 +17,16 @@ internal object SyntheticFinancialInsights {
     val estimatedCents:Long,val estimatedDate:LocalDate?,val minimumCents:Long,val maximumCents:Long)
   data class ExpenseForecast(val target:YearMonth,val possible:List<ExpectedExpense>,
     val possibleCount:Int,val totalEstimatedCents:Long,val matchingDescriptionCount:Int)
+  enum class BudgetStatus { INSUFFICIENT_HISTORY, WITHIN, NEAR, AT_LIMIT, EXCEEDED }
+  data class Budget(val category:SyntheticEntryDraft.Category,val spentCents:Long,
+    val suggestedCents:Long?,val observedMonths:Int,val status:BudgetStatus) {
+    val remainingCents:Long? get()=suggestedCents?.let { it-spentCents }
+    val usageBasisPoints:Long? get()=suggestedCents?.let { Math.multiplyExact(spentCents,10000L)/it }
+  }
   data class Report(val current:SyntheticFinancialDashboard.Month,
     val previous:SyntheticFinancialDashboard.Month,val recurring:List<Recurrence>,
     val unusual:List<UnusualExpense>,val recurringCount:Int,val unusualCount:Int,val adaptive:SyntheticAdaptiveInsights.Report,
-    val projection:Projection?,val expenseForecast:ExpenseForecast)
+    val projection:Projection?,val expenseForecast:ExpenseForecast,val budgets:List<Budget>)
   private const val DISPLAY_LIMIT=10
   private fun expense(row:SyntheticCustomEntryLedger.Row)=
     row.entry.category!=SyntheticEntryDraft.Category.SALARY
@@ -78,7 +84,7 @@ internal object SyntheticFinancialInsights {
     } else null
     val expenseForecast=forecast(grouped,month)
     return Report(snapshot(month),snapshot(month.minusMonths(1)),recurring.take(DISPLAY_LIMIT),
-      unusual.take(DISPLAY_LIMIT),recurring.size,unusual.size,SyntheticAdaptiveInsights.buildValidated(active.rows,month),projection,expenseForecast)
+      unusual.take(DISPLAY_LIMIT),recurring.size,unusual.size,SyntheticAdaptiveInsights.buildValidated(active.rows,month),projection,expenseForecast,budgets(grouped,month))
   }
   /** Estimate only from three previous months; matching current descriptions
    * suppress the item regardless of category or amount. Not proof of payment. */
@@ -107,6 +113,24 @@ internal object SyntheticFinancialInsights {
       .thenBy { it.category.ordinal }.thenBy { it.description })
     return ExpenseForecast(month,possible.take(DISPLAY_LIMIT),possible.size,
       possible.sumOf { it.estimatedCents },matching)
+  }
+  /** Historical reference, not an affordability assessment or a user-set limit.
+   * Empty category-months are treated as unknown, not zero spending. */
+  private fun budgets(grouped:Map<YearMonth,List<SyntheticCustomEntryLedger.Row>>,month:YearMonth):List<Budget> {
+    return SyntheticEntryDraft.Category.entries.filter { it!=SyntheticEntryDraft.Category.SALARY }.map { category ->
+      fun spent(m:YearMonth)=grouped[m].orEmpty().filter { it.entry.category==category }.sumOf { it.entry.cents }
+      val previous=(1L..3L).map { spent(month.minusMonths(it)) }.filter { it>0 }.sorted()
+      val current=spent(month)
+      val limit=if(previous.size==3) previous[1] else null
+      val status=when {
+        limit==null -> BudgetStatus.INSUFFICIENT_HISTORY
+        current>limit -> BudgetStatus.EXCEEDED
+        current==limit -> BudgetStatus.AT_LIMIT
+        current*5>=limit*4 -> BudgetStatus.NEAR
+        else -> BudgetStatus.WITHIN
+      }
+      Budget(category,current,limit,previous.size,status)
+    }
   }
   private fun money(cents:Long):String=if(cents<0) "- "+SyntheticDebugFinancialLedger.formatCents(-cents)
     else SyntheticDebugFinancialLedger.formatCents(cents)
@@ -160,6 +184,29 @@ internal object SyntheticFinancialInsights {
     if(expected.possibleCount==0) appendLine("Nenhum padrão elegível sem descrição correspondente.")
     appendLine("Padrões omitidos por descrição já registrada no mês: ${expected.matchingDescriptionCount}. Isso não comprova pagamento.")
     appendLine("Estimativas não são lançamentos e não devem ser somadas à projeção mensal.")
+    appendLine()
+    appendLine("Orçamentos de referência · sugestões, não limites definidos pelo usuário")
+    for(b in r.budgets) {
+      appendLine(category(b.category)+" · gasto registrado: "+money(b.spentCents))
+      val limit=b.suggestedCents
+      val usage=b.usageBasisPoints
+      if(limit==null || usage==null) {
+        appendLine("Histórico insuficiente: ${b.observedMonths}/3 meses com despesas nesta categoria.")
+      } else {
+        val percent="${usage/100},${(usage%100).toString().padStart(2,'0')}%"
+        val status=when(b.status) {
+          BudgetStatus.WITHIN -> "Abaixo de 80% da referência"
+          BudgetStatus.NEAR -> "Atenção: 80% ou mais da referência"
+          BudgetStatus.AT_LIMIT -> "Referência atingida"
+          BudgetStatus.EXCEEDED -> "Referência ultrapassada"
+          BudgetStatus.INSUFFICIENT_HISTORY -> error("inconsistent budget")
+        }
+        appendLine("Referência: "+money(limit)+" · consumo: "+percent+" · "+status)
+        appendLine("Diferença restante: "+money(requireNotNull(b.remainingCents)))
+      }
+    }
+    appendLine("Mediana dos três meses anteriores por categoria. Ausência de registros não comprova ausência de gastos.")
+    appendLine("A referência não comprova capacidade de pagamento e não inclui previsões nem gera bloqueios.")
     append("Heurísticas locais; não comprovam recorrência, fraude ou ausência de risco. Predefinidos sem data excluídos.")
   }
 }
