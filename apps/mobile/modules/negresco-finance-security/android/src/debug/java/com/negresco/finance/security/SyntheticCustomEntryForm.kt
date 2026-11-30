@@ -51,6 +51,13 @@ internal class SyntheticCustomEntryForm(context: Context,onSubmit: () -> Unit) {
     return attempt.prepare(SyntheticEntryDraft.parse(amount.text.toString(),
       categories[category.selectedItemPosition],description.text.toString(),date.text.toString()))
   }
+  fun markDispatched(pending:SyntheticCustomEntryAttempt.Pending) = attempt.markDispatched(pending)
+  fun cancelBeforeDispatch():Boolean = attempt.cancelBeforeDispatch()
+  fun reconcile(receipt:SyntheticCustomOperationRecovery.Record?) {
+    val pending=attempt.pending ?: return
+    if(receipt?.phase==SyntheticCustomOperationRecovery.Phase.COMMITTED &&
+      receipt.request==SyntheticCustomOperationRecovery.creation(pending)) confirmed(pending)
+  }
   fun confirmed(pending: SyntheticCustomEntryAttempt.Pending) {
     attempt.confirmed(pending)
     amount.text.clear(); description.text.clear(); date.text.clear()
