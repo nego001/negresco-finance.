@@ -26,6 +26,7 @@ QA = frozenset((
     "SyntheticFinancialDashboardPanel",
     "SyntheticFinancialPeriodReport",
     "SyntheticFinancialReportPdf",
+    "SyntheticFinanceSectionNav",
     "SyntheticCustomEntryChangeForm",
     "SyntheticDebugPersistentFinanceActivity",
     "SyntheticDebugQaOrphanInspection",
