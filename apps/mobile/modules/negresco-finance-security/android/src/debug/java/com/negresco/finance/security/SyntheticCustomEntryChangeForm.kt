@@ -18,8 +18,8 @@ internal class SyntheticCustomEntryChangeForm(private val context:Context, submi
     if(numeric) inputType=InputType.TYPE_CLASS_NUMBER
     setSingleLine(true); isSaveEnabled=false
   }
-  private val target=field("ID do registro (consulte a pesquisa)",36)
-  private val revision=field("Revisão atual (0 a 3999)",4,true)
+  private var selected:SyntheticCustomEntryLedger.Row?=null
+  private val target=TextView(context).apply { text="Selecione um lançamento no histórico."; isSaveEnabled=false }
   private val amount=field("Novo valor fictício (19,99)",10)
   private val category=Spinner(context).apply {
     adapter=ArrayAdapter(context,android.R.layout.simple_spinner_dropdown_item,
@@ -42,16 +42,17 @@ internal class SyntheticCustomEntryChangeForm(private val context:Context, submi
   val view=LinearLayout(context).apply {
     orientation=LinearLayout.VERTICAL
     addView(TextView(context).apply {
-      text="Gerenciar lançamento fictício — consulte o ID e a revisão na pesquisa. A exclusão preserva o registro original na trilha."
+      text="Gerenciar lançamento fictício — selecione um resultado da pesquisa. A exclusão preserva o registro original."
     })
-    addView(target); addView(revision); addView(amount); addView(category)
+    addView(target); addView(amount); addView(category)
     addView(description); addView(date); addView(edit); addView(confirmDelete); addView(delete)
   }
   fun prepare(remove:Boolean):SyntheticCustomEntryChanges.Change {
     pending?.let { check((it.replacement==null)==remove); return it }
-    val id=target.text.toString()
+    val row=requireNotNull(selected)
+    val id=row.operationId
     require(id.length==36 && UUID.fromString(id).toString()==id)
-    val rev=revision.text.toString().toInt()
+    val rev=row.revision
     require(rev in 0..3999)
     val replacement=if(remove) {
       require(confirmDelete.isChecked)
@@ -64,14 +65,33 @@ internal class SyntheticCustomEntryChangeForm(private val context:Context, submi
   }
   fun confirmed(change:SyntheticCustomEntryChanges.Change) {
     check(pending===change); pending=null
-    target.text.clear(); revision.text.clear(); amount.text.clear()
-    description.text.clear(); date.text.clear(); confirmDelete.isChecked=false
+    clearSelection()
+  }
+  fun select(row:SyntheticCustomEntryLedger.Row):Boolean {
+    if(pending!=null) return false
+    require(row.revision in 0..3999)
+    val e=SyntheticCustomEntryLedger.validated(row.entry)
+    selected=row
+    target.text="Selecionado: "+e.description+" · revisão "+row.revision
+    amount.setText("${e.cents/100},${(e.cents%100).toString().padStart(2,'0')}")
+    category.setSelection(e.category.ordinal)
+    description.setText(e.description)
+    date.setText("%02d/%02d/%04d".format(java.util.Locale.ROOT,e.date.dayOfMonth,e.date.monthValue,e.date.year))
+    confirmDelete.isChecked=false
+    return true
+  }
+  fun clearSelection() {
+    selected=null
+    target.text=if(pending==null) "Selecione um lançamento no histórico."
+      else "Operação anterior não confirmada. Confira ou repita a mesma operação."
+    amount.text.clear(); description.text.clear(); date.text.clear()
+    category.setSelection(0); confirmDelete.isChecked=false
   }
   fun refresh(enabled:Boolean) {
-    val editable=enabled && pending==null
-    listOf(target,revision,amount,category,description,date,confirmDelete).forEach { it.isEnabled=editable }
-    edit.isEnabled=enabled && (pending==null || pending?.replacement!=null)
-    delete.isEnabled=enabled && (pending==null || pending?.replacement==null)
+    val editable=enabled && pending==null && selected!=null
+    listOf(amount,category,description,date,confirmDelete).forEach { it.isEnabled=editable }
+    edit.isEnabled=enabled && (editable || pending?.replacement!=null)
+    delete.isEnabled=enabled && (editable || (pending!=null && pending?.replacement==null))
     edit.text=if(pending?.replacement!=null) "Conferir ou repetir edição" else "Editar com biometria"
     delete.text=if(pending!=null && pending?.replacement==null) "Conferir ou repetir exclusão" else "Excluir com biometria"
   }
