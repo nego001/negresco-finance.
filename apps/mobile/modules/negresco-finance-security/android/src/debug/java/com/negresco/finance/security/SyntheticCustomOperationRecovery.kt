@@ -80,6 +80,26 @@ internal object SyntheticCustomOperationRecovery {
       check(event==change(r)); true
     }
   }
+  enum class Resolution { COMMITTED, PENDING, ABSENT }
+  data class Inspection(val request:Request,val resolution:Resolution)
+
+  /** Current verified database only. Never writes or treats conflicting evidence as absent.
+   * Not proof against rollback of the entire database. */
+  fun inspect(db:SQLiteDatabase,r:Request):Inspection {
+    validate(r)
+    val slot=read(db)
+    if(slot?.request?.id==r.id) {
+      check(slot.request==r)
+      if(slot.phase==Phase.PENDING) {
+        evidence(db,r) // Even pending evidence must match the immutable payload.
+        return Inspection(r,Resolution.PENDING)
+      }
+      check(evidence(db,r))
+      return Inspection(r,Resolution.COMMITTED)
+    }
+    return Inspection(r,if(evidence(db,r)) Resolution.COMMITTED else Resolution.ABSENT)
+  }
+
   private fun preflight(db:SQLiteDatabase,r:Request) {
     validate(r)
     if(evidence(db,r)) return
