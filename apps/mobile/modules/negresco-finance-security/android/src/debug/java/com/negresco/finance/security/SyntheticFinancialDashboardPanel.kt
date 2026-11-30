@@ -61,6 +61,14 @@ internal class SyntheticFinancialDashboardPanel(private val context:Context) {
     clearScenario=null
     clearGoal?.invoke()
     clearGoal=null
+    // Detached views can still be held by callers or accessibility infrastructure.
+    // Remove the displayed financial content before detaching them.
+    for(i in 0 until view.childCount) {
+      when(val child=view.getChildAt(i)) {
+        is TextView -> child.text=""
+        is ProgressBar -> child.progress=0
+      }
+    }
     view.removeAllViews()
     view.visibility=View.GONE
   }
@@ -159,6 +167,10 @@ internal class SyntheticFinancialDashboardPanel(private val context:Context) {
     clear()
     val report=snapshot.report
     require(report.months.size==6)
+    if(!snapshot.pending) snapshot.insights?.let {
+      check(it.current==report.selected) { "dashboard and insights snapshot mismatch" }
+      check(it.projection==null || it.projection.target==report.selected.month) { "projection month mismatch" }
+    }
     if(snapshot.pending) heading("Operação pendente — confira a recuperação antes de novas gravações.")
     heading("NEGRESCO FINANCE · DASHBOARD DEBUG")
     heading("Saldo geral: "+money(report.overall.balance))
