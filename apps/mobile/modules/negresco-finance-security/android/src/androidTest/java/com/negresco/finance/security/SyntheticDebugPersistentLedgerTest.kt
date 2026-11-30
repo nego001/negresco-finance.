@@ -285,4 +285,25 @@ class SyntheticDebugPersistentLedgerTest {
       assertTrue(runCatching { ledger.periodPdf(decrypt(wrong,frame),frame,period) }.isFailure)
     } finally { wrong.fill(0) }
   }
+
+  @Test fun pendingOperationBlocksPdfUntilExplicitRecovery() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val entry=SyntheticEntryDraft.parse("19,99",SyntheticEntryDraft.Category.FOOD,"Teste fictício","29/11/2026")
+    val request=SyntheticCustomOperationRecovery.creation(SyntheticCustomEntryAttempt().prepare(entry))
+    val secret=decrypt(key,frame).doFinal(frame.copyOfRange(12,60))
+    try {
+      net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(File(root,"ledger.db").absolutePath,secret,null,
+        net.zetetic.database.sqlcipher.SQLiteDatabase.OPEN_READWRITE,null).use { db ->
+        assertTrue(runCatching { SyntheticCustomOperationRecovery.execute(db,request,
+          SyntheticCustomOperationRecovery.Stop.AFTER_STAGE) }.isFailure)
+      }
+    } finally { secret.fill(0) }
+    val period=SyntheticFinancialPeriodReport.Period(java.time.LocalDate.of(2026,11,1),java.time.LocalDate.of(2026,11,30))
+    assertTrue(runCatching { ledger.periodPdf(decrypt(key,frame),frame,period) }.isFailure)
+    assertTrue(ledger.periodReport(decrypt(key,frame),frame,period).contains("Operação pendente"))
+    ledger.recoverCustom(decrypt(key,frame),frame)
+    val bytes=ledger.periodPdf(decrypt(key,frame),frame,period)
+    try { assertEquals("%PDF-",String(bytes,0,5,Charsets.US_ASCII)) } finally { bytes.fill(0) }
+  }
 }
