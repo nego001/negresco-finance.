@@ -6,10 +6,13 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.EditText
+import android.widget.Button
+import android.text.InputFilter
 import android.widget.ProgressBar
 import android.widget.TextView
 
-/** Display-only panel. Receives a typed native snapshot; retains no database or key.
+/** Read-only dashboard and ephemeral goal simulation. Receives a typed native snapshot; retains no database or key.
  * All financial labels and bars are removed on background or next operation. */
 internal class SyntheticFinancialDashboardPanel(private val context:Context) {
   companion object {
@@ -51,9 +54,53 @@ internal class SyntheticFinancialDashboardPanel(private val context:Context) {
       layoutParams=LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(12))
     })
   }
+  private var clearGoal:(()->Unit)?=null
   fun clear() {
+    clearGoal?.invoke()
+    clearGoal=null
     view.removeAllViews()
     view.visibility=View.GONE
+  }
+  private fun goalForm(projection:SyntheticFinancialInsights.Projection?) {
+    heading("Simulador de meta fictícia")
+    view.addView(text("Valores manuais, sem guardar nem movimentar dinheiro. Prazo de 1 a 120 meses a partir da simulação."))
+    fun field(label:String,max:Int)=EditText(context).apply {
+      hint=label
+      setSingleLine(true)
+      filters=arrayOf(InputFilter.LengthFilter(max))
+      isSaveEnabled=false
+      setSaveFromParentEnabled(false)
+    }
+    val target=field("Objetivo em reais",10)
+    val reserved=field("Valor já reservado (0 se nenhum)",10)
+    val months=field("Prazo em meses",3)
+    val result=text("")
+    val button=Button(context).apply {
+      text="Simular meta"
+      isSaveEnabled=false
+    }
+    // Only the current authenticated panel may retain the historical reference.
+    var reference=projection
+    button.setOnClickListener {
+      result.text=try {
+        val period=months.text.toString()
+        require(period.matches(Regex("[1-9][0-9]{0,2}")))
+        SyntheticSavingsGoal.summary(SyntheticSavingsGoal.plan(
+          SyntheticSavingsGoal.parseCents(target.text.toString()),
+          SyntheticSavingsGoal.parseCents(reserved.text.toString()),
+          period.toInt(),reference))
+      } catch(_:IllegalArgumentException) {
+        "Confira o valor positivo da meta, a reserva entre zero e a meta e o prazo de 1 a 120 meses."
+      }
+    }
+    listOf(target,reserved,months,button,result).forEach { view.addView(it) }
+    clearGoal={
+      button.setOnClickListener(null)
+      button.isEnabled=false
+      reference=null
+      listOf(target,reserved,months).forEach { it.text.clear(); it.isEnabled=false }
+      result.text=""
+    }
   }
   fun render(snapshot:SyntheticDebugPersistentLedger.DashboardSnapshot) {
     clear()
@@ -88,6 +135,7 @@ internal class SyntheticFinancialDashboardPanel(private val context:Context) {
     view.addView(text("Dados exclusivamente fictícios. Barras mensais usam escala comum; categorias usam o total de despesas do mês."))
     if(!snapshot.pending) snapshot.insights?.let { insights ->
       view.addView(text(SyntheticFinancialInsights.summary(insights)))
+      goalForm(insights.projection)
     }
     view.visibility=View.VISIBLE
   }
