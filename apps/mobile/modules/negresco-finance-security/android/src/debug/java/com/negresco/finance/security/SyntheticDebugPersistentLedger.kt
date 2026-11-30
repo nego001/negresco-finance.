@@ -1,0 +1,112 @@
+package com.negresco.finance.security
+
+import android.content.Context
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import net.zetetic.database.sqlcipher.SQLiteDatabase
+
+/** Disposable synthetic values only. Explicit creation, existing-only reopening.
+ * A ready envelope is published last; incomplete state is never repaired.
+ * No claims of power-loss durability or independent rollback protection.
+ */
+internal class SyntheticDebugPersistentLedger(context: Context) {
+  enum class State { ABSENT, READY, HOLD }
+  companion object {
+    const val ROOT = "negresco_debug_persistent_finance_v1"
+    const val ALIAS = "negresco_debug_persistent_finance_key_v1"
+    val aad: ByteArray get() = "negresco.debug.finance.saved.v1".toByteArray(Charsets.US_ASCII)
+  }
+  private val parent = context.applicationContext.noBackupFilesDir.canonicalFile
+  private val root = File(parent, ROOT)
+  private val db = File(root, "ledger.db")
+  private val frame = File(root, "wrapped.ready")
+  private val pending = File(root, "wrapped.pending")
+  private val lock = File(root, "exclusive.lock")
+  private fun exists(file: File) = Files.exists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
+  private fun safe(file: File): Boolean = !Files.isSymbolicLink(file.toPath()) &&
+    file.canonicalFile.parentFile == root.canonicalFile
+  private fun safeRoot(): Boolean = root.isDirectory && !Files.isSymbolicLink(root.toPath()) &&
+    root.canonicalFile.parentFile == parent &&
+    listOf(db, frame, pending, lock, File(root,"ledger.db-wal"), File(root,"ledger.db-shm"),
+      File(root,"ledger.db-journal")).all(::safe)
+  fun state(): State {
+    if (!exists(root)) return State.ABSENT
+    return if (safeRoot() && lock.isFile && db.isFile && db.length() >= 16 &&
+      frame.isFile && frame.length() == 60L && !exists(pending)) State.READY else State.HOLD
+  }
+  private fun <T> locked(work: () -> T): T {
+    check(safeRoot() && lock.isFile)
+    return FileChannel.open(lock.toPath(), StandardOpenOption.WRITE).use { c ->
+      val held = c.tryLock() ?: error("saved demo busy")
+      held.use { check(safeRoot()); work() }
+    }
+  }
+  private fun verify(database: SQLiteDatabase) {
+    database.rawQuery("PRAGMA cipher_version", null).use {
+      check(it.moveToFirst() && !it.getString(0).isNullOrBlank())
+    }
+    database.rawQuery("PRAGMA cipher_integrity_check", null).use { check(!it.moveToFirst()) }
+    database.rawQuery("PRAGMA integrity_check", null).use {
+      check(it.moveToFirst() && it.getString(0) == "ok" && !it.moveToNext())
+    }
+  }
+  fun provision(authenticatedEncryptor: Cipher, selection: Set<SyntheticDebugFinancialLedger.Preset>) {
+    val chosen = selection.toSet()
+    check(state() == State.ABSENT)
+    val secret = ByteArray(32).also { SecureRandom().nextBytes(it) }
+    try {
+      val iv = authenticatedEncryptor.iv.copyOf()
+      check(iv.size == 12)
+      val wrapped = authenticatedEncryptor.doFinal(secret)
+      check(wrapped.size == 48)
+      // A successful authenticated crypto operation precedes any DB creation.
+      check(root.mkdir())
+      check(safeRoot() && lock.createNewFile())
+      locked {
+        check(root.list()?.toSet() == setOf(lock.name))
+        check(db.createNewFile())
+        System.loadLibrary("sqlcipher")
+        SQLiteDatabase.openDatabase(db.absolutePath, secret, null,
+          SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY, null).use {
+          SyntheticDebugFinancialLedger.createDemo(it)
+          if (chosen.isNotEmpty()) SyntheticDebugFinancialLedger.appendPresets(it, chosen)
+          verify(it)
+          SyntheticDebugFinancialLedger.readDemo(it, chosen)
+        }
+        val bytes = iv + wrapped
+        FileChannel.open(pending.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).use { c ->
+          val buffer = ByteBuffer.wrap(bytes)
+          while (buffer.hasRemaining()) c.write(buffer)
+          c.force(true)
+        }
+        Files.move(pending.toPath(), frame.toPath(), StandardCopyOption.ATOMIC_MOVE)
+      }
+    } finally { secret.fill(0) }
+  }
+  fun envelope(): ByteArray = locked {
+    check(state() == State.READY)
+    frame.readBytes().also { check(it.size == 60) }
+  }
+  fun reopen(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray): String = locked {
+    check(state() == State.READY && expectedEnvelope.size == 60)
+    val current = frame.readBytes()
+    check(java.security.MessageDigest.isEqual(current, expectedEnvelope))
+    val secret = authenticatedDecryptor.doFinal(current.copyOfRange(12,60))
+    try {
+      check(secret.size == 32)
+      System.loadLibrary("sqlcipher")
+      SQLiteDatabase.openDatabase(db.absolutePath, secret, null, SQLiteDatabase.OPEN_READONLY, null).use {
+        verify(it)
+        val (overview, selected) = SyntheticDebugFinancialLedger.readSavedDemo(it)
+        SyntheticDebugFinancialLedger.summary(overview, selected)
+      }
+    } finally { secret.fill(0) }
+  }
+}
