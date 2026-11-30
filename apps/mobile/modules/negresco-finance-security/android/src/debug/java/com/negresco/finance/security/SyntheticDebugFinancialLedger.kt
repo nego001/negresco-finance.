@@ -65,8 +65,7 @@ internal object SyntheticDebugFinancialLedger {
     } finally { db.endTransaction() }
   }
 
-  fun readDemo(db: SQLiteDatabase, selection: Set<Preset> = emptySet()): Overview {
-    val expected = expected(selection.toSet())
+  private fun readRows(db: SQLiteDatabase): List<Entry> {
     val entries = mutableListOf<Entry>()
     db.rawQuery("SELECT id,cents,category,typeof(id),typeof(cents),typeof(category) FROM synthetic_preview_entry ORDER BY id LIMIT 7", null).use { c ->
       while (c.moveToNext()) {
@@ -75,11 +74,28 @@ internal object SyntheticDebugFinancialLedger {
         entries.add(Entry(c.getLong(0), c.getLong(1), Category.valueOf(c.getString(2))))
       }
     }
-    check(entries == expected)
-    return Overview(entries.toList(),
+    return entries.toList()
+  }
+
+  fun readDemo(db: SQLiteDatabase, selection: Set<Preset> = emptySet()): Overview {
+    val entries = readRows(db)
+    check(entries == expected(selection.toSet()))
+    return overview(entries)
+  }
+
+  /** Reopening a saved Debug fixture: accept only an exact known subset,
+   * not arbitrary amounts, new categories, or missing base rows. */
+  fun readSavedDemo(db: SQLiteDatabase): Pair<Overview, Set<Preset>> {
+    val rows = readRows(db)
+    val selected = Preset.entries.filter { it.entry in rows }.toSet()
+    check(rows == expected(selected))
+    return overview(rows) to selected
+  }
+
+  private fun overview(entries: List<Entry>): Overview =
+    Overview(entries.toList(),
       entries.filter { it.category == Category.SALARY }.sumOf { it.cents },
       entries.filter { it.category != Category.SALARY }.sumOf { it.cents })
-  }
 
   fun formatCents(cents: Long): String {
     require(cents >= 0)
