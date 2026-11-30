@@ -3,6 +3,8 @@ package com.negresco.finance.security
 import android.view.View
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.EditText
+import android.widget.Button
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.time.YearMonth
@@ -49,7 +51,27 @@ class SyntheticFinancialDashboardPanelTest {
       assertEquals(listOf(10000,10000,2500,7500),bars.takeLast(4).map { it.progress })
       panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,false))
       assertEquals(children.size-1,panel.view.childCount)
+      val insights=SyntheticFinancialInsights.build(
+        SyntheticCustomEntryLedger.Snapshot(rows,10000,10000),selected)
+      panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,true,insights))
+      assertFalse((0 until panel.view.childCount).any { panel.view.getChildAt(it) is EditText })
+      panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,false,insights))
+      val goalChildren=(0 until panel.view.childCount).map { panel.view.getChildAt(it) }
+      val fields=goalChildren.filterIsInstance<EditText>()
+      assertEquals(3,fields.size)
+      fields[0].setText("100")
+      fields[1].setText("25")
+      fields[2].setText("3")
+      val button=goalChildren.filterIsInstance<Button>().single()
+      assertTrue(button.performClick())
+      val result=goalChildren.last() as TextView
+      assertTrue(result.text.toString().contains("contribuição mensal necessária: R$ 25,00"))
       panel.clear()
+      assertTrue(fields.all { it.text.isEmpty() && !it.isEnabled })
+      assertTrue(result.text.isEmpty())
+      assertFalse(button.isEnabled)
+      button.performClick()
+      assertTrue(result.text.isEmpty())
       assertEquals(View.GONE,panel.view.visibility)
       assertEquals(0,panel.view.childCount)
     }
