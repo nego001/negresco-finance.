@@ -62,20 +62,28 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
   /** Digest of audited logical content, NOT raw ciphertext pages. */
   @Synchronized fun checkpointFixtureOnly(): SyntheticFinancialCheckpointLab = auditSnapshot().second
 
-  private fun auditSnapshot(): Pair<IntegritySummary,SyntheticFinancialCheckpointLab> {
+  /** Strict receipt coverage diagnostic, not an authorization or anti-rollback proof.
+   * Legacy rows remain readable via the original compatibility audit. */
+  data class StrictIntegritySnapshot(val summary: IntegritySummary, val checkpoint: SyntheticFinancialCheckpointLab)
+  @Synchronized fun auditFullyIdentifiedFixtureOnly(): StrictIntegritySnapshot {
+    val (summary,checkpoint)=auditSnapshot(requireFullCoverage=true)
+    return StrictIntegritySnapshot(summary,checkpoint)
+  }
+
+  private fun auditSnapshot(requireFullCoverage:Boolean=false): Pair<IntegritySummary,SyntheticFinancialCheckpointLab> {
     requireOpen()
     db.beginTransaction()
     try {
       val digest = java.security.MessageDigest.getInstance("SHA-256")
       digest.update("negresco.finance.synthetic.ledger.checkpoint.v1".toByteArray(Charsets.US_ASCII))
-      db.rawQuery("SELECT version FROM synthetic_financial_meta",null).use { c ->
-        integrity(c.moveToFirst() && c.getInt(0)==2 && !c.moveToNext())
+      db.rawQuery("SELECT version,typeof(version) FROM synthetic_financial_meta",null).use { c ->
+        integrity(c.moveToFirst() && c.getString(1)=="integer" && c.getLong(0)==2L && !c.moveToNext())
       }
       digest.update(2.toByte())
       val rows = mutableMapOf<Long,Entry>()
-      db.rawQuery("SELECT id,cents,category,typeof(cents) FROM synthetic_financial_entry ORDER BY id LIMIT 1001",null).use { c ->
+      db.rawQuery("SELECT id,cents,category,typeof(cents),typeof(id),typeof(category) FROM synthetic_financial_entry ORDER BY id LIMIT 1001",null).use { c ->
         while (c.moveToNext()) {
-          integrity(rows.size < 1000 && c.getString(3)=="integer")
+          integrity(rows.size < 1000 && c.getString(3)=="integer" && c.getString(4)=="integer" && c.getString(5)=="text")
           val row = checkedEntry(c.getLong(0),c.getLong(1),c.getString(2))
           integrity(rows.put(row.id,row)==null)
           digest.update(1.toByte())
@@ -89,10 +97,12 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
       val claimed = mutableSetOf<Long>()
       var operationCount = 0
       var previous = Totals(0,0,0)
-      db.rawQuery("""SELECT operation_id,payload,inserted_count,total_count,income_cents,expense_cents
+      db.rawQuery("""SELECT operation_id,payload,inserted_count,total_count,income_cents,expense_cents,
+        typeof(operation_id),typeof(payload),typeof(inserted_count),typeof(total_count),typeof(income_cents),typeof(expense_cents)
         FROM synthetic_financial_operation ORDER BY total_count,operation_id LIMIT 1001""",null).use { c ->
         while (c.moveToNext()) {
           integrity(++operationCount <= 1000)
+          integrity(c.getString(6)=="text" && c.getString(7)=="blob" && (8..11).all { c.getString(it)=="integer" })
           val id = c.getString(0)
           integrity(id.length==36 && id.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")))
           val size = c.getLong(2)
@@ -133,6 +143,7 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
           val extraExpense=receipt.expenseCents-previous.expenseCents-expense
           integrity(gap>=0 && extraIncome>=0 && extraExpense>=0 &&
             extraIncome+extraExpense in gap..(gap*100_000_000L))
+          if(requireFullCoverage) integrity(gap==0L && extraIncome==0L && extraExpense==0L)
           digest.update(java.nio.ByteBuffer.allocate(32).putLong(size).putLong(receipt.count)
             .putLong(receipt.incomeCents).putLong(receipt.expenseCents).array())
           previous=receipt
@@ -141,6 +152,7 @@ internal class SyntheticFinancialLedger private constructor(private val db: SQLi
       val tail=totals.count-previous.count
       val tailCents=totals.incomeCents-previous.incomeCents+totals.expenseCents-previous.expenseCents
       integrity(tail>=0 && tailCents in tail..(tail*100_000_000L))
+      if(requireFullCoverage) integrity(tail==0L && claimed.size==rows.size && previous==totals)
       val summary=IntegritySummary(totals,operationCount,claimed.size,rows.size-claimed.size)
       digest.update(3.toByte())
       digest.update(java.nio.ByteBuffer.allocate(16).putLong(totals.count).putLong(operationCount.toLong()).array())
