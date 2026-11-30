@@ -45,7 +45,7 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
       setPadding(32, 48, 32, 32)
     }
     label = TextView(this).apply {
-      text = "DEMONSTRAÇÃO FINANCEIRA (DEBUG): duas biometrias, somente banco fictício"
+      text = "DEBUG QA: demonstração financeira, duas biometrias, somente banco fictício"
       textSize = 18f
     }
     button = Button(this).apply {
