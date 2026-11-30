@@ -39,7 +39,11 @@ elif kind=="home":
 elif kind=="preview":
     candidates=[n for n in nodes if n.get("package")==pkg and n.get("content-desc")=="Abrir demonstração financeira nativa"]
 elif kind=="native":
-    candidates=[n for n in nodes if n.get("package")==pkg and n.get("text")=="Demonstração salva entre sessões"]
+    candidates=[n for n in nodes if n.get("package")==pkg and n.get("class")=="android.widget.Button" and n.get("enabled")=="true" and n.get("text","").casefold()=="demonstração salva entre sessões"]
+elif kind=="central":
+    candidates=[n for n in nodes if n.get("package")==pkg and n.get("text")=="NEGRESCO FINANCE · CENTRAL DEBUG"]
+    assert any(n.get("package")==pkg and n.get("text","").casefold()=="salvar demonstração criptografada" and n.get("enabled")=="true" for n in nodes), "initial provision control missing or disabled"
+    assert any(n.get("package")==pkg and "Nenhuma demonstração salva." in n.get("text","") for n in nodes), "unexpected initial ledger state"
 else:
     raise ValueError(kind)
 assert len(candidates)==1
@@ -90,4 +94,17 @@ for tick in $(seq 1 12); do
   sleep 2
 done
 test "$native" = true
-printf 'offline_home_launches=2/2\nnative_preview_navigation=PASS\nphysical_qa=NOT_EXECUTED\n' > "$out/startup-smoke.txt"
+echo "PASS: native preview rendered"
+coords="$(find_node "$out/startup-native.xml" native)"
+adb shell input tap $coords
+central=false
+for tick in $(seq 1 12); do
+  if dump "$out/startup-central.xml" && find_node "$out/startup-central.xml" central >/dev/null 2>&1; then
+    central=true; break
+  fi
+  sleep 2
+done
+test "$central" = true
+adb shell pidof "$pkg" >/dev/null
+echo "PASS: persistent finance central rendered, unprovisioned, no biometric invoked"
+printf 'offline_home_launches=2/2\nnative_preview_navigation=PASS\npersistent_central_navigation=PASS\ninitial_ledger=ABSENT\nphysical_qa=NOT_EXECUTED\n' > "$out/startup-smoke.txt"
