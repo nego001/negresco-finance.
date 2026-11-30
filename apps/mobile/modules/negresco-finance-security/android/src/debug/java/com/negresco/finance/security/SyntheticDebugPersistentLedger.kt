@@ -130,9 +130,15 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     pending: SyntheticCustomEntryAttempt.Pending): String =
     accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), pending)
 
+  fun searchCustom(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    filter: SyntheticCustomEntrySearch.Filter): String =
+    accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), search = filter)
+
   private fun accessSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
     chosen: Set<SyntheticDebugFinancialLedger.Preset>,
-    custom: SyntheticCustomEntryAttempt.Pending? = null): String = locked {
+    custom: SyntheticCustomEntryAttempt.Pending? = null,
+    search: SyntheticCustomEntrySearch.Filter? = null): String = locked {
+    check(search == null || (chosen.isEmpty() && custom == null))
     check(state() == State.READY && expectedEnvelope.size == 60)
     val current = frame.readBytes()
     check(java.security.MessageDigest.isEqual(current, expectedEnvelope))
@@ -149,7 +155,8 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
         if (custom != null) SyntheticCustomEntryLedger.append(it, custom.id, custom.entry)
         val (overview, selected) = SyntheticDebugFinancialLedger.readSavedDemo(it)
         val added = SyntheticCustomEntryLedger.read(it)
-        if (added.rows.isEmpty()) SyntheticDebugFinancialLedger.summary(overview, selected)
+        if (search != null) SyntheticCustomEntrySearch.summary(SyntheticCustomEntrySearch.search(added, search))
+        else if (added.rows.isEmpty()) SyntheticDebugFinancialLedger.summary(overview, selected)
         else combinedSummary(overview, added)
       }
     } finally { secret.fill(0) }
