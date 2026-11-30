@@ -130,9 +130,24 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     pending: SyntheticCustomEntryAttempt.Pending): String =
     accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), pending)
 
+  data class SearchSnapshot(val result:SyntheticCustomEntrySearch.Result,val pending:Boolean)
+
   fun searchCustom(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
-    filter: SyntheticCustomEntrySearch.Filter): String =
-    accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), search = filter)
+    filter: SyntheticCustomEntrySearch.Filter): String {
+    val snapshot=searchSnapshot(authenticatedDecryptor,expectedEnvelope,filter)
+    val result=SyntheticCustomEntrySearch.summary(snapshot.result)
+    return if(snapshot.pending) "Operação pendente: use Recuperar operação com biometria.\n\n"+result else result
+  }
+
+  fun searchSnapshot(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    filter:SyntheticCustomEntrySearch.Filter):SearchSnapshot =
+    withSaved(authenticatedDecryptor,expectedEnvelope,false) { database ->
+      SyntheticDebugFinancialLedger.readSavedDemo(database)
+      val active=SyntheticCustomEntryChanges.read(database).active
+      val status=SyntheticCustomOperationRecovery.read(database)
+      SearchSnapshot(SyntheticCustomEntrySearch.search(active,filter),
+        status?.phase==SyntheticCustomOperationRecovery.Phase.PENDING)
+    }
 
   fun changeCustom(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
     change: SyntheticCustomEntryChanges.Change): String =
