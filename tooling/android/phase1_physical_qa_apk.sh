@@ -11,6 +11,7 @@ candidate=13e6d60f6ed5b504e2cc8c0cfed11dcea029612e
 git merge-base --is-ancestor "$candidate" HEAD
 git diff --exit-code "$candidate" HEAD -- apps/mobile
 repo="$PWD"
+python3 -B tooling/android/phase1_qa_manifest_test.py
 cd apps/mobile
 node ../../tooling/android/guardiao_ci_locked_install_m148.mjs install
 node ../../tooling/android/guardiao_ci_locked_install_m148.mjs prebuild
