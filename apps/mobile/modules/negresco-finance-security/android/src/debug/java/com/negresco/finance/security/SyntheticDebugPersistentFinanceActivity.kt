@@ -35,7 +35,9 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var searchOutput: TextView
   private lateinit var changeForm: SyntheticCustomEntryChangeForm
   private lateinit var recoverButton: Button
-  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER }
+  private lateinit var dashboardButton: Button
+  private lateinit var dashboardMonth: android.widget.EditText
+  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER, DASHBOARD }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
   private var ownsNewAlias = false
@@ -73,6 +75,19 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     layout.addView(save)
     layout.addView(read)
     layout.addView(append)
+    dashboardMonth = android.widget.EditText(this).apply {
+      hint = "Mês do dashboard (AAAA-MM)"
+      setSingleLine(true)
+      filters = arrayOf(android.text.InputFilter.LengthFilter(7))
+      isSaveEnabled = false
+      setText(java.time.YearMonth.now().toString())
+    }
+    dashboardButton = Button(this).apply {
+      text = "Consultar dashboard com biometria"
+      setOnClickListener { begin(Action.DASHBOARD) }
+    }
+    layout.addView(dashboardMonth)
+    layout.addView(dashboardButton)
     customForm = SyntheticCustomEntryForm(this) { begin(Action.CUSTOM) }
     layout.addView(customForm.view)
     searchForm = SyntheticCustomEntrySearchForm(this) { begin(Action.SEARCH) }
@@ -112,6 +127,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     searchForm.refresh(read.isEnabled)
     changeForm.refresh(read.isEnabled)
     recoverButton.isEnabled = read.isEnabled
+    dashboardButton.isEnabled = read.isEnabled
+    dashboardMonth.isEnabled = read.isEnabled
     choices.values.forEach { it.isEnabled = save.isEnabled || append.isEnabled }
     label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
@@ -133,6 +150,16 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       if (action == Action.SEARCH) searchForm.prepare() else null
     } catch (_: Exception) {
       refresh("Confira os filtros e a página da pesquisa.")
+      return
+    }
+    val month = try {
+      if (action == Action.DASHBOARD) {
+        val raw = dashboardMonth.text.toString()
+        require(raw.matches(Regex("[0-9]{4}-[0-9]{2}")))
+        java.time.YearMonth.parse(raw).also { require(it.year in 1900..2100) }
+      } else null
+    } catch (_: Exception) {
+      refresh("Informe um mês válido no formato AAAA-MM.")
       return
     }
     if (!busy.compareAndSet(false,true)) return
@@ -202,6 +229,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               Action.SEARCH -> ledger.searchCustom(cipher,requireNotNull(envelope),requireNotNull(filter))
               Action.EDIT, Action.DELETE -> ledger.changeCustom(cipher,requireNotNull(envelope),requireNotNull(change))
               Action.RECOVER -> ledger.recoverCustom(cipher,requireNotNull(envelope))
+              Action.DASHBOARD -> ledger.dashboard(cipher,requireNotNull(envelope),requireNotNull(month))
             }
             if (action == Action.CUSTOM) customForm.confirmed(requireNotNull(customPending))
             if (change != null) changeForm.confirmed(change)
@@ -224,6 +252,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           Action.EDIT -> "DEBUG: corrigir lançamento fictício"
           Action.DELETE -> "DEBUG: excluir lançamento fictício"
           Action.RECOVER -> "DEBUG: conferir ou recuperar operação anterior"
+          Action.DASHBOARD -> "DEBUG: consultar indicadores financeiros fictícios"
         })
         .setSubtitle("Confirmação biométrica por operação")
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
