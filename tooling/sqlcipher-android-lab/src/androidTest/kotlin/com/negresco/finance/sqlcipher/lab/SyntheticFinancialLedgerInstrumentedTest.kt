@@ -732,6 +732,65 @@ class SyntheticFinancialLedgerInstrumentedTest {
     assertTrue(runCatching { ledger.auditIntegrity() }.isFailure)
   }
 
+  @Test fun strictIntegrityAcceptsFullyIdentifiedLedgerAndStableCheckpoint() {
+    val original=create().use {
+      val a=NativeSqlCipherTransactionAdapterM203(it)
+      val empty=(a.execute(NativeSqlCipherTransactionAdapterM203.Request.VerifyFullIntegrity)
+        as NativeSqlCipherTransactionAdapterM203.Result.VerifyFullIntegrity).snapshot
+      assertEquals(0L,empty.summary.totals.count)
+      it.appendIdentifiedBatch(operationA,listOf(entry(1,100,salary),entry(2,30,food)))
+      it.appendIdentifiedBatch(operationB,listOf(entry(3,20,transport)))
+      val full=(a.execute(NativeSqlCipherTransactionAdapterM203.Request.VerifyFullIntegrity)
+        as NativeSqlCipherTransactionAdapterM203.Result.VerifyFullIntegrity).snapshot
+      assertEquals(SyntheticFinancialLedger.IntegritySummary(SyntheticFinancialLedger.Totals(3,100,50),2,3,0),full.summary)
+      assertEquals(it.checkpointFixtureOnly(),full.checkpoint)
+      full
+    }
+    SyntheticFinancialLedger.open(ctx,key).use { assertEquals(original,it.auditFullyIdentifiedFixtureOnly()) }
+  }
+  @Test fun strictIntegrityRejectsLegacyGapWithoutChangingCompatibility() {
+    create().use {
+      it.appendBatch(listOf(entry(1,100,salary)))
+      it.appendIdentifiedBatch(operationA,listOf(entry(2,30,food)))
+      val before=it.checkpointFixtureOnly()
+      assertTrue(runCatching { it.auditFullyIdentifiedFixtureOnly() }.exceptionOrNull()
+        is SyntheticFinancialLedger.IntegrityViolation)
+      assertEquals(1,it.auditIntegrity().unassignedRows)
+      assertEquals(before,it.checkpointFixtureOnly())
+    }
+  }
+  @Test fun strictIntegrityRejectsUnassignedTailAndMissingReceipt() {
+    create().use {
+      it.appendIdentifiedBatch(operationA,listOf(entry(1,100,salary)))
+      it.appendBatch(listOf(entry(2,30,food)))
+      assertTrue(runCatching { it.auditFullyIdentifiedFixtureOnly() }.exceptionOrNull()
+        is SyntheticFinancialLedger.IntegrityViolation)
+    }
+    alterIntegrityFixture("DELETE FROM synthetic_financial_operation WHERE operation_id='$operationA'")
+    SyntheticFinancialLedger.open(ctx,key).use {
+      assertEquals(2,it.auditIntegrity().unassignedRows)
+      assertTrue(runCatching { it.auditFullyIdentifiedFixtureOnly() }.exceptionOrNull()
+        is SyntheticFinancialLedger.IntegrityViolation)
+    }
+  }
+  @Test fun integrityAuditRejectsFractionalReceiptStorageTypes() {
+    seedIntegrityReceipt()
+    // SQLite INTEGER affinity alone does not prohibit a fractional REAL.
+    alterIntegrityFixture("UPDATE synthetic_financial_operation SET expense_cents=30.5")
+    assertIntegrityOpenDenied()
+  }
+  @Test fun integrityAuditRejectsFractionalCountStorageTypes() {
+    seedIntegrityReceipt()
+    // The valid range constraint still accepts 2.5; exact storage type must reject it.
+    alterIntegrityFixture("UPDATE synthetic_financial_operation SET total_count=2.5")
+    assertIntegrityOpenDenied()
+  }
+  @Test fun strictIntegrityRejectsClosedLedger() {
+    val ledger=create()
+    ledger.close()
+    assertTrue(runCatching { ledger.auditFullyIdentifiedFixtureOnly() }.isFailure)
+  }
+
   @Test fun financialCheckpointStableAcrossKeyedReopen() {
     val checkpoint=create().use {
       it.appendIdentifiedBatch(operationA,listOf(entry(1,100,salary),entry(2,30,food)))
