@@ -34,7 +34,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var searchForm: SyntheticCustomEntrySearchForm
   private lateinit var searchOutput: TextView
   private lateinit var changeForm: SyntheticCustomEntryChangeForm
-  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE }
+  private lateinit var recoverButton: Button
+  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
   private var ownsNewAlias = false
@@ -80,6 +81,11 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     layout.addView(searchOutput)
     changeForm = SyntheticCustomEntryChangeForm(this) { remove -> begin(if(remove) Action.DELETE else Action.EDIT) }
     layout.addView(changeForm.view)
+    recoverButton = Button(this).apply {
+      text = "Recuperar operação com biometria"
+      setOnClickListener { begin(Action.RECOVER) }
+    }
+    layout.addView(recoverButton)
     layout.addView(Button(this).apply { text = "Voltar"; setOnClickListener { finish() } })
     setContentView(ScrollView(this).apply { addView(layout) })
     refresh()
@@ -105,6 +111,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     customForm.refresh(read.isEnabled)
     searchForm.refresh(read.isEnabled)
     changeForm.refresh(read.isEnabled)
+    recoverButton.isEnabled = read.isEnabled
     choices.values.forEach { it.isEnabled = save.isEnabled || append.isEnabled }
     label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
@@ -194,6 +201,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               Action.CUSTOM -> ledger.appendCustom(cipher,requireNotNull(envelope),requireNotNull(customPending))
               Action.SEARCH -> ledger.searchCustom(cipher,requireNotNull(envelope),requireNotNull(filter))
               Action.EDIT, Action.DELETE -> ledger.changeCustom(cipher,requireNotNull(envelope),requireNotNull(change))
+              Action.RECOVER -> ledger.recoverCustom(cipher,requireNotNull(envelope))
             }
             if (action == Action.CUSTOM) customForm.confirmed(requireNotNull(customPending))
             if (change != null) changeForm.confirmed(change)
@@ -215,6 +223,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           Action.SEARCH -> "DEBUG: consultar histórico fictício"
           Action.EDIT -> "DEBUG: corrigir lançamento fictício"
           Action.DELETE -> "DEBUG: excluir lançamento fictício"
+          Action.RECOVER -> "DEBUG: conferir ou recuperar operação anterior"
         })
         .setSubtitle("Confirmação biométrica por operação")
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
