@@ -18,6 +18,8 @@ QA = frozenset((
     "SyntheticCustomEntryLedger",
     "SyntheticCustomEntryAttempt",
     "SyntheticCustomEntryForm",
+    "SyntheticCustomEntrySearch",
+    "SyntheticCustomEntrySearchForm",
     "SyntheticDebugPersistentFinanceActivity",
     "SyntheticDebugQaOrphanInspection",
     "SyntheticDebugQaOrphanResidueGate",
