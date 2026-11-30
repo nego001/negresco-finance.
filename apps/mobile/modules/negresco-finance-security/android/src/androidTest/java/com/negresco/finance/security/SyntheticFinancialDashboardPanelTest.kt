@@ -97,6 +97,19 @@ class SyntheticFinancialDashboardPanelTest {
       assertFalse(scenarioButton.isEnabled)
       scenarioButton.performClick()
       assertTrue(scenarioResult.text.isEmpty())
+      assertTrue(scenarioChildren.filterIsInstance<TextView>().all { it.text.isEmpty() })
+      assertTrue(scenarioChildren.filterIsInstance<ProgressBar>().all { it.progress==0 })
+      assertEquals(0,panel.view.childCount)
+      assertThrows(IllegalStateException::class.java) {
+        panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,false,
+          withHistory.copy(current=withHistory.current.copy(count=999))))
+      }
+      assertEquals(View.GONE,panel.view.visibility)
+      assertEquals(0,panel.view.childCount)
+      assertThrows(IllegalStateException::class.java) {
+        panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,false,
+          withHistory.copy(projection=projection.copy(target=selected.plusMonths(1)))))
+      }
       assertEquals(0,panel.view.childCount)
     }
   }
