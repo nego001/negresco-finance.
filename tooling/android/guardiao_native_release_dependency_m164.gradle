@@ -41,6 +41,23 @@ gradle.afterProject { project, state ->
             if (release.any { it.group == 'net.zetetic' || it.group == 'androidx.biometric' }) {
                 throw new GradleException('M164 BLOCK: QA dependency reached Release module graph')
             }
+            // Optional CI-only inventory of the exact resolved module graphs.
+            // This does not hash dependency artifacts or attest the whole APK.
+            def destination = System.getProperty('negresco.m220.inventory')
+            if (destination != null) {
+                def output = new File(destination)
+                if (!output.isAbsolute() || output.exists() || !output.parentFile.isDirectory()) {
+                    throw new GradleException('M220 BLOCK: invalid inventory destination')
+                }
+                def ordered = graphs.collectEntries { name, modules ->
+                    [(name): modules.collect { m -> "${m.group}:${m.module}:${m.version}".toString() }.unique().sort()]
+                }
+                def evidence = [schemaVersion: 1, scope: 'NATIVE_DIAGNOSTIC_MODULE_GRAPH_ONLY',
+                    releaseAuthorization: false, graphs: ordered]
+                java.nio.file.Files.write(output.toPath(),
+                    groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(evidence)).getBytes('UTF-8'),
+                    java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE)
+            }
             println('PASS (LAB): native diagnostic Release graph excludes Zetetic and AndroidX biometric; Debug and DataStore controls present')
         }
     }

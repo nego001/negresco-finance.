@@ -11,22 +11,31 @@ concurrency:
 jobs:
   contracts:
     runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Capture reviewed source inputs before tests (no build or signing)
+        run: python3 tooling/android/build_provenance_m219.py "$GITHUB_WORKSPACE" "$GITHUB_SHA" > "$RUNNER_TEMP/negresco-source-inputs-m219.json"
+      - name: Capture reviewed npm lock component metadata
+        run: node tooling/android/npm_lock_inventory_m221.cjs apps/mobile/package.json apps/mobile/package-lock.json > "$RUNNER_TEMP/negresco-npm-lock-m221.json"
       - run: npm test
+      - name: Preserve reviewed npm lock component inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: negresco-npm-lock-m221
+          path: ${{ runner.temp }}/negresco-npm-lock-m221.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify offline release evidence remains fail-closed
         run: python3 tooling/android/release_candidate_readiness_m217_test.py
       - name: Verify offline APK inspection negative controls
         run: python3 tooling/android/release_artifact_verification_m218_test.py
-      - name: Verify and capture reviewed source inputs (no build or signing)
-        env:
-          PYTHONDONTWRITEBYTECODE: "1"
-        run: |
-          python3 tooling/android/build_provenance_m219_test.py
-          python3 tooling/android/build_provenance_m219.py "$GITHUB_WORKSPACE" "$GITHUB_SHA" > "$RUNNER_TEMP/negresco-source-inputs-m219.json"
+      - name: Verify source input provenance controls
+        run: python3 tooling/android/build_provenance_m219_test.py
       - name: Preserve source input manifest (not a build attestation)
         uses: actions/upload-artifact@v4
         with:
@@ -128,7 +137,14 @@ jobs:
         run: |
           set -euo pipefail
           cd android
-          ./gradlew --no-daemon --stacktrace -I "$GITHUB_WORKSPACE/tooling/android/guardiao_native_release_dependency_m164.gradle" :negresco-finance-security:verifyDiagnosticDependencyIsolationM164
+          ./gradlew --no-daemon --stacktrace -Dnegresco.m220.inventory="$RUNNER_TEMP/negresco-native-dependencies-m220.json" -I "$GITHUB_WORKSPACE/tooling/android/guardiao_native_release_dependency_m164.gradle" :negresco-finance-security:verifyDiagnosticDependencyIsolationM164
+      - name: Preserve verified native module dependency graph
+        uses: actions/upload-artifact@v4
+        with:
+          name: negresco-native-dependencies-m220
+          path: ${{ runner.temp }}/negresco-native-dependencies-m220.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Exercise native dependency guard against offline synthetic graphs (NO APK)
         run: |

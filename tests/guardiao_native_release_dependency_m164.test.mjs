@@ -20,6 +20,9 @@ test('M164 dependency isolation uses actual Gradle variant graphs with fail-clos
   const end = w.indexOf('  expo-native-diagnostic-emulator:');
   assert.ok(start >= 0 && end > start);
   const job = w.slice(start,end);
-  assert.match(job, /- name: Verify native diagnostic Release dependency isolation \(NO APK\)\n        run: \|\n          set -euo pipefail\n          cd android\n          \.\/gradlew --no-daemon --stacktrace -I "\$GITHUB_WORKSPACE\/tooling\/android\/guardiao_native_release_dependency_m164\.gradle" :negresco-finance-security:verifyDiagnosticDependencyIsolationM164/);
+  assert.match(job, /- name: Verify native diagnostic Release dependency isolation \(NO APK\)\n        run: \|\n          set -euo pipefail\n          cd android\n          \.\/gradlew --no-daemon --stacktrace -Dnegresco\.m220\.inventory="\$RUNNER_TEMP\/negresco-native-dependencies-m220\.json" -I "\$GITHUB_WORKSPACE\/tooling\/android\/guardiao_native_release_dependency_m164\.gradle" :negresco-finance-security:verifyDiagnosticDependencyIsolationM164/);
+  assert.match(job, /name: negresco-native-dependencies-m220/);
+  assert.match(job, /if-no-files-found: error/);
+  assert.match(s, /StandardOpenOption\.CREATE_NEW/);
   assert.equal(w.split('verifyDiagnosticDependencyIsolationM164').length, 2);
 });
