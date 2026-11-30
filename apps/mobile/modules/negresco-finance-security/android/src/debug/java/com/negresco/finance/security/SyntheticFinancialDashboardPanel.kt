@@ -86,6 +86,9 @@ internal class SyntheticFinancialDashboardPanel(private val context:Context) {
       bar(name,category.cents,total,expenseColor)
     }
     view.addView(text("Dados exclusivamente fictícios. Barras mensais usam escala comum; categorias usam o total de despesas do mês."))
+    if(!snapshot.pending) snapshot.insights?.let { insights ->
+      view.addView(text(SyntheticFinancialInsights.summary(insights)))
+    }
     view.visibility=View.VISIBLE
   }
 }
