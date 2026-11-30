@@ -90,6 +90,28 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
       }
     } finally { secret.fill(0) }
   }
+  private fun signedCents(value: Long): String = if (value < 0)
+    "- " + SyntheticDebugFinancialLedger.formatCents(Math.negateExact(value))
+    else SyntheticDebugFinancialLedger.formatCents(value)
+
+  private fun combinedSummary(base: SyntheticDebugFinancialLedger.Overview,
+    custom: SyntheticCustomEntryLedger.Snapshot): String {
+    val income = Math.addExact(base.income, custom.income)
+    val expense = Math.addExact(base.expense, custom.expense)
+    val baseRows = base.entries.joinToString("\n") { e ->
+      e.category.label + ": " + signedCents(if (e.category == SyntheticDebugFinancialLedger.Category.SALARY) e.cents else -e.cents)
+    }
+    val customRows = custom.rows.takeLast(30).joinToString("\n") { row ->
+      val e = row.entry
+      e.date.toString() + " · " + e.category.name + " · " + e.description + ": " +
+        signedCents(if (e.category == SyntheticEntryDraft.Category.SALARY) e.cents else -e.cents)
+    }
+    return "DEMONSTRAÇÃO FICTÍCIA\nReceitas: " + signedCents(income) +
+      "\nDespesas: " + signedCents(expense) + "\nSaldo: " + signedCents(Math.subtractExact(income, expense)) +
+      "\nHistórico predefinido:\n" + baseRows +
+      "\nHistórico personalizado (" + custom.rows.size + " registros; até 30 exibidos):\n" + customRows
+  }
+
   fun envelope(): ByteArray = locked {
     check(state() == State.READY)
     frame.readBytes().also { check(it.size == 60) }
@@ -104,8 +126,13 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     return accessSaved(authenticatedDecryptor, expectedEnvelope, chosen)
   }
 
+  fun appendCustom(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    pending: SyntheticCustomEntryAttempt.Pending): String =
+    accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), pending)
+
   private fun accessSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
-    chosen: Set<SyntheticDebugFinancialLedger.Preset>): String = locked {
+    chosen: Set<SyntheticDebugFinancialLedger.Preset>,
+    custom: SyntheticCustomEntryAttempt.Pending? = null): String = locked {
     check(state() == State.READY && expectedEnvelope.size == 60)
     val current = frame.readBytes()
     check(java.security.MessageDigest.isEqual(current, expectedEnvelope))
@@ -113,12 +140,17 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     try {
       check(secret.size == 32)
       System.loadLibrary("sqlcipher")
-      val flags = if (chosen.isEmpty()) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE
+      val flags = if (chosen.isEmpty() && custom == null) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE
       SQLiteDatabase.openDatabase(db.absolutePath, secret, null, flags, null).use {
         verify(it)
+        SyntheticDebugFinancialLedger.readSavedDemo(it)
+        SyntheticCustomEntryLedger.read(it)
         if (chosen.isNotEmpty()) SyntheticDebugFinancialLedger.appendSavedPresets(it, chosen)
+        if (custom != null) SyntheticCustomEntryLedger.append(it, custom.id, custom.entry)
         val (overview, selected) = SyntheticDebugFinancialLedger.readSavedDemo(it)
-        SyntheticDebugFinancialLedger.summary(overview, selected)
+        val added = SyntheticCustomEntryLedger.read(it)
+        if (added.rows.isEmpty()) SyntheticDebugFinancialLedger.summary(overview, selected)
+        else combinedSummary(overview, added)
       }
     } finally { secret.fill(0) }
   }
