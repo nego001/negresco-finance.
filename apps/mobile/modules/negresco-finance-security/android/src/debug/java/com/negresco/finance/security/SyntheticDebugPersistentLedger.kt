@@ -153,8 +153,22 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     change: SyntheticCustomEntryChanges.Change): String =
     accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), change = change)
 
+  data class RecoverySnapshot(val receipt:SyntheticCustomOperationRecovery.Record?,val summary:String)
+
   fun recoverCustom(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray): String =
-    accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), recover = true)
+    recoverSnapshot(authenticatedDecryptor,expectedEnvelope).summary
+
+  fun recoverSnapshot(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray): RecoverySnapshot =
+    withSaved(authenticatedDecryptor,expectedEnvelope,true) { database ->
+      val (overview,selected)=SyntheticDebugFinancialLedger.readSavedDemo(database)
+      SyntheticCustomEntryChanges.read(database)
+      val receipt=SyntheticCustomOperationRecovery.recover(database)
+      val active=SyntheticCustomEntryChanges.read(database).active
+      val summary=if(active.rows.isEmpty()) SyntheticDebugFinancialLedger.summary(overview,selected)
+        else combinedSummary(overview,active)
+      RecoverySnapshot(receipt,(if(receipt==null) "Nenhuma operação personalizada registrada para recuperação."
+        else "Operação conferida: "+receipt.request.kind.name+" · "+receipt.request.id)+"\n\n"+summary)
+    }
 
   data class DashboardSnapshot(val report:SyntheticFinancialDashboard.Report,val pending:Boolean)
 
