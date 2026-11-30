@@ -39,8 +39,8 @@ internal class SyntheticCustomEntrySearchForm(private val context: Context,onSea
   fun prepare(): SyntheticCustomEntrySearch.Filter {
     val result=SyntheticCustomEntrySearch.Filter(query.text.toString(),
       SyntheticEntryDraft.Category.entries.getOrNull(category.selectedItemPosition-1),
-      SyntheticCustomEntrySearch.date(from.text.toString()),
-      SyntheticCustomEntrySearch.date(to.text.toString()),
+      SyntheticCustomEntrySearch.date(SyntheticEntryDraft.normalizeDateInput(from.text.toString())),
+      SyntheticCustomEntrySearch.date(SyntheticEntryDraft.normalizeDateInput(to.text.toString())),
       page.text.toString().toInt())
     require(result.page in 1..50)
     require(result.from==null || result.to==null || !result.from.isAfter(result.to))
