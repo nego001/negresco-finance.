@@ -249,4 +249,40 @@ class SyntheticDebugPersistentLedgerTest {
     assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
     assertArrayEquals(frame,ledger.envelope())
   }
+
+  @Test fun pdfExportReopensAsOnePageAndDoesNotChangeLedger() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val entry=SyntheticEntryDraft.parse("19,99",SyntheticEntryDraft.Category.FOOD,"Teste fictício","29/11/2026")
+    ledger.appendCustom(decrypt(key,frame),frame,SyntheticCustomEntryAttempt().prepare(entry))
+    val period=SyntheticFinancialPeriodReport.Period(java.time.LocalDate.of(2025,12,1),java.time.LocalDate.of(2026,12,1))
+    val before=ledger.reopen(decrypt(key,frame),frame)
+    val bytes=ledger.periodPdf(decrypt(key,frame),frame,period)
+    val file=java.io.File.createTempFile("synthetic-report-",".pdf",context.cacheDir)
+    try {
+      assertEquals("%PDF-",String(bytes,0,5,Charsets.US_ASCII))
+      file.writeBytes(bytes)
+      android.os.ParcelFileDescriptor.open(file,android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+        // PdfRenderer owns the descriptor; its close may close it before this outer scope.
+        android.graphics.pdf.PdfRenderer(descriptor).use { renderer ->
+          assertEquals(1,renderer.pageCount)
+          renderer.openPage(0).use { page ->
+            assertEquals(595,page.width)
+            assertEquals(842,page.height)
+            val bitmap=android.graphics.Bitmap.createBitmap(595,842,android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+              page.render(bitmap,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+              assertEquals(android.graphics.Color.WHITE,bitmap.getPixel(10,10))
+              assertTrue((30..560).any { x -> (25..70).any { y -> bitmap.getPixel(x,y)!=android.graphics.Color.WHITE } })
+            } finally { bitmap.recycle() }
+          }
+        }
+      }
+    } finally { bytes.fill(0); assertTrue(file.delete()) }
+    assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
+    val wrong=key.copyOf().apply { this[0]=(this[0].toInt() xor 1).toByte() }
+    try {
+      assertTrue(runCatching { ledger.periodPdf(decrypt(wrong,frame),frame,period) }.isFailure)
+    } finally { wrong.fill(0) }
+  }
 }
