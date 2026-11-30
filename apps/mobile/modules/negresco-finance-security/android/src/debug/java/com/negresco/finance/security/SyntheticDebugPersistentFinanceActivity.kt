@@ -348,7 +348,6 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
         envelope = frame
         cipher.init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,frame.copyOfRange(0,12)))
       }
-      cipher.updateAAD(SyntheticDebugPersistentLedger.aad)
       prompt = BiometricPrompt(this,mainExecutor,object: BiometricPrompt.AuthenticationCallback() {
         override fun onAuthenticationError(code: Int, errString: CharSequence) {
           if (ownsAttempt && epoch == ticket) finishAttempt("Autenticação cancelada ou indisponível.")
@@ -358,6 +357,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           ++epoch
           try {
             check(result.cryptoObject?.cipher === cipher)
+            // Auth-per-use Keystore operations must not consume AAD before the biometric token.
+            cipher.updateAAD(SyntheticDebugPersistentLedger.aad)
             val message = when(action) {
               Action.CREATE -> {
                 ledger.provision(cipher,selected)

@@ -7,7 +7,7 @@ case "${GITHUB_EVENT_NAME:-}" in
   push|workflow_dispatch) test "${GITHUB_REF_NAME:-}" = phase1/physical-qa-apk ;;
   *) exit 1 ;;
 esac
-candidate=13e6d60f6ed5b504e2cc8c0cfed11dcea029612e
+candidate=bcce4af35e77ca9800ee6003ff63969eebab91cc
 git merge-base --is-ancestor "$candidate" HEAD
 git diff --exit-code "$candidate" HEAD -- apps/mobile
 repo="$PWD"
