@@ -19,6 +19,11 @@ internal object SyntheticEntryDraft {
     else raw
   fun normalizeAmountInput(raw:String):String =
     if(raw.matches(Regex("[0-9]{1,7}\\.[0-9]{1,2}"))) raw.replace('.',',') else raw
+  fun displayAmountInput(raw:String):String {
+    val cents=try { parseAmount(normalizeAmountInput(raw)) }
+      catch(_:IllegalArgumentException) { return raw }
+    return "${cents/100},${(cents%100).toString().padStart(2,'0')}"
+  }
   fun parseForm(amount:String,category:Category,description:String,date:String):Entry {
     val value=normalizeAmountInput(amount)
     val day=normalizeDateInput(date)
