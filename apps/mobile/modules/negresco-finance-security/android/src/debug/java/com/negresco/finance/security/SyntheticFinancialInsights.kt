@@ -1,6 +1,7 @@
 package com.negresco.finance.security
 
 import java.time.YearMonth
+import java.time.LocalDate
 import java.util.Locale
 
 /** Local, deterministic insights over dated active synthetic rows only.
@@ -12,10 +13,14 @@ internal object SyntheticFinancialInsights {
     val cents:Long,val medianCents:Long,val sampleCount:Int)
   data class Projection(val target:YearMonth,val baseline:List<YearMonth>,
     val estimated:SyntheticFinancialDashboard.Totals,val lowestHistoricalNet:Long,val highestHistoricalNet:Long)
+  data class ExpectedExpense(val category:SyntheticEntryDraft.Category,val description:String,
+    val estimatedCents:Long,val estimatedDate:LocalDate?,val minimumCents:Long,val maximumCents:Long)
+  data class ExpenseForecast(val target:YearMonth,val possible:List<ExpectedExpense>,
+    val possibleCount:Int,val totalEstimatedCents:Long,val matchingDescriptionCount:Int)
   data class Report(val current:SyntheticFinancialDashboard.Month,
     val previous:SyntheticFinancialDashboard.Month,val recurring:List<Recurrence>,
     val unusual:List<UnusualExpense>,val recurringCount:Int,val unusualCount:Int,val adaptive:SyntheticAdaptiveInsights.Report,
-    val projection:Projection?)
+    val projection:Projection?,val expenseForecast:ExpenseForecast)
   private const val DISPLAY_LIMIT=10
   private fun expense(row:SyntheticCustomEntryLedger.Row)=
     row.entry.category!=SyntheticEntryDraft.Category.SALARY
@@ -71,8 +76,37 @@ internal object SyntheticFinancialInsights {
       Projection(month,baseline.map { it.month },SyntheticFinancialDashboard.Totals(income,expense),
         baseline.minOf { it.totals.balance },baseline.maxOf { it.totals.balance })
     } else null
+    val expenseForecast=forecast(grouped,month)
     return Report(snapshot(month),snapshot(month.minusMonths(1)),recurring.take(DISPLAY_LIMIT),
-      unusual.take(DISPLAY_LIMIT),recurring.size,unusual.size,SyntheticAdaptiveInsights.buildValidated(active.rows,month),projection)
+      unusual.take(DISPLAY_LIMIT),recurring.size,unusual.size,SyntheticAdaptiveInsights.buildValidated(active.rows,month),projection,expenseForecast)
+  }
+  /** Estimate only from three previous months; matching current descriptions
+   * suppress the item regardless of category or amount. Not proof of payment. */
+  private fun forecast(grouped:Map<YearMonth,List<SyntheticCustomEntryLedger.Row>>,month:YearMonth):ExpenseForecast {
+    val prior=(3L downTo 1L).flatMap { grouped[month.minusMonths(it)].orEmpty() }
+    val recorded=grouped[month].orEmpty().map { it.entry.description.lowercase(Locale.ROOT) }.toSet()
+    var matching=0
+    val possible=prior.groupBy { it.entry.description.lowercase(Locale.ROOT) }.mapNotNull { (key,rows) ->
+      if(rows.size!=3 || rows.map { YearMonth.from(it.entry.date) }.toSet().size!=3 ||
+        !rows.all(::expense) || rows.map { it.entry.category }.distinct().size!=1) return@mapNotNull null
+      val entries=rows.map { it.entry }
+      val amounts=entries.map { it.cents }.sorted()
+      if((amounts.last()-amounts.first())*10>amounts.first()) return@mapNotNull null
+      if(key in recorded) { matching++; return@mapNotNull null }
+      val days=entries.map { it.date.dayOfMonth }.sorted()
+      val allMonthEnd=entries.all { it.date.dayOfMonth==it.date.lengthOfMonth() }
+      val date=when {
+        allMonthEnd -> month.atEndOfMonth()
+        days.last()-days.first()<=3 -> month.atDay(minOf(days[1],month.lengthOfMonth()))
+        else -> null
+      }
+      val last=entries.maxBy { it.date }
+      ExpectedExpense(last.category,last.description,amounts[1],date,amounts.first(),amounts.last())
+    }.sortedWith(compareBy<ExpectedExpense> { it.estimatedDate==null }
+      .thenBy { it.estimatedDate }.thenByDescending { it.estimatedCents }
+      .thenBy { it.category.ordinal }.thenBy { it.description })
+    return ExpenseForecast(month,possible.take(DISPLAY_LIMIT),possible.size,
+      possible.sumOf { it.estimatedCents },matching)
   }
   private fun money(cents:Long):String=if(cents<0) "- "+SyntheticDebugFinancialLedger.formatCents(-cents)
     else SyntheticDebugFinancialLedger.formatCents(cents)
@@ -116,6 +150,16 @@ internal object SyntheticFinancialInsights {
       appendLine("Medianas independentes de receitas e despesas; faixa histórica não é intervalo de confiança.")
       appendLine("Não há garantia de registros completos nem de repetição dos valores.")
     }
+    appendLine()
+    val expected=r.expenseForecast
+    appendLine("Possíveis despesas recorrentes · "+expected.target+" · não registradas como gastos")
+    appendLine("Estimativa total: "+money(expected.totalEstimatedCents)+" · ${expected.possibleCount} padrões (até 10 exibidos)")
+    for(e in expected.possible) appendLine(category(e.category)+" · "+e.description+" · "+money(e.estimatedCents)+
+      " · data estimada: "+(e.estimatedDate?.toString() ?: "indefinida")+
+      " · valores históricos: "+money(e.minimumCents)+" a "+money(e.maximumCents))
+    if(expected.possibleCount==0) appendLine("Nenhum padrão elegível sem descrição correspondente.")
+    appendLine("Padrões omitidos por descrição já registrada no mês: ${expected.matchingDescriptionCount}. Isso não comprova pagamento.")
+    appendLine("Estimativas não são lançamentos e não devem ser somadas à projeção mensal.")
     append("Heurísticas locais; não comprovam recorrência, fraude ou ausência de risco. Predefinidos sem data excluídos.")
   }
 }
