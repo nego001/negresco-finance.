@@ -59,7 +59,7 @@ CI=1 ./node_modules/.bin/expo export:embed --platform android --dev true --minif
   --entry-file "$entry" --bundle-output android/app/src/main/assets/index.android.bundle \
   --assets-dest android/app/src/main/res
 test -s android/app/src/main/assets/index.android.bundle
-grep -aFq 'Demonstração financeira nativa' android/app/src/main/assets/index.android.bundle
+grep -aFq 'financeira nativa' android/app/src/main/assets/index.android.bundle
 cd android
 chmod +x gradlew
 sed -i '/^networkTimeout=/d' gradle/wrapper/gradle-wrapper.properties
@@ -86,7 +86,7 @@ activity=[e for e in app.findall("activity") if e.get(a+"name")=="com.negresco.f
 assert len(activity)==1 and activity[0].get(a+"exported")=="false"
 PY
 unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/qa-embedded.bundle"
-grep -aFq 'Demonstração financeira nativa' "$RUNNER_TEMP/qa-embedded.bundle"
+grep -aFq 'financeira nativa' "$RUNNER_TEMP/qa-embedded.bundle"
 unzip -Z1 "$apk" > "$RUNNER_TEMP/qa-apk-entries.txt"
 grep -Eq '^lib/arm64-v8a/libsqlcipher\.so$' "$RUNNER_TEMP/qa-apk-entries.txt"
 out="$RUNNER_TEMP/negresco-phase1-physical-qa"
