@@ -68,7 +68,15 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
       choices[preset] = choice
       layout.addView(choice)
     }
-    setContentView(layout)
+    layout.addView(Button(this).apply {
+      text = "Demonstração salva entre sessões"
+      setOnClickListener {
+        if (!active) startActivity(android.content.Intent(
+          this@SyntheticBiometricSqlcipherManualQaActivity,
+          SyntheticDebugPersistentFinanceActivity::class.java))
+      }
+    })
+    setContentView(android.widget.ScrollView(this).apply { addView(layout) })
   }
 
   private fun store() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
