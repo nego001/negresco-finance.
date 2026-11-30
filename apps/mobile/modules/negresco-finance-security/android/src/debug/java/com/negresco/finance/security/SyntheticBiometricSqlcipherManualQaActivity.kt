@@ -45,11 +45,11 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
       setPadding(32, 48, 32, 32)
     }
     label = TextView(this).apply {
-      text = "DEBUG QA: duas biometrias, somente banco fictício"
+      text = "DEMONSTRAÇÃO FINANCEIRA (DEBUG): duas biometrias, somente banco fictício"
       textSize = 18f
     }
     button = Button(this).apply {
-      text = "Iniciar teste nativo (sem dados financeiros)"
+      text = "Abrir demonstração financeira protegida"
       setOnClickListener { startManualQa(null) }
     }
     layout.addView(label, LinearLayout.LayoutParams(
@@ -157,24 +157,25 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
   }
 
   private fun firstApproved(cipher: Cipher) {
-    val password = (UUID.randomUUID().toString() + UUID.randomUUID())
-      .toByteArray(Charsets.UTF_8)
+    val password = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
     try {
       // A callback alone is not permission: AndroidKeyStore must doFinal.
       val ciphertext = cipher.doFinal(password)
       val iv = cipher.iv.copyOf()
       val file = File(requireNotNull(root), "synthetic.db")
-      val database = SQLiteDatabase.openOrCreateDatabase(
-        file, password.toString(Charsets.UTF_8), null, null, null)
+      check(file.createNewFile())
+      val database = SQLiteDatabase.openDatabase(file.absolutePath, password, null,
+        SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY, null)
       try {
         database.execSQL("CREATE TABLE fixture(text TEXT NOT NULL)")
         database.execSQL("INSERT INTO fixture(text) VALUES (?)",
           arrayOf("test-not-money"))
+        SyntheticDebugFinancialLedger.createDemo(database)
       } finally { database.close() }
       encrypted = ciphertext
       nonce = iv
     } finally {
-      password.fill(0) // SQLCipher JVM String copy cannot be guaranteed erased.
+      password.fill(0) // Provider-owned native buffers are outside this wipe guarantee.
     }
     button.post {
       if (!active) return@post
@@ -198,15 +199,18 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
       }
       // Never openOrCreate here: missing/wrong-key databases remain blocked.
       val db = SQLiteDatabase.openDatabase(file.absolutePath,
-        secret.toString(Charsets.UTF_8), null,
-        SQLiteDatabase.OPEN_READONLY, null, null)
-      val valid = try {
-        db.rawQuery("SELECT text FROM fixture", null).use { cursor ->
-          cursor.moveToFirst() && cursor.getString(0) == "test-not-money"
+        secret, null, SQLiteDatabase.OPEN_READONLY, null)
+      val summary = try {
+        val valid = db.rawQuery("SELECT text FROM fixture", null).use { cursor ->
+          cursor.moveToFirst() && cursor.getString(0) == "test-not-money" && !cursor.moveToNext()
         }
+        if (valid) SyntheticDebugFinancialLedger.summary(SyntheticDebugFinancialLedger.readDemo(db)) else null
       } finally { db.close() }
-      finishQa(if (valid) "PASS_DEBUG_BIOMETRIC_SQLCIPHER_ONLY"
+      finishQa(if (summary != null) "PASS_DEBUG_BIOMETRIC_SQLCIPHER_ONLY"
         else "DENY_SYNTHETIC_MISMATCH")
+      if (summary != null && label.text == "DEBUG QA: PASS_DEBUG_BIOMETRIC_SQLCIPHER_ONLY") {
+        label.append("\n\n" + summary)
+      }
     } finally { secret.fill(0) }
   }
 
