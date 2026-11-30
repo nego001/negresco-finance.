@@ -71,24 +71,12 @@ printf 'networkTimeout=60000\n' >> gradle/wrapper/gradle-wrapper.properties
 ./gradlew :app:assembleDebug --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a
 apk=app/build/outputs/apk/debug/app-debug.apk
 test -s "$apk"
-analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 signer="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)"
+aapt="$(dirname "$signer")/aapt"
 test -x "$signer"
-test "$("$analyzer" manifest application-id "$apk")" = com.negresco.finance.phase1qa
-test "$("$analyzer" manifest debuggable "$apk")" = true
-"$analyzer" manifest print "$apk" > "$RUNNER_TEMP/qa-manifest.xml"
-python3 - "$RUNNER_TEMP/qa-manifest.xml" <<'PY'
-import sys
-import xml.etree.ElementTree as ET
-r=ET.parse(sys.argv[1]).getroot()
-a="{http://schemas.android.com/apk/res/android}"
-assert not any(e.get(a+"name")=="android.permission.INTERNET" for e in r.findall("uses-permission"))
-app=r.find("application")
-assert app.get(a+"allowBackup")=="false"
-assert any(e.get(a+"name")=="expo.modules.updates.ENABLED" and e.get(a+"value")=="false" for e in app.findall("meta-data"))
-activity=[e for e in app.findall("activity") if e.get(a+"name")=="com.negresco.finance.security.SyntheticDebugPersistentFinanceActivity"]
-assert len(activity)==1 and activity[0].get(a+"exported")=="false"
-PY
+test -x "$aapt"
+"$aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/qa-manifest-tree.txt"
+python3 "$repo/tooling/android/phase1_qa_manifest.py" "$RUNNER_TEMP/qa-manifest-tree.txt"
 unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/qa-embedded.bundle"
 grep -aFq 'financeira nativa' "$RUNNER_TEMP/qa-embedded.bundle"
 unzip -Z1 "$apk" > "$RUNNER_TEMP/qa-apk-entries.txt"
@@ -97,7 +85,7 @@ out="$RUNNER_TEMP/negresco-phase1-physical-qa"
 mkdir -p "$out"
 cp "$apk" "$out/Negresco-Finance-Phase1-QA-arm64.apk"
 "$signer" verify --verbose --print-certs "$out/Negresco-Finance-Phase1-QA-arm64.apk" > "$out/signature.txt"
-cp "$RUNNER_TEMP/qa-manifest.xml" "$out/manifest.xml"
+cp "$RUNNER_TEMP/qa-manifest-tree.txt" "$out/manifest-tree.txt"
 printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
 (cd "$out" && sha256sum Negresco-Finance-Phase1-QA-arm64.apk > SHA256SUMS)
 git -C "$repo" diff --exit-code -- apps/mobile
