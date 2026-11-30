@@ -160,6 +160,18 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
         status?.phase == SyntheticCustomOperationRecovery.Phase.PENDING)
     }
 
+  fun periodReport(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    period:SyntheticFinancialPeriodReport.Period):String =
+    withSaved(authenticatedDecryptor,expectedEnvelope,false) { database ->
+      val (base,_) = SyntheticDebugFinancialLedger.readSavedDemo(database)
+      val active = SyntheticCustomEntryChanges.read(database).active
+      val status = SyntheticCustomOperationRecovery.read(database)
+      val summary = SyntheticFinancialPeriodReport.summary(SyntheticFinancialPeriodReport.build(base,active,period))
+      if(status?.phase == SyntheticCustomOperationRecovery.Phase.PENDING)
+        "Operação pendente: confira a recuperação antes de usar este relatório.\n\n"+summary
+      else summary
+    }
+
   private fun <T> withSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
     writable:Boolean, work:(SQLiteDatabase)->T): T = locked {
     check(state() == State.READY && expectedEnvelope.size == 60)
