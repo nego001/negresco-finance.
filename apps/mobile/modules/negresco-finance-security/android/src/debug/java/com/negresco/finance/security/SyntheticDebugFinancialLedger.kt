@@ -65,6 +65,22 @@ internal object SyntheticDebugFinancialLedger {
     } finally { db.endTransaction() }
   }
 
+  /** Append only previously absent presets to an existing verified ledger.
+   * A mixed duplicate/new batch is rejected in its entirety. */
+  fun appendSavedPresets(db: SQLiteDatabase, selection: Set<Preset>): Overview {
+    val chosen = selection.toSet()
+    require(chosen.isNotEmpty())
+    db.beginTransaction()
+    try {
+      val (_, existing) = readSavedDemo(db)
+      check(existing.intersect(chosen).isEmpty()) { "duplicate synthetic preset" }
+      Preset.entries.filter { it in chosen }.forEach { insert(db, it.entry) }
+      val result = readDemo(db, existing + chosen)
+      db.setTransactionSuccessful()
+      return result
+    } finally { db.endTransaction() }
+  }
+
   private fun readRows(db: SQLiteDatabase): List<Entry> {
     val entries = mutableListOf<Entry>()
     db.rawQuery("SELECT id,cents,category,typeof(id),typeof(cents),typeof(category) FROM synthetic_preview_entry ORDER BY id LIMIT 7", null).use { c ->
