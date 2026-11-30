@@ -189,3 +189,14 @@ tasks.register<JavaExec>("pgTransactionalFinancialAdapterCheckM202") {
 tasks.named("pgFinancialAuthorityCheckM196") {
   dependsOn("pgTransactionalFinancialAdapterCheckM202")
 }
+
+tasks.register<JavaExec>("nativeFinancialAuthorizationCheckM206") {
+  group = "verification"
+  description = "Verify operation-bound deny-only authorization rehearsal"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.NativeFinancialAuthorizationM206TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("nativeFinancialAuthorizationCheckM206")
+}
