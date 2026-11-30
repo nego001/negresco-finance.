@@ -26,6 +26,7 @@ import javax.crypto.spec.GCMParameterSpec
 class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   companion object { private val busy = AtomicBoolean(false) }
   private lateinit var ledger: SyntheticDebugPersistentLedger
+  private lateinit var navigation: SyntheticFinanceSectionNav
   private lateinit var label: TextView
   private lateinit var save: Button
   private lateinit var read: Button
@@ -50,7 +51,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private val pdfPicker=registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
     val period=pickerPeriod
     pickerPeriod=null
-    destination=if(period!=null && uri?.scheme=="content" &&
+    destination=if(period!=null && uri!=null && uri.scheme=="content" &&
       android.provider.DocumentsContract.isDocumentUri(this,uri)) PdfDestination(uri,period) else null
     if(::writePdf.isInitialized) refresh(destination?.let { selected ->
       "Destino escolhido para "+selected.period.from+" a "+selected.period.to+". Confirme a exportação sem criptografia com biometria."
@@ -74,10 +75,25 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     }
     label = TextView(this).apply { textSize = 18f }
     layout.addView(label)
+    navigation=SyntheticFinanceSectionNav(this) { _ ->
+      destination=null
+      dashboardPanel.clear()
+      reportOutput.text=""
+      searchOutput.text=""
+      searchForm.clear()
+      refresh()
+    }
+    layout.addView(navigation.view)
+    val storage=navigation.body(SyntheticFinanceSectionNav.Section.STORAGE)
+    val dashboard=navigation.body(SyntheticFinanceSectionNav.Section.DASHBOARD)
+    val entries=navigation.body(SyntheticFinanceSectionNav.Section.ENTRIES)
+    val history=navigation.body(SyntheticFinanceSectionNav.Section.HISTORY)
+    val reports=navigation.body(SyntheticFinanceSectionNav.Section.REPORTS)
+    val recovery=navigation.body(SyntheticFinanceSectionNav.Section.RECOVERY)
     for (preset in SyntheticDebugFinancialLedger.Preset.entries) {
       val choice = CheckBox(this).apply { text = preset.label; isSaveEnabled = false }
       choices[preset] = choice
-      layout.addView(choice)
+      storage.addView(choice)
     }
     save = Button(this).apply {
       text = "Salvar demonstração criptografada"
@@ -91,9 +107,9 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       text = "Adicionar lançamentos fictícios ao banco salvo"
       setOnClickListener { begin(Action.APPEND) }
     }
-    layout.addView(save)
-    layout.addView(read)
-    layout.addView(append)
+    storage.addView(save)
+    storage.addView(read)
+    storage.addView(append)
     dashboardMonth = android.widget.EditText(this).apply {
       hint = "Mês do dashboard (AAAA-MM)"
       setSingleLine(true)
@@ -105,10 +121,10 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       text = "Consultar dashboard com biometria"
       setOnClickListener { begin(Action.DASHBOARD) }
     }
-    layout.addView(dashboardMonth)
-    layout.addView(dashboardButton)
+    dashboard.addView(dashboardMonth)
+    dashboard.addView(dashboardButton)
     dashboardPanel = SyntheticFinancialDashboardPanel(this)
-    layout.addView(dashboardPanel.view)
+    dashboard.addView(dashboardPanel.view)
     fun dateField(hintText:String)=android.widget.EditText(this).apply {
       hint=hintText; setSingleLine(true)
       filters=arrayOf(android.text.InputFilter.LengthFilter(10))
@@ -121,7 +137,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       setOnClickListener { begin(Action.REPORT) }
     }
     reportOutput=TextView(this).apply { isSaveEnabled=false }
-    layout.addView(reportFrom); layout.addView(reportTo); layout.addView(reportButton); layout.addView(reportOutput)
+    reports.addView(reportFrom); reports.addView(reportTo); reports.addView(reportButton); reports.addView(reportOutput)
     choosePdf=Button(this).apply {
       text="Escolher destino PDF fictício (sem criptografia)"
       setOnClickListener { choosePdfDestination() }
@@ -130,23 +146,24 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       text="Confirmar exportação PDF com biometria"
       setOnClickListener { begin(Action.EXPORT_PDF) }
     }
-    layout.addView(choosePdf); layout.addView(writePdf)
+    reports.addView(choosePdf); reports.addView(writePdf)
     customForm = SyntheticCustomEntryForm(this) { begin(Action.CUSTOM) }
-    layout.addView(customForm.view)
+    entries.addView(customForm.view)
     searchForm = SyntheticCustomEntrySearchForm(this) { begin(Action.SEARCH) }
-    layout.addView(searchForm.view)
+    history.addView(searchForm.view)
     searchOutput = TextView(this).apply { isSaveEnabled = false }
-    layout.addView(searchOutput)
+    history.addView(searchOutput)
     changeForm = SyntheticCustomEntryChangeForm(this) { remove -> begin(if(remove) Action.DELETE else Action.EDIT) }
-    layout.addView(changeForm.view)
+    history.addView(changeForm.view)
     recoverButton = Button(this).apply {
       text = "Recuperar operação com biometria"
       setOnClickListener { begin(Action.RECOVER) }
     }
-    layout.addView(recoverButton)
+    recovery.addView(recoverButton)
     layout.addView(Button(this).apply { text = "Voltar"; setOnClickListener { finish() } })
     setContentView(ScrollView(this).apply { addView(layout) })
     refresh()
+    if(read.isEnabled) navigation.select(SyntheticFinanceSectionNav.Section.DASHBOARD)
   }
 
   private fun store(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -175,6 +192,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     listOf(reportFrom,reportTo,reportButton).forEach { it.isEnabled=read.isEnabled }
     choosePdf.isEnabled=read.isEnabled && pickerPeriod==null
     writePdf.isEnabled=read.isEnabled && destination!=null
+    navigation.refresh(!ownsAttempt && pickerPeriod==null)
     choices.values.forEach { it.isEnabled = save.isEnabled || append.isEnabled }
     label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
@@ -184,7 +202,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   }
 
   private fun choosePdfDestination() {
-    if(!read.isEnabled || !hasWindowFocus() || ownsAttempt || pickerPeriod!=null) return
+    if(!read.isEnabled || !hasWindowFocus() || ownsAttempt || pickerPeriod!=null ||
+      navigation.selected!=SyntheticFinanceSectionNav.Section.REPORTS) return
     destination=null
     val period=try {
       SyntheticFinancialPeriodReport.Period(
@@ -198,6 +217,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       .setPositiveButton("Escolher destino") { _,_ ->
         if(!ownsAttempt && !isFinishing && !isDestroyed && pickerPeriod==null) {
           pickerPeriod=period
+          refresh("Aguardando escolha do destino.")
           dashboardPanel.clear(); searchOutput.text=""; reportOutput.text=""
           try { pdfPicker.launch("Negresco-Finance-FICTICIO-"+period.from+"-"+period.to+".pdf") }
           catch(_:Exception) { pickerPeriod=null; refresh("Seletor indisponível.") }
@@ -208,7 +228,16 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private fun begin(action: Action) {
     val create = action == Action.CREATE
     if (ownsAttempt || isFinishing || isDestroyed || !hasWindowFocus() ||
-        Build.VERSION.SDK_INT < 30) return
+        Build.VERSION.SDK_INT < 30 || pickerPeriod!=null) return
+    val section=when(action) {
+      Action.CREATE,Action.READ,Action.APPEND -> SyntheticFinanceSectionNav.Section.STORAGE
+      Action.CUSTOM -> SyntheticFinanceSectionNav.Section.ENTRIES
+      Action.SEARCH,Action.EDIT,Action.DELETE -> SyntheticFinanceSectionNav.Section.HISTORY
+      Action.DASHBOARD -> SyntheticFinanceSectionNav.Section.DASHBOARD
+      Action.REPORT,Action.EXPORT_PDF -> SyntheticFinanceSectionNav.Section.REPORTS
+      Action.RECOVER -> SyntheticFinanceSectionNav.Section.RECOVERY
+    }
+    if(navigation.selected!=section) return
     val exportTarget=if(action==Action.EXPORT_PDF) destination ?: return else null
     destination=null
     dashboardPanel.clear()
