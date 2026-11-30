@@ -37,6 +37,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var historyPanel: SyntheticHistoryResultsPanel
   private lateinit var changeForm: SyntheticCustomEntryChangeForm
   private lateinit var recoverButton: Button
+  private lateinit var inspectButton: Button
   private lateinit var dashboardButton: Button
   private lateinit var dashboardMonth: android.widget.EditText
   private lateinit var dashboardPanel: SyntheticFinancialDashboardPanel
@@ -58,7 +59,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       "Destino escolhido para "+selected.period.from+" a "+selected.period.to+". Confirme a exportação sem criptografia com biometria."
     } ?: "Exportação não iniciada. Um documento vazio pode ter sido criado pelo seletor.")
   }
-  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER, DASHBOARD, REPORT, EXPORT_PDF }
+  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER, INSPECT, DASHBOARD, REPORT, EXPORT_PDF }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
   private var ownsNewAlias = false
@@ -171,6 +172,14 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       setOnClickListener { begin(Action.RECOVER) }
     }
     recovery.addView(recoverButton)
+    inspectButton=Button(this).apply {
+      text="Conferir tentativas incertas com biometria"
+      setOnClickListener { begin(Action.INSPECT) }
+    }
+    recovery.addView(inspectButton)
+    recovery.addView(TextView(this).apply {
+      text="A conferência consulta o banco atual sem gravar. Tentativas ausentes são liberadas; pendentes exigem recuperação. Não comprova ausência de restauração de uma cópia antiga."
+    })
     layout.addView(Button(this).apply { text = "Voltar"; setOnClickListener { finish() } })
     setContentView(ScrollView(this).apply { addView(layout) })
     refresh()
@@ -198,6 +207,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     searchForm.refresh(read.isEnabled)
     changeForm.refresh(read.isEnabled)
     recoverButton.isEnabled = read.isEnabled
+    inspectButton.isEnabled=read.isEnabled && (customForm.uncertainRequest()!=null || changeForm.uncertainRequest()!=null)
     dashboardButton.isEnabled = read.isEnabled
     dashboardMonth.isEnabled = read.isEnabled
     listOf(reportFrom,reportTo,reportButton).forEach { it.isEnabled=read.isEnabled }
@@ -246,7 +256,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       Action.SEARCH,Action.EDIT,Action.DELETE -> SyntheticFinanceSectionNav.Section.HISTORY
       Action.DASHBOARD -> SyntheticFinanceSectionNav.Section.DASHBOARD
       Action.REPORT,Action.EXPORT_PDF -> SyntheticFinanceSectionNav.Section.REPORTS
-      Action.RECOVER -> SyntheticFinanceSectionNav.Section.RECOVERY
+      Action.RECOVER,Action.INSPECT -> SyntheticFinanceSectionNav.Section.RECOVERY
     }
     if(navigation.selected!=section) return
     val exportTarget=if(action==Action.EXPORT_PDF) destination ?: return else null
@@ -283,6 +293,9 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       refresh("Informe datas válidas em ordem, com até 366 dias de período.")
       return
     }
+    val inspections=if(action==Action.INSPECT)
+      listOfNotNull(customForm.uncertainRequest(),changeForm.uncertainRequest()) else emptyList()
+    if(action==Action.INSPECT && inspections.isEmpty()) { refresh("Nenhuma tentativa local para conferir."); return }
     if (!busy.compareAndSet(false,true)) return
     searchOutput.text = ""
     val customPending = try {
@@ -369,6 +382,20 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
                 changeForm.markDispatched(request)
                 ledger.changeCustom(cipher,requireNotNull(envelope),request)
               }
+              Action.INSPECT -> {
+                val results=ledger.inspectOperations(cipher,requireNotNull(envelope),inspections)
+                results.forEach {
+                  customForm.resolve(it)
+                  changeForm.resolve(it)
+                }
+                results.joinToString("\n") {
+                  it.request.kind.name+": "+when(it.resolution) {
+                    SyntheticCustomOperationRecovery.Resolution.COMMITTED -> "gravação confirmada no banco atual."
+                    SyntheticCustomOperationRecovery.Resolution.PENDING -> "pendente; use Recuperar operação."
+                    SyntheticCustomOperationRecovery.Resolution.ABSENT -> "ausente no banco atual; formulário liberado."
+                  }
+                }
+              }
               Action.RECOVER -> {
                 val recovered=ledger.recoverSnapshot(cipher,requireNotNull(envelope))
                 customForm.reconcile(recovered.receipt)
@@ -422,6 +449,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           Action.EDIT -> "DEBUG: corrigir lançamento fictício"
           Action.DELETE -> "DEBUG: excluir lançamento fictício"
           Action.RECOVER -> "DEBUG: conferir ou recuperar operação anterior"
+          Action.INSPECT -> "DEBUG: conferir tentativas sem gravar"
           Action.DASHBOARD -> "DEBUG: consultar indicadores financeiros fictícios"
           Action.REPORT -> "DEBUG: consultar relatório por período"
           Action.EXPORT_PDF -> "DEBUG: exportar PDF fictício sem criptografia"
