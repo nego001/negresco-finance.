@@ -82,6 +82,17 @@ internal object SyntheticCustomEntryChanges {
     return History(events,SyntheticCustomEntryLedger.Snapshot(rows,income,expense))
   }
   fun read(db:SQLiteDatabase):History=project(SyntheticCustomEntryLedger.read(db),readEvents(db))
+  fun preflight(db:SQLiteDatabase,change:Change) {
+    validate(change)
+    val base=SyntheticCustomEntryLedger.read(db)
+    val before=read(db)
+    val existing=before.events.find { it.operationId==change.operationId }
+    if(existing!=null) check(existing==change)
+    else {
+      check(before.events.size<LIMIT)
+      project(base,before.events+change)
+    }
+  }
   fun apply(db:SQLiteDatabase,change:Change):History {
     validate(change)
     db.beginTransaction()
