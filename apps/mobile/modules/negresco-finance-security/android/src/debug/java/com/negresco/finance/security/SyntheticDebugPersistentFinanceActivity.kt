@@ -52,9 +52,9 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     pickerPeriod=null
     destination=if(period!=null && uri?.scheme=="content" &&
       android.provider.DocumentsContract.isDocumentUri(this,uri)) PdfDestination(uri,period) else null
-    if(::writePdf.isInitialized) refresh(if(destination!=null)
-      "Destino escolhido para "+period!!.from+" a "+period.to+". Confirme a exportação sem criptografia com biometria."
-      else "Exportação não iniciada. Um documento vazio pode ter sido criado pelo seletor.")
+    if(::writePdf.isInitialized) refresh(destination?.let { selected ->
+      "Destino escolhido para "+selected.period.from+" a "+selected.period.to+". Confirme a exportação sem criptografia com biometria."
+    } ?: "Exportação não iniciada. Um documento vazio pode ter sido criado pelo seletor.")
   }
   private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER, DASHBOARD, REPORT, EXPORT_PDF }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
