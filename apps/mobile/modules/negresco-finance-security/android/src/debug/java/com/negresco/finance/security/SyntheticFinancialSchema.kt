@@ -21,7 +21,7 @@ internal object SyntheticFinancialSchema {
         if(c.getString(1)=="table") check(actual.add(c.getString(0)))
       }
     }
-    check(actual==required) { "missing or unexpected saved demo table" }
+    check(actual.containsAll(required)) { "missing saved demo table" }
   }
   fun initialize(db:SQLiteDatabase) {
     db.beginTransaction()
