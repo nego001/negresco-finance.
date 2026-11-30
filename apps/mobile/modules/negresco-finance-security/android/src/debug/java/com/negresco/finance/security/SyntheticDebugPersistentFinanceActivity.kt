@@ -33,7 +33,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var customForm: SyntheticCustomEntryForm
   private lateinit var searchForm: SyntheticCustomEntrySearchForm
   private lateinit var searchOutput: TextView
-  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH }
+  private lateinit var changeForm: SyntheticCustomEntryChangeForm
+  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
   private var ownsNewAlias = false
@@ -77,6 +78,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     layout.addView(searchForm.view)
     searchOutput = TextView(this).apply { isSaveEnabled = false }
     layout.addView(searchOutput)
+    changeForm = SyntheticCustomEntryChangeForm(this) { remove -> begin(if(remove) Action.DELETE else Action.EDIT) }
+    layout.addView(changeForm.view)
     layout.addView(Button(this).apply { text = "Voltar"; setOnClickListener { finish() } })
     setContentView(ScrollView(this).apply { addView(layout) })
     refresh()
@@ -101,6 +104,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     append.isEnabled = read.isEnabled
     customForm.refresh(read.isEnabled)
     searchForm.refresh(read.isEnabled)
+    changeForm.refresh(read.isEnabled)
     choices.values.forEach { it.isEnabled = save.isEnabled || append.isEnabled }
     label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
@@ -131,6 +135,13 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     } catch (_: Exception) {
       busy.set(false)
       refresh("Confira valor, categoria, descrição e data fictícios.")
+      return
+    }
+    val change = try {
+      if (action == Action.EDIT || action == Action.DELETE) changeForm.prepare(action == Action.DELETE) else null
+    } catch (_: Exception) {
+      busy.set(false)
+      refresh("Confira o ID, a revisão e os campos da alteração fictícia.")
       return
     }
     ownsAttempt = true
@@ -182,8 +193,10 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
                 ledger.append(cipher,requireNotNull(envelope),selected)
               Action.CUSTOM -> ledger.appendCustom(cipher,requireNotNull(envelope),requireNotNull(customPending))
               Action.SEARCH -> ledger.searchCustom(cipher,requireNotNull(envelope),requireNotNull(filter))
+              Action.EDIT, Action.DELETE -> ledger.changeCustom(cipher,requireNotNull(envelope),requireNotNull(change))
             }
             if (action == Action.CUSTOM) customForm.confirmed(requireNotNull(customPending))
+            if (change != null) changeForm.confirmed(change)
             if (action == Action.CREATE || action == Action.APPEND) choices.values.forEach { it.isChecked = false }
             if (action == Action.SEARCH) {
               finishAttempt("Pesquisa concluída. Confira o resultado abaixo.")
@@ -200,6 +213,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           Action.APPEND -> "DEBUG: adicionar lançamentos fictícios"
           Action.CUSTOM -> "DEBUG: registrar lançamento personalizado"
           Action.SEARCH -> "DEBUG: consultar histórico fictício"
+          Action.EDIT -> "DEBUG: corrigir lançamento fictício"
+          Action.DELETE -> "DEBUG: excluir lançamento fictício"
         })
         .setSubtitle("Confirmação biométrica por operação")
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
