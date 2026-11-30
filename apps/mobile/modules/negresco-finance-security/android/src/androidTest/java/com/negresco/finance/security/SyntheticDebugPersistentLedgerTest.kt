@@ -306,4 +306,58 @@ class SyntheticDebugPersistentLedgerTest {
     val bytes=ledger.periodPdf(decrypt(key,frame),frame,period)
     try { assertEquals("%PDF-",String(bytes,0,5,Charsets.US_ASCII)) } finally { bytes.fill(0) }
   }
+
+  @Test fun completeFinancialLifecycleReconcilesAcrossIndependentStorageInstances() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val month=java.time.YearMonth.of(2026,11)
+    val period=SyntheticFinancialPeriodReport.Period(month.atDay(1),month.atEndOfMonth())
+    val income=SyntheticCustomEntryAttempt().prepare(
+      SyntheticEntryDraft.parse("500,00",SyntheticEntryDraft.Category.SALARY,"Receita fictícia","01/11/2026"))
+    val expense=SyntheticCustomEntryAttempt().prepare(
+      SyntheticEntryDraft.parse("125,50",SyntheticEntryDraft.Category.FOOD,"Almoço fictício","29/11/2026"))
+    ledger.appendCustom(decrypt(key,frame),frame,income)
+    val reopened=SyntheticDebugPersistentLedger(context)
+    reopened.appendCustom(decrypt(key,frame),frame,expense)
+    val before=reopened.searchSnapshot(decrypt(key,frame),frame,SyntheticCustomEntrySearch.Filter("almoco"))
+    assertEquals(expense.id,before.result.rows.single().operationId)
+    assertEquals(12550L,before.result.expense)
+    val edit=SyntheticCustomEntryChanges.Change(java.util.UUID.randomUUID().toString(),expense.id,0,
+      expense.entry.copy(cents=10000))
+    reopened.changeCustom(decrypt(key,frame),frame,edit)
+    val revised=reopened.searchSnapshot(decrypt(key,frame),frame,SyntheticCustomEntrySearch.Filter("almoco"))
+    assertEquals(1,revised.result.rows.single().revision)
+    assertEquals(10000L,revised.result.expense)
+    val stale=SyntheticCustomEntryChanges.Change(java.util.UUID.randomUUID().toString(),expense.id,0,null)
+    assertTrue(runCatching { reopened.changeCustom(decrypt(key,frame),frame,stale) }.isFailure)
+    val inspection=reopened.inspectOperations(decrypt(key,frame),frame,listOf(
+      SyntheticCustomOperationRecovery.correction(stale),SyntheticCustomOperationRecovery.creation(income)))
+    assertEquals(listOf(SyntheticCustomOperationRecovery.Resolution.ABSENT,
+      SyntheticCustomOperationRecovery.Resolution.COMMITTED),inspection.map { it.resolution })
+    val remove=SyntheticCustomEntryChanges.Change(java.util.UUID.randomUUID().toString(),expense.id,1,null)
+    val request=SyntheticCustomOperationRecovery.correction(remove)
+    val secret=decrypt(key,frame).doFinal(frame.copyOfRange(12,60))
+    try {
+      net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(File(root,"ledger.db").absolutePath,secret,null,
+        net.zetetic.database.sqlcipher.SQLiteDatabase.OPEN_READWRITE,null).use { db ->
+        assertTrue(runCatching { SyntheticCustomOperationRecovery.execute(db,request,
+          SyntheticCustomOperationRecovery.Stop.AFTER_MUTATION) }.isFailure)
+      }
+    } finally { secret.fill(0) }
+    val finalLedger=SyntheticDebugPersistentLedger(context)
+    assertTrue(finalLedger.dashboardSnapshot(decrypt(key,frame),frame,month).pending)
+    assertTrue(runCatching { finalLedger.periodPdf(decrypt(key,frame),frame,period) }.isFailure)
+    assertEquals(SyntheticCustomOperationRecovery.Record(request,SyntheticCustomOperationRecovery.Phase.COMMITTED),
+      finalLedger.recoverSnapshot(decrypt(key,frame),frame).receipt)
+    val finalDashboard=finalLedger.dashboardSnapshot(decrypt(key,frame),frame,month)
+    assertFalse(finalDashboard.pending)
+    assertEquals(130000L,finalDashboard.report.overall.balance)
+    assertEquals(50000L,finalDashboard.report.selected.totals.balance)
+    assertEquals(1,finalDashboard.report.selected.count)
+    assertTrue(finalLedger.periodReport(decrypt(key,frame),frame,period).contains("Saldo final datado: R$ 500,00"))
+    val bytes=finalLedger.periodPdf(decrypt(key,frame),frame,period)
+    try { assertEquals("%PDF-",String(bytes,0,5,Charsets.US_ASCII)) } finally { bytes.fill(0) }
+    assertEquals(finalDashboard,finalLedger.dashboardSnapshot(decrypt(key,frame),frame,month))
+    assertArrayEquals(frame,finalLedger.envelope())
+  }
 }
