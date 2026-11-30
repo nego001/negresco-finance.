@@ -13,11 +13,14 @@ QA = frozenset((
     "SyntheticBiometricSqlcipherManualQaActivity",
     "SyntheticDebugQaCleanupLedger",
     "SyntheticDebugFinancialLedger",
+    "SyntheticDebugPersistentLedger",
+    "SyntheticDebugPersistentFinanceActivity",
     "SyntheticDebugQaOrphanInspection",
     "SyntheticDebugQaOrphanResidueGate",
     "SyntheticJournalCrashWorkerService",
 ))
 COMPONENTS = frozenset((
+    "SyntheticDebugPersistentFinanceActivity",
     "SyntheticBiometricManualQaActivity",
     "SyntheticBiometricSqlcipherManualQaActivity",
     "SyntheticJournalCrashWorkerService",
