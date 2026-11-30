@@ -139,7 +139,6 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
       key = generator.generateKey()
       val cipher = Cipher.getInstance("AES/GCM/NoPadding")
       cipher.init(Cipher.ENCRYPT_MODE, requireNotNull(key))
-      cipher.updateAAD(aad())
       active = true
       button.isEnabled = false
       request(cipher, 1)
@@ -172,6 +171,8 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
           return
         }
         try {
+          // Bind unchanged AAD only after the exact CryptoObject is authenticated.
+          cipher.updateAAD(aad())
           if (stage == 1) firstApproved(cipher) else secondApproved(cipher)
         } catch (_: Exception) { finishQa("HOLD_CRYPTO_OR_DATABASE_ERROR") }
       }
@@ -208,7 +209,6 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
         val cipherTwo = Cipher.getInstance("AES/GCM/NoPadding")
         cipherTwo.init(Cipher.DECRYPT_MODE, requireNotNull(key),
           GCMParameterSpec(128, requireNotNull(nonce)))
-        cipherTwo.updateAAD(aad())
         request(cipherTwo, 2)
       } catch (_: Exception) { finishQa("HOLD_SECOND_PROMPT_ERROR") }
     }
