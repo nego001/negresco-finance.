@@ -44,6 +44,26 @@ internal object SecureFinancialMigrationM212 {
     }
     return snapshot(result)
   }
+  data class AuditedSnapshot(val count:Int,val balance:Long,val digest:String)
+  private fun verifyReceipt(db:SQLiteDatabase,rows:List<Entry>,hash:String,total:Long) {
+    db.rawQuery("SELECT singleton,row_count,balance,digest,typeof(row_count),typeof(balance),typeof(digest) FROM m212_receipt",null).use { c ->
+      if(!c.moveToFirst() || c.getLong(0)!=1L || c.getLong(1)!=rows.size.toLong() ||
+        c.getLong(2)!=total || c.getString(3)!=hash || c.getString(4)!="integer" ||
+        c.getString(5)!="integer" || c.getString(6)!="text" || c.moveToNext()) throw Hold()
+    }
+  }
+  /** No table creation or replay: recompute destination and verify receipt. */
+  fun auditExisting(db:SQLiteDatabase):AuditedSnapshot {
+    db.beginTransaction()
+    try {
+      val rows=readRows(db)
+      val hash=digest(rows)
+      val total=balance(rows)
+      verifyReceipt(db,rows,hash,total)
+      db.setTransactionSuccessful()
+      return AuditedSnapshot(rows.size,total,hash)
+    } finally { db.endTransaction() }
+  }
   fun copy(db:SQLiteDatabase,source:List<Entry>,stop:Stop):Receipt {
     val rows=snapshot(source)
     val hash=digest(rows)
@@ -66,11 +86,7 @@ internal object SecureFinancialMigrationM212 {
       }
       // Verify the actual destination, not merely an asserted receipt/hash.
       if(readRows(db)!=rows) throw Hold()
-      db.rawQuery("SELECT singleton,row_count,balance,digest,typeof(row_count),typeof(balance),typeof(digest) FROM m212_receipt",null).use { c ->
-        if(!c.moveToFirst() || c.getLong(0)!=1L || c.getLong(1)!=rows.size.toLong() ||
-          c.getLong(2)!=total || c.getString(3)!=hash || c.getString(4)!="integer" ||
-          c.getString(5)!="integer" || c.getString(6)!="text" || c.moveToNext()) throw Hold()
-      }
+      verifyReceipt(db,rows,hash,total)
       if(stop==Stop.BEFORE_COMMIT) throw Interrupted()
       db.setTransactionSuccessful()
     } finally { db.endTransaction() }
