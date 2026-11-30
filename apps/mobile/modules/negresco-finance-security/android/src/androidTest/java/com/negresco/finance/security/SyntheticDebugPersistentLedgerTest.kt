@@ -92,4 +92,42 @@ class SyntheticDebugPersistentLedgerTest {
     }
     assertFalse(root.exists())
   }
+
+  @Test fun savedLedgerAcceptsNewPresetsAcrossSeparateOpens() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame = ledger.envelope()
+    val first = ledger.append(decrypt(key,frame),frame,setOf(SyntheticDebugFinancialLedger.Preset.EXTRA_INCOME))
+    assertTrue(first.contains("R$ 1050,00"))
+    val reopened = SyntheticDebugPersistentLedger(context)
+    val second = reopened.append(decrypt(key,frame),frame,setOf(
+      SyntheticDebugFinancialLedger.Preset.EXTRA_FOOD,
+      SyntheticDebugFinancialLedger.Preset.EXTRA_TRANSPORT))
+    assertTrue(second.contains("R$ 1000,00"))
+    assertTrue(second.contains("6 registros"))
+    assertEquals(second,reopened.reopen(decrypt(key,frame),frame))
+    assertArrayEquals(frame,reopened.envelope())
+  }
+
+  @Test fun mixedDuplicateBatchCannotInsertAnyNewPreset() = fixture { ledger,key ->
+    val income = SyntheticDebugFinancialLedger.Preset.EXTRA_INCOME
+    val food = SyntheticDebugFinancialLedger.Preset.EXTRA_FOOD
+    ledger.provision(encrypt(key),setOf(income))
+    val frame = ledger.envelope()
+    val before = ledger.reopen(decrypt(key,frame),frame)
+    assertTrue(runCatching { ledger.append(decrypt(key,frame),frame,setOf(income,food)) }.isFailure)
+    assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
+    assertTrue(ledger.append(decrypt(key,frame),frame,setOf(food)).contains("5 registros"))
+  }
+
+  @Test fun wrongKeyCannotAppendToSavedLedger() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame = ledger.envelope()
+    val before = ledger.reopen(decrypt(key,frame),frame)
+    val wrong = key.copyOf().apply { this[0] = (this[0].toInt() xor 1).toByte() }
+    try {
+      assertTrue(runCatching { ledger.append(decrypt(wrong,frame),frame,
+        setOf(SyntheticDebugFinancialLedger.Preset.EXTRA_INCOME)) }.isFailure)
+      assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
+    } finally { wrong.fill(0) }
+  }
 }
