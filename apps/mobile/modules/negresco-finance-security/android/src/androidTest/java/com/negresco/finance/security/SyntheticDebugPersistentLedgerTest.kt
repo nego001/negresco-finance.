@@ -360,4 +360,47 @@ class SyntheticDebugPersistentLedgerTest {
     assertEquals(finalDashboard,finalLedger.dashboardSnapshot(decrypt(key,frame),frame,month))
     assertArrayEquals(frame,finalLedger.envelope())
   }
+
+  @Test fun mandatorySchemaRejectsMissingHistoryTableWithoutRecreatingIt() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val secret=decrypt(key,frame).doFinal(frame.copyOfRange(12,60))
+    try {
+      net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(File(root,"ledger.db").absolutePath,secret,null,
+        net.zetetic.database.sqlcipher.SQLiteDatabase.OPEN_READWRITE,null).use { db ->
+        assertEquals(1,SyntheticFinancialSchema.version(db))
+        SyntheticFinancialSchema.verify(db)
+        assertNull(SyntheticCustomOperationRecovery.read(db))
+        db.execSQL("DROP TABLE synthetic_custom_entry_v1")
+      }
+      val entry=SyntheticEntryDraft.parse("19,99",SyntheticEntryDraft.Category.FOOD,"Teste fictício","29/11/2026")
+      assertTrue(runCatching { ledger.reopen(decrypt(key,frame),frame) }.isFailure)
+      assertTrue(runCatching { ledger.appendCustom(decrypt(key,frame),frame,SyntheticCustomEntryAttempt().prepare(entry)) }.isFailure)
+      net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(File(root,"ledger.db").absolutePath,secret,null,
+        net.zetetic.database.sqlcipher.SQLiteDatabase.OPEN_READONLY,null).use { db ->
+        assertTrue(runCatching { SyntheticFinancialSchema.verify(db) }.isFailure)
+      }
+      assertArrayEquals(frame,ledger.envelope())
+    } finally { secret.fill(0) }
+  }
+
+  @Test fun unqualifiedLegacySchemaCannotBeAutomaticallyOpenedOrUpgraded() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val secret=decrypt(key,frame).doFinal(frame.copyOfRange(12,60))
+    try {
+      net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(File(root,"ledger.db").absolutePath,secret,null,
+        net.zetetic.database.sqlcipher.SQLiteDatabase.OPEN_READWRITE,null).use { db ->
+        db.execSQL("PRAGMA user_version=0")
+      }
+      assertTrue(runCatching { ledger.reopen(decrypt(key,frame),frame) }.isFailure)
+      assertTrue(runCatching { ledger.recoverCustom(decrypt(key,frame),frame) }.isFailure)
+      net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(File(root,"ledger.db").absolutePath,secret,null,
+        net.zetetic.database.sqlcipher.SQLiteDatabase.OPEN_READONLY,null).use { db ->
+        assertEquals(0,SyntheticFinancialSchema.version(db))
+        assertEquals(80000L,SyntheticDebugFinancialLedger.readSavedDemo(db).first.balance)
+      }
+      assertArrayEquals(frame,ledger.envelope())
+    } finally { secret.fill(0) }
+  }
 }
