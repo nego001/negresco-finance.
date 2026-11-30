@@ -2,7 +2,11 @@
 set -euo pipefail
 # Dedicated disposable CI checkout only. Never modifies the tracked app sources.
 test "${GITHUB_ACTIONS:-}" = true
-test "${GITHUB_REF_NAME:-}" = phase1/physical-qa-apk
+case "${GITHUB_EVENT_NAME:-}" in
+  pull_request) test "${GITHUB_HEAD_REF:-}" = phase1/physical-qa-apk ;;
+  push|workflow_dispatch) test "${GITHUB_REF_NAME:-}" = phase1/physical-qa-apk ;;
+  *) exit 1 ;;
+esac
 candidate=13e6d60f6ed5b504e2cc8c0cfed11dcea029612e
 git merge-base --is-ancestor "$candidate" HEAD
 git diff --exit-code "$candidate" HEAD -- apps/mobile
