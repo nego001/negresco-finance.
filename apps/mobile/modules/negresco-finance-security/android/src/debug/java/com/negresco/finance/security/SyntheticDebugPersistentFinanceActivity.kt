@@ -34,6 +34,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var customForm: SyntheticCustomEntryForm
   private lateinit var searchForm: SyntheticCustomEntrySearchForm
   private lateinit var searchOutput: TextView
+  private lateinit var historyPanel: SyntheticHistoryResultsPanel
   private lateinit var changeForm: SyntheticCustomEntryChangeForm
   private lateinit var recoverButton: Button
   private lateinit var dashboardButton: Button
@@ -81,6 +82,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       reportOutput.text=""
       searchOutput.text=""
       searchForm.clear()
+      historyPanel.clear()
+      changeForm.clearSelection()
       refresh()
     }
     layout.addView(navigation.view)
@@ -153,6 +156,13 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     history.addView(searchForm.view)
     searchOutput = TextView(this).apply { isSaveEnabled = false }
     history.addView(searchOutput)
+    historyPanel=SyntheticHistoryResultsPanel(this) { row ->
+      if(!ownsAttempt && read.isEnabled && navigation.selected==SyntheticFinanceSectionNav.Section.HISTORY) {
+        if(changeForm.select(row)) refresh("Lançamento selecionado. Confira os campos antes de editar ou excluir.")
+        else refresh("Existe uma alteração não confirmada. Confira a operação anterior.")
+      }
+    }
+    history.addView(historyPanel.view)
     changeForm = SyntheticCustomEntryChangeForm(this) { remove -> begin(if(remove) Action.DELETE else Action.EDIT) }
     history.addView(changeForm.view)
     recoverButton = Button(this).apply {
@@ -288,6 +298,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       refresh("Confira o ID, a revisão e os campos da alteração fictícia.")
       return
     }
+    historyPanel.clear()
+    changeForm.clearSelection()
     ownsAttempt = true
     val ticket = ++epoch
     refresh("Autenticação necessária.")
@@ -336,7 +348,12 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               Action.APPEND -> "Lançamentos fictícios registrados.\n" +
                 ledger.append(cipher,requireNotNull(envelope),selected)
               Action.CUSTOM -> ledger.appendCustom(cipher,requireNotNull(envelope),requireNotNull(customPending))
-              Action.SEARCH -> ledger.searchCustom(cipher,requireNotNull(envelope),requireNotNull(filter))
+              Action.SEARCH -> {
+                val snapshot=ledger.searchSnapshot(cipher,requireNotNull(envelope),requireNotNull(filter))
+                historyPanel.render(snapshot)
+                if(snapshot.pending) "Operação pendente: recupere antes de alterar."
+                else "Selecione um lançamento no resultado para gerenciar."
+              }
               Action.EDIT, Action.DELETE -> ledger.changeCustom(cipher,requireNotNull(envelope),requireNotNull(change))
               Action.RECOVER -> ledger.recoverCustom(cipher,requireNotNull(envelope))
               Action.REPORT -> ledger.periodReport(cipher,requireNotNull(envelope),requireNotNull(period))
@@ -367,12 +384,13 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               reportOutput.text=message
             } else finishAttempt(message)
           } catch (_: Exception) {
+            historyPanel.clear()
             dashboardPanel.clear()
             finishAttempt(if(action==Action.EXPORT_PDF)
               "Exportação não confirmada. O destino pode conter um arquivo vazio ou incompleto."
               else "Operação não confirmada. Reabra o banco para conferir o histórico antes de tentar novamente.")
           }
-          catch (_: UnsatisfiedLinkError) { dashboardPanel.clear(); finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
+          catch (_: UnsatisfiedLinkError) { historyPanel.clear(); dashboardPanel.clear(); finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
         }
       })
       prompt?.authenticate(BiometricPrompt.PromptInfo.Builder()
@@ -425,6 +443,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     dashboardPanel.clear()
     searchOutput.text = ""
     searchForm.clear()
+    historyPanel.clear()
+    changeForm.clearSelection()
     if (ownsAttempt) finishAttempt("Sessão encerrada. Reabra com biometria.")
     else refresh()
     super.onStop()
@@ -432,6 +452,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
 
   override fun onDestroy() {
     destination=null; pickerPeriod=null
+    historyPanel.clear()
+    changeForm.clearSelection()
     reportOutput.text=""
     dashboardPanel.clear()
     if (ownsAttempt) finishAttempt("Sessão encerrada.")
