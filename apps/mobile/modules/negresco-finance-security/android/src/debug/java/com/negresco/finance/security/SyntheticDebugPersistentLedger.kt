@@ -76,6 +76,7 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
         SQLiteDatabase.openDatabase(db.absolutePath, secret, null,
           SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY, null).use {
           SyntheticDebugFinancialLedger.createDemo(it)
+          SyntheticFinancialSchema.initialize(it)
           if (chosen.isNotEmpty()) SyntheticDebugFinancialLedger.appendPresets(it, chosen)
           verify(it)
           SyntheticDebugFinancialLedger.readDemo(it, chosen)
@@ -234,6 +235,7 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
       val flags = if (writable) SQLiteDatabase.OPEN_READWRITE else SQLiteDatabase.OPEN_READONLY
       SQLiteDatabase.openDatabase(db.absolutePath, secret, null, flags, null).use {
         verify(it)
+        SyntheticFinancialSchema.verify(it)
         work(it)
       }
     } finally { secret.fill(0) }
