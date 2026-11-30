@@ -4,15 +4,18 @@ import java.time.YearMonth
 import java.util.Locale
 
 /** Local, deterministic insights over dated active synthetic rows only.
- * No predictions, network, AI claims, automatic classification or mutations. */
+ * Historical scenario only; no network, AI claims, automatic classification or mutations. */
 internal object SyntheticFinancialInsights {
   data class Recurrence(val category:SyntheticEntryDraft.Category,val description:String,
     val latestCents:Long)
   data class UnusualExpense(val category:SyntheticEntryDraft.Category,val description:String,
     val cents:Long,val medianCents:Long,val sampleCount:Int)
+  data class Projection(val target:YearMonth,val baseline:List<YearMonth>,
+    val estimated:SyntheticFinancialDashboard.Totals,val lowestHistoricalNet:Long,val highestHistoricalNet:Long)
   data class Report(val current:SyntheticFinancialDashboard.Month,
     val previous:SyntheticFinancialDashboard.Month,val recurring:List<Recurrence>,
-    val unusual:List<UnusualExpense>,val recurringCount:Int,val unusualCount:Int,val adaptive:SyntheticAdaptiveInsights.Report)
+    val unusual:List<UnusualExpense>,val recurringCount:Int,val unusualCount:Int,val adaptive:SyntheticAdaptiveInsights.Report,
+    val projection:Projection?)
   private const val DISPLAY_LIMIT=10
   private fun expense(row:SyntheticCustomEntryLedger.Row)=
     row.entry.category!=SyntheticEntryDraft.Category.SALARY
@@ -59,8 +62,17 @@ internal object SyntheticFinancialInsights {
         }
       }.sortedWith(compareByDescending<Recurrence> { it.latestCents }
         .thenBy { it.category.ordinal }.thenBy { it.description })
+    val baseline=(3L downTo 1L).map { snapshot(month.minusMonths(it)) }
+    // Missing or one-sided months cannot distinguish absent data from true zero.
+    // Do not infer completeness even when all three months contain both sides.
+    val projection=if(baseline.all { it.totals.income>0 && it.totals.expense>0 }) {
+      val income=baseline.map { it.totals.income }.sorted()[1]
+      val expense=baseline.map { it.totals.expense }.sorted()[1]
+      Projection(month,baseline.map { it.month },SyntheticFinancialDashboard.Totals(income,expense),
+        baseline.minOf { it.totals.balance },baseline.maxOf { it.totals.balance })
+    } else null
     return Report(snapshot(month),snapshot(month.minusMonths(1)),recurring.take(DISPLAY_LIMIT),
-      unusual.take(DISPLAY_LIMIT),recurring.size,unusual.size,SyntheticAdaptiveInsights.buildValidated(active.rows,month))
+      unusual.take(DISPLAY_LIMIT),recurring.size,unusual.size,SyntheticAdaptiveInsights.buildValidated(active.rows,month),projection)
   }
   private fun money(cents:Long):String=if(cents<0) "- "+SyntheticDebugFinancialLedger.formatCents(-cents)
     else SyntheticDebugFinancialLedger.formatCents(cents)
@@ -92,6 +104,18 @@ internal object SyntheticFinancialInsights {
     if(r.unusualCount==0) appendLine("Nenhum alerta identificado pelos critérios mínimos.")
     appendLine()
     appendLine(SyntheticAdaptiveInsights.summary(r.adaptive))
+    appendLine()
+    appendLine("Cenário histórico do resultado mensal · estimativa, não saldo bancário")
+    val p=r.projection
+    if(p==null) appendLine("Histórico insuficiente: são necessários três meses anteriores com receitas e despesas registradas.")
+    else {
+      appendLine("Base: "+p.baseline.joinToString()+" · mês estimado: "+p.target)
+      appendLine("Receitas estimadas: "+money(p.estimated.income)+" · despesas estimadas: "+money(p.estimated.expense))
+      appendLine("Resultado mensal estimado: "+money(p.estimated.balance)+" · resultado registrado: "+money(r.current.totals.balance))
+      appendLine("Menor e maior resultado históricos: "+money(p.lowestHistoricalNet)+" a "+money(p.highestHistoricalNet))
+      appendLine("Medianas independentes de receitas e despesas; faixa histórica não é intervalo de confiança.")
+      appendLine("Não há garantia de registros completos nem de repetição dos valores.")
+    }
     append("Heurísticas locais; não comprovam recorrência, fraude ou ausência de risco. Predefinidos sem data excluídos.")
   }
 }
