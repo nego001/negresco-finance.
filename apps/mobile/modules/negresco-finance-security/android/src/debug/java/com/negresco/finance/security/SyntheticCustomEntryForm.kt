@@ -53,6 +53,13 @@ internal class SyntheticCustomEntryForm(context: Context,onSubmit: () -> Unit) {
   }
   fun markDispatched(pending:SyntheticCustomEntryAttempt.Pending) = attempt.markDispatched(pending)
   fun cancelBeforeDispatch():Boolean = attempt.cancelBeforeDispatch()
+  fun uncertainRequest():SyntheticCustomOperationRecovery.Request? =
+    attempt.pending?.let { SyntheticCustomOperationRecovery.creation(it) }
+  fun resolve(inspection:SyntheticCustomOperationRecovery.Inspection) {
+    val pending=attempt.pending ?: return
+    if(inspection.request!=SyntheticCustomOperationRecovery.creation(pending)) return
+    if(inspection.resolution!=SyntheticCustomOperationRecovery.Resolution.PENDING) confirmed(pending)
+  }
   fun reconcile(receipt:SyntheticCustomOperationRecovery.Record?) {
     val pending=attempt.pending ?: return
     if(receipt?.phase==SyntheticCustomOperationRecovery.Phase.COMMITTED &&
