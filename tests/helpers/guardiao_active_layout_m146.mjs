@@ -16,6 +16,10 @@ export function reconstructLayout(){
   const patch=resolve('tooling/android/fixtures/guardiao-safe-insets-keyboard-candidate-m117.patch');
   execFileSync('git',['apply','--check',patch],{cwd:root});
   execFileSync('git',['apply',patch],{cwd:root});
+  // Exact reviewed functional delta, applied only after the historical candidate.
+  const preview=resolve('tooling/android/fixtures/phase1-closeout-preview-entry.patch');
+  execFileSync('git',['apply','--check',preview],{cwd:root});
+  execFileSync('git',['apply',preview],{cwd:root});
   return readFileSync(join(mobile,'App.tsx'),'utf8');
  }finally{rmSync(root,{recursive:true,force:true})}
 }
