@@ -20,7 +20,16 @@ jobs:
           node-version: '22'
       - name: Capture reviewed source inputs before tests (no build or signing)
         run: python3 tooling/android/build_provenance_m219.py "$GITHUB_WORKSPACE" "$GITHUB_SHA" > "$RUNNER_TEMP/negresco-source-inputs-m219.json"
+      - name: Capture reviewed npm lock component metadata
+        run: node tooling/android/npm_lock_inventory_m221.cjs apps/mobile/package.json apps/mobile/package-lock.json > "$RUNNER_TEMP/negresco-npm-lock-m221.json"
       - run: npm test
+      - name: Preserve reviewed npm lock component inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: negresco-npm-lock-m221
+          path: ${{ runner.temp }}/negresco-npm-lock-m221.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify offline release evidence remains fail-closed
         run: python3 tooling/android/release_candidate_readiness_m217_test.py
       - name: Verify offline APK inspection negative controls
