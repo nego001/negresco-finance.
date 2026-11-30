@@ -70,7 +70,9 @@ PY
 mkdir -p android/app/src/main/assets
 entry="$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" android absolute | tail -n 1)"
 test -f "$entry"
-CI=1 ./node_modules/.bin/expo export:embed --platform android --dev true --minify false \
+# Device log 01:24:45: DevTools websocket exception in embedded runtime.
+# Keep native Debug signing, but export production-mode JavaScript for offline QA.
+CI=1 ./node_modules/.bin/expo export:embed --platform android --dev false --minify false \
   --entry-file "$entry" --bundle-output android/app/src/main/assets/index.android.bundle \
   --assets-dest android/app/src/main/res
 test -s android/app/src/main/assets/index.android.bundle
@@ -91,31 +93,13 @@ python3 "$repo/tooling/android/phase1_qa_manifest.py" "$RUNNER_TEMP/qa-manifest-
 unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/qa-embedded.bundle"
 grep -aFq 'financeira nativa' "$RUNNER_TEMP/qa-embedded.bundle"
 unzip -Z1 "$apk" > "$RUNNER_TEMP/qa-apk-entries.txt"
-grep -Eq '^lib/arm64-v8a/libsqlcipher\.so
+grep -Eq '^lib/arm64-v8a/libsqlcipher\.so$' "$RUNNER_TEMP/qa-apk-entries.txt"
+grep -Eq '^lib/x86_64/libsqlcipher\.so$' "$RUNNER_TEMP/qa-apk-entries.txt"
 out="$RUNNER_TEMP/negresco-phase1-physical-qa"
 mkdir -p "$out"
 cp "$apk" "$out/Negresco-Finance-Phase1-QA-arm64.apk"
 "$signer" verify --verbose --print-certs "$out/Negresco-Finance-Phase1-QA-arm64.apk" > "$out/signature.txt"
 cp "$RUNNER_TEMP/qa-manifest-tree.txt" "$out/manifest-tree.txt"
-printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a,x86_64\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
-(cd "$out" && sha256sum Negresco-Finance-Phase1-QA-arm64.apk > SHA256SUMS)
-git -C "$repo" diff --exit-code -- apps/mobile
- "$RUNNER_TEMP/qa-apk-entries.txt"
-grep -Eq '^lib/x86_64/libsqlcipher\.so
-out="$RUNNER_TEMP/negresco-phase1-physical-qa"
-mkdir -p "$out"
-cp "$apk" "$out/Negresco-Finance-Phase1-QA-arm64.apk"
-"$signer" verify --verbose --print-certs "$out/Negresco-Finance-Phase1-QA-arm64.apk" > "$out/signature.txt"
-cp "$RUNNER_TEMP/qa-manifest-tree.txt" "$out/manifest-tree.txt"
-printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
-(cd "$out" && sha256sum Negresco-Finance-Phase1-QA-arm64.apk > SHA256SUMS)
-git -C "$repo" diff --exit-code -- apps/mobile
- "$RUNNER_TEMP/qa-apk-entries.txt"
-out="$RUNNER_TEMP/negresco-phase1-physical-qa"
-mkdir -p "$out"
-cp "$apk" "$out/Negresco-Finance-Phase1-QA-arm64.apk"
-"$signer" verify --verbose --print-certs "$out/Negresco-Finance-Phase1-QA-arm64.apk" > "$out/signature.txt"
-cp "$RUNNER_TEMP/qa-manifest-tree.txt" "$out/manifest-tree.txt"
-printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
+printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\njs_dev=false\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a,x86_64\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
 (cd "$out" && sha256sum Negresco-Finance-Phase1-QA-arm64.apk > SHA256SUMS)
 git -C "$repo" diff --exit-code -- apps/mobile
