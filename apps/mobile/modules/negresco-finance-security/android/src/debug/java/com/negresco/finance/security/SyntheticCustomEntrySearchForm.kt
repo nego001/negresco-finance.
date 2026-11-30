@@ -24,8 +24,8 @@ internal class SyntheticCustomEntrySearchForm(private val context: Context,onSea
       listOf("Todas as categorias","Receita","Alimentação","Transporte"))
     isSaveEnabled=false
   }
-  private val from=field("De (dd/mm/aaaa, opcional)",10)
-  private val to=field("Até (dd/mm/aaaa, opcional)",10)
+  private val from=field("De (dd/mm/aaaa, opcional)",10).apply { installSyntheticDateDisplay() }
+  private val to=field("Até (dd/mm/aaaa, opcional)",10).apply { installSyntheticDateDisplay() }
   private val page=field("Página (1 a 50)",2,true).apply { setText("1") }
   private val button=Button(context).apply {
     text="Pesquisar com biometria"
