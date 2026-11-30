@@ -145,4 +145,24 @@ class SyntheticDebugPersistentLedgerTest {
       pending.copy(entry=draft.copy(cents=90_001L))) }.isFailure)
     assertEquals(first,reopened.reopen(decrypt(key,frame),frame))
   }
+
+  @Test fun savedSearchUsesVerifiedReadAndLeavesFinancialHistoryUnchanged() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val entry=SyntheticEntryDraft.parse("19,99",SyntheticEntryDraft.Category.FOOD,"Almoço fictício","29/11/2026")
+    val request=SyntheticCustomEntryAttempt().prepare(entry)
+    ledger.appendCustom(decrypt(key,frame),frame,request)
+    val before=ledger.reopen(decrypt(key,frame),frame)
+    val found=ledger.searchCustom(decrypt(key,frame),frame,SyntheticCustomEntrySearch.Filter("almoco"))
+    assertTrue(found.contains(request.id))
+    assertTrue(found.contains("R$ 19,99"))
+    val empty=ledger.searchCustom(decrypt(key,frame),frame,SyntheticCustomEntrySearch.Filter("ausente"))
+    assertTrue(empty.contains("Nenhum lançamento encontrado."))
+    val wrong=key.copyOf().apply { this[0]=(this[0].toInt() xor 1).toByte() }
+    try {
+      assertTrue(runCatching { ledger.searchCustom(decrypt(wrong,frame),frame,SyntheticCustomEntrySearch.Filter()) }.isFailure)
+    } finally { wrong.fill(0) }
+    assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
+    assertArrayEquals(frame,ledger.envelope())
+  }
 }
