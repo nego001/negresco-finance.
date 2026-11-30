@@ -55,7 +55,10 @@ internal class SyntheticFinancialDashboardPanel(private val context:Context) {
     })
   }
   private var clearGoal:(()->Unit)?=null
+  private var clearScenario:(()->Unit)?=null
   fun clear() {
+    clearScenario?.invoke()
+    clearScenario=null
     clearGoal?.invoke()
     clearGoal=null
     view.removeAllViews()
@@ -102,6 +105,56 @@ internal class SyntheticFinancialDashboardPanel(private val context:Context) {
       result.text=""
     }
   }
+  private fun scenarioForm(projection:SyntheticFinancialInsights.Projection?) {
+    heading("Simulador de cenários fictícios")
+    if(projection==null) {
+      view.addView(text("Histórico insuficiente: cenário indisponível sem três meses de referência."))
+      return
+    }
+    view.addView(text("Base histórica: "+money(projection.estimated.income)+" de receitas e "+
+      money(projection.estimated.expense)+" de despesas por mês. Hipótese constante, não saldo bancário."))
+    fun field(label:String,max:Int,initial:String)=EditText(context).apply {
+      hint=label
+      setSingleLine(true)
+      filters=arrayOf(InputFilter.LengthFilter(max))
+      isSaveEnabled=false
+      setSaveFromParentEnabled(false)
+      setText(initial)
+    }
+    val income=field("Redução da renda (%) · 0 a 100",3,"0")
+    val expense=field("Variação das despesas (%) · -100 a 100",4,"0")
+    val purchase=field("Compra pontual em reais",10,"0")
+    val months=field("Prazo em meses · 1 a 120",3,"3")
+    val result=text("")
+    val button=Button(context).apply { text="Simular cenário"; isSaveEnabled=false }
+    var reference:SyntheticFinancialDashboard.Totals?=projection.estimated
+    fun percent(raw:String,signed:Boolean):Int {
+      require(raw.matches(if(signed) Regex("-?(?:0|[1-9][0-9]{0,2})") else Regex("(?:0|[1-9][0-9]{0,2})")))
+      return raw.toInt()
+    }
+    button.setOnClickListener {
+      result.text=try {
+        SyntheticFinancialScenario.summary(SyntheticFinancialScenario.simulate(
+          requireNotNull(reference),percent(income.text.toString(),false),
+          percent(expense.text.toString(),true),SyntheticSavingsGoal.parseCents(purchase.text.toString()),
+          percent(months.text.toString(),false)))
+      } catch(_:IllegalArgumentException) {
+        "Confira os percentuais, a compra pontual e o prazo de 1 a 120 meses."
+      }
+    }
+    // Keep controls together and remove sensitive text and listeners when the panel closes.
+    val fields=listOf(income,expense,purchase,months)
+    fields.forEach { view.addView(it) }
+    view.addView(button)
+    view.addView(result)
+    clearScenario={
+      button.setOnClickListener(null)
+      button.isEnabled=false
+      reference=null
+      fields.forEach { it.text.clear(); it.isEnabled=false }
+      result.text=""
+    }
+  }
   fun render(snapshot:SyntheticDebugPersistentLedger.DashboardSnapshot) {
     clear()
     val report=snapshot.report
@@ -136,6 +189,7 @@ internal class SyntheticFinancialDashboardPanel(private val context:Context) {
     if(!snapshot.pending) snapshot.insights?.let { insights ->
       view.addView(text(SyntheticFinancialInsights.summary(insights)))
       goalForm(insights.projection)
+      scenarioForm(insights.projection)
     }
     view.visibility=View.VISIBLE
   }
