@@ -94,7 +94,18 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     check(state() == State.READY)
     frame.readBytes().also { check(it.size == 60) }
   }
-  fun reopen(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray): String = locked {
+  fun reopen(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray): String =
+    accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet())
+
+  fun append(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    selection: Set<SyntheticDebugFinancialLedger.Preset>): String {
+    val chosen = selection.toSet()
+    require(chosen.isNotEmpty())
+    return accessSaved(authenticatedDecryptor, expectedEnvelope, chosen)
+  }
+
+  private fun accessSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    chosen: Set<SyntheticDebugFinancialLedger.Preset>): String = locked {
     check(state() == State.READY && expectedEnvelope.size == 60)
     val current = frame.readBytes()
     check(java.security.MessageDigest.isEqual(current, expectedEnvelope))
@@ -102,8 +113,10 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     try {
       check(secret.size == 32)
       System.loadLibrary("sqlcipher")
-      SQLiteDatabase.openDatabase(db.absolutePath, secret, null, SQLiteDatabase.OPEN_READONLY, null).use {
+      val flags = if (chosen.isEmpty()) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE
+      SQLiteDatabase.openDatabase(db.absolutePath, secret, null, flags, null).use {
         verify(it)
+        if (chosen.isNotEmpty()) SyntheticDebugFinancialLedger.appendSavedPresets(it, chosen)
         val (overview, selected) = SyntheticDebugFinancialLedger.readSavedDemo(it)
         SyntheticDebugFinancialLedger.summary(overview, selected)
       }
