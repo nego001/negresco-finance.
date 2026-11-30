@@ -153,6 +153,15 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     change: SyntheticCustomEntryChanges.Change): String =
     accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), change = change)
 
+  fun inspectOperations(authenticatedDecryptor:Cipher,expectedEnvelope:ByteArray,
+    requests:List<SyntheticCustomOperationRecovery.Request>):List<SyntheticCustomOperationRecovery.Inspection> =
+    withSaved(authenticatedDecryptor,expectedEnvelope,false) { database ->
+      require(requests.size in 1..2 && requests.map { it.id }.toSet().size==requests.size)
+      SyntheticDebugFinancialLedger.readSavedDemo(database)
+      SyntheticCustomEntryChanges.read(database)
+      requests.map { SyntheticCustomOperationRecovery.inspect(database,it) }
+    }
+
   data class RecoverySnapshot(val receipt:SyntheticCustomOperationRecovery.Record?,val summary:String)
 
   fun recoverCustom(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray): String =
