@@ -115,10 +115,17 @@ internal class NativeEncryptedStorageCandidateM211(context:Context) {
   private fun dbScope(secret:ByteArray,generation:ByteArray,create:Boolean) {
     if(create) {
       if(!database.createNewFile()) throw Hold()
-    } else if(!database.isFile || database.length()<16) throw Hold()
+    } else {
+      if(!database.isFile || database.length()<16) throw Hold()
+      val header=ByteArray(16)
+      java.io.DataInputStream(database.inputStream()).use { it.readFully(header) }
+      if(com.negresco.finance.security.SqlCipherLabGuard.inspectExistingHeader(header) !=
+        com.negresco.finance.security.SqlCipherLabFileVerdict.REQUIRE_NATIVE_KEYED_OPEN) throw Hold()
+    }
     System.loadLibrary("sqlcipher")
     val flags=SQLiteDatabase.OPEN_READWRITE or (if(create) SQLiteDatabase.CREATE_IF_NECESSARY else 0)
-    SQLiteDatabase.openDatabase(database.absolutePath,secret,null,flags,null).use { db ->
+    val copy=secret.copyOf()
+    try { SQLiteDatabase.openDatabase(database.absolutePath,copy,null,flags,null).use { db ->
       if(create) {
         db.beginTransaction()
         try {
@@ -128,7 +135,7 @@ internal class NativeEncryptedStorageCandidateM211(context:Context) {
         } finally { db.endTransaction() }
       }
       verify(db,generation)
-    }
+    } } finally { copy.fill(0) }
   }
 
   fun provisionExplicitly(rootKey:ByteArray,stop:Stop=Stop.NONE):Status {
