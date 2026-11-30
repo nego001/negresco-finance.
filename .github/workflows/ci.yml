@@ -339,14 +339,18 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: gradle -p tooling/sqlcipher-android-lab connectedDebugAndroidTest --no-daemon --stacktrace
-      - name: Upload synthetic instrumentation reports on failure
-        if: failure()
+      - name: Validate M214 financial evidence auditor against positive and negative controls
+        run: python3 tooling/android/sqlcipher_financial_qualification_m214_test.py
+      - name: Require all 105 named financial instrumentation scenarios
+        run: python3 tooling/android/sqlcipher_financial_qualification_m214.py tooling/sqlcipher-android-lab/build/outputs/androidTest-results/connected/
+      - name: Preserve synthetic instrumentation evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sqlcipher-emulator-test-reports
           path: tooling/sqlcipher-android-lab/build/outputs/androidTest-results/connected/
-          if-no-files-found: ignore
-          retention-days: 3
+          if-no-files-found: warn
+          retention-days: 7
 
   authority-postgres-lab:
     # Schema smoke in a throwaway CI database. NOT a deployed enrollment server.
