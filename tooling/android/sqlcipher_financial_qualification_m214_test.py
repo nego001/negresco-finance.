@@ -21,7 +21,7 @@ class EvidenceAudit(unittest.TestCase):
         _, expected = expected_cases()
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
-            suite = ET.Element("testsuite")
+            suite = ET.Element("testsuite", tests="106", failures="0", errors="0", skipped="1")
             for cls, name in sorted(expected):
                 ET.SubElement(suite, "testcase", classname=cls, name=name)
             other = ET.SubElement(suite, "testcase", classname="Unrelated", name="optional")
@@ -46,6 +46,20 @@ class EvidenceAudit(unittest.TestCase):
         for state in ("failure", "skipped", "error"):
             with self.subTest(state=state), self.assertRaises(RuntimeError):
                 self.exercise(lambda suite: ET.SubElement(suite[0], state))
+
+    def test_contradictory_suite_counters(self):
+        for field, value in (("tests", "105"), ("failures", "1"), ("errors", "1"), ("skipped", "0")):
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.exercise(lambda suite: suite.set(field, value))
+
+    def test_unaccounted_nested_case(self):
+        with self.assertRaises(RuntimeError):
+            self.exercise(lambda suite: ET.SubElement(ET.SubElement(suite, "wrapper"), "testcase",
+                                                       classname="Unrelated", name="nested"))
+
+    def test_suite_level_error(self):
+        with self.assertRaises(RuntimeError):
+            self.exercise(lambda suite: ET.SubElement(suite, "error"))
 
     def test_unknown(self):
         with self.assertRaises(RuntimeError):
