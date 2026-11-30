@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """M166: exercise the real Gradle M164 guard, entirely synthetic Maven metadata."""
+import json
 import pathlib
 import subprocess
 import sys
@@ -77,15 +78,22 @@ def main():
         with tempfile.TemporaryDirectory(prefix="negresco-m166-") as tmp:
             root = pathlib.Path(tmp)
             fixture(root, release, debug)
+            inventory = root / 'm220-inventory.json'
             result = subprocess.run(
                 [str(wrapper), "--offline", "--no-daemon", "--console=plain",
-                 "--project-dir", str(root), "-I", str(GUARD), TASK],
+                 "--project-dir", str(root), f"-Dnegresco.m220.inventory={inventory}", "-I", str(GUARD), TASK],
                 cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 text=True, timeout=150, check=False)
             if expected is None:
-                ok = result.returncode == 0 and PASS in result.stdout
+                ok = result.returncode == 0 and PASS in result.stdout and inventory.is_file()
+                if ok:
+                    graph = json.loads(inventory.read_text(encoding='utf-8'))
+                    ok = graph == {'schemaVersion': 1, 'scope': 'NATIVE_DIAGNOSTIC_MODULE_GRAPH_ONLY',
+                                   'releaseAuthorization': False, 'graphs': {
+                                       'releaseRuntimeClasspath': sorted(':'.join(c) for c in release),
+                                       'debugRuntimeClasspath': sorted(':'.join(c) for c in debug)}}
             else:
-                ok = result.returncode != 0 and f"M164 BLOCK: {expected}" in result.stdout and PASS not in result.stdout
+                ok = result.returncode != 0 and f"M164 BLOCK: {expected}" in result.stdout and PASS not in result.stdout and not inventory.exists()
             if not ok:
                 # No arbitrary Gradle output, environment or local paths in evidence.
                 raise SystemExit(f"M166 BLOCK: unexpected result for {name}")
