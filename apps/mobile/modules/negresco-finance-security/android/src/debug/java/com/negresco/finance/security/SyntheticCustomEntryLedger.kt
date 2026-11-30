@@ -35,6 +35,7 @@ internal object SyntheticCustomEntryLedger {
         check(c.getString(0) == "table" && !c.moveToNext()); true
       }
     }
+  internal fun initialize(db:SQLiteDatabase) { check(!present(db)); db.execSQL(CREATE) }
   fun read(db: SQLiteDatabase): Snapshot {
     if (!present(db)) return Snapshot(emptyList(),0,0)
     val rows = mutableListOf<Row>()
