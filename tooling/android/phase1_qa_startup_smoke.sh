@@ -44,6 +44,9 @@ elif kind=="central":
     candidates=[n for n in nodes if n.get("package")==pkg and n.get("text")=="NEGRESCO FINANCE · CENTRAL DEBUG"]
     assert any(n.get("package")==pkg and n.get("text","").casefold()=="salvar demonstração criptografada" and n.get("enabled")=="true" for n in nodes), "initial provision control missing or disabled"
     assert any(n.get("package")==pkg and "Nenhuma demonstração salva." in n.get("text","") for n in nodes), "unexpected initial ledger state"
+elif kind=="central":
+    candidates=[n for n in nodes if n.get("package")==pkg and n.get("text")=="NEGRESCO FINANCE · CENTRAL DEBUG"]
+    assert any(n.get("package")==pkg and "Nenhuma demonstração salva." in (n.get("text") or "") for n in nodes), "unexpected initial database state"
 else:
     raise ValueError(kind)
 assert len(candidates)==1
@@ -88,8 +91,10 @@ done
 test "$opened" = true
 native=false
 for tick in $(seq 1 12); do
-  if dump "$out/startup-native.xml" && find_node "$out/startup-native.xml" native >/dev/null 2>&1; then
-    native=true; break
+  if dump "$out/startup-native.xml" && coords=$(find_node "$out/startup-native.xml" native 2>/dev/null); then
+    native=true
+    adb shell input tap $coords
+    break
   fi
   sleep 2
 done
