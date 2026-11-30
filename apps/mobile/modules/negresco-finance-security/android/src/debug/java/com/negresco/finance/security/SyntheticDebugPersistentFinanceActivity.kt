@@ -42,7 +42,21 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var reportTo: android.widget.EditText
   private lateinit var reportButton: Button
   private lateinit var reportOutput: TextView
-  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER, DASHBOARD, REPORT }
+  private lateinit var choosePdf: Button
+  private lateinit var writePdf: Button
+  private var pickerPeriod: SyntheticFinancialPeriodReport.Period?=null
+  private data class PdfDestination(val uri:android.net.Uri,val period:SyntheticFinancialPeriodReport.Period)
+  private var destination:PdfDestination?=null
+  private val pdfPicker=registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+    val period=pickerPeriod
+    pickerPeriod=null
+    destination=if(period!=null && uri?.scheme=="content" &&
+      android.provider.DocumentsContract.isDocumentUri(this,uri)) PdfDestination(uri,period) else null
+    if(::writePdf.isInitialized) refresh(if(destination!=null)
+      "Destino escolhido para "+period!!.from+" a "+period.to+". Confirme a exportação sem criptografia com biometria."
+      else "Exportação não iniciada. Um documento vazio pode ter sido criado pelo seletor.")
+  }
+  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER, DASHBOARD, REPORT, EXPORT_PDF }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
   private var ownsNewAlias = false
@@ -108,6 +122,15 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     }
     reportOutput=TextView(this).apply { isSaveEnabled=false }
     layout.addView(reportFrom); layout.addView(reportTo); layout.addView(reportButton); layout.addView(reportOutput)
+    choosePdf=Button(this).apply {
+      text="Escolher destino PDF fictício (sem criptografia)"
+      setOnClickListener { choosePdfDestination() }
+    }
+    writePdf=Button(this).apply {
+      text="Confirmar exportação PDF com biometria"
+      setOnClickListener { begin(Action.EXPORT_PDF) }
+    }
+    layout.addView(choosePdf); layout.addView(writePdf)
     customForm = SyntheticCustomEntryForm(this) { begin(Action.CUSTOM) }
     layout.addView(customForm.view)
     searchForm = SyntheticCustomEntrySearchForm(this) { begin(Action.SEARCH) }
@@ -150,6 +173,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     dashboardButton.isEnabled = read.isEnabled
     dashboardMonth.isEnabled = read.isEnabled
     listOf(reportFrom,reportTo,reportButton).forEach { it.isEnabled=read.isEnabled }
+    choosePdf.isEnabled=read.isEnabled && pickerPeriod==null
+    writePdf.isEnabled=read.isEnabled && destination!=null
     choices.values.forEach { it.isEnabled = save.isEnabled || append.isEnabled }
     label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
@@ -158,10 +183,34 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     })
   }
 
+  private fun choosePdfDestination() {
+    if(!read.isEnabled || !hasWindowFocus() || ownsAttempt || pickerPeriod!=null) return
+    destination=null
+    val period=try {
+      SyntheticFinancialPeriodReport.Period(
+        requireNotNull(SyntheticCustomEntrySearch.date(reportFrom.text.toString())),
+        requireNotNull(SyntheticCustomEntrySearch.date(reportTo.text.toString())))
+    } catch(_:Exception) { refresh("Informe um período válido para o PDF."); return }
+    android.app.AlertDialog.Builder(this)
+      .setTitle("Exportar relatório fictício?")
+      .setMessage("O PDF será gravado fora do banco criptografado, sem senha. O local escolhido poderá sincronizar ou compartilhar o arquivo. Cancelamentos podem deixar um documento vazio.")
+      .setNegativeButton("Cancelar") { _,_ -> refresh() }
+      .setPositiveButton("Escolher destino") { _,_ ->
+        if(!ownsAttempt && !isFinishing && !isDestroyed && pickerPeriod==null) {
+          pickerPeriod=period
+          dashboardPanel.clear(); searchOutput.text=""; reportOutput.text=""
+          try { pdfPicker.launch("Negresco-Finance-FICTICIO-"+period.from+"-"+period.to+".pdf") }
+          catch(_:Exception) { pickerPeriod=null; refresh("Seletor indisponível.") }
+        }
+      }.show()
+  }
+
   private fun begin(action: Action) {
     val create = action == Action.CREATE
     if (ownsAttempt || isFinishing || isDestroyed || !hasWindowFocus() ||
         Build.VERSION.SDK_INT < 30) return
+    val exportTarget=if(action==Action.EXPORT_PDF) destination ?: return else null
+    destination=null
     dashboardPanel.clear()
     reportOutput.text=""
     val selected = choices.filterValues { it.isChecked }.keys.toSet()
@@ -262,6 +311,16 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               Action.EDIT, Action.DELETE -> ledger.changeCustom(cipher,requireNotNull(envelope),requireNotNull(change))
               Action.RECOVER -> ledger.recoverCustom(cipher,requireNotNull(envelope))
               Action.REPORT -> ledger.periodReport(cipher,requireNotNull(envelope),requireNotNull(period))
+              Action.EXPORT_PDF -> {
+                val target=requireNotNull(exportTarget)
+                val bytes=ledger.periodPdf(cipher,requireNotNull(envelope),target.period)
+                try {
+                  requireNotNull(contentResolver.openOutputStream(target.uri,"w")).use { stream ->
+                    stream.write(bytes); stream.flush()
+                  }
+                } finally { bytes.fill(0) }
+                "PDF fictício enviado ao destino selecionado. Confira o arquivo no gerenciador de documentos."
+              }
               Action.DASHBOARD -> {
                 val snapshot=ledger.dashboardSnapshot(cipher,requireNotNull(envelope),requireNotNull(month))
                 dashboardPanel.render(snapshot)
@@ -278,7 +337,12 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               finishAttempt("Relatório fictício concluído. Consulte abaixo.")
               reportOutput.text=message
             } else finishAttempt(message)
-          } catch (_: Exception) { dashboardPanel.clear(); finishAttempt("Operação não confirmada. Reabra o banco para conferir o histórico antes de tentar novamente.") }
+          } catch (_: Exception) {
+            dashboardPanel.clear()
+            finishAttempt(if(action==Action.EXPORT_PDF)
+              "Exportação não confirmada. O destino pode conter um arquivo vazio ou incompleto."
+              else "Operação não confirmada. Reabra o banco para conferir o histórico antes de tentar novamente.")
+          }
           catch (_: UnsatisfiedLinkError) { dashboardPanel.clear(); finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
         }
       })
@@ -294,6 +358,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           Action.RECOVER -> "DEBUG: conferir ou recuperar operação anterior"
           Action.DASHBOARD -> "DEBUG: consultar indicadores financeiros fictícios"
           Action.REPORT -> "DEBUG: consultar relatório por período"
+          Action.EXPORT_PDF -> "DEBUG: exportar PDF fictício sem criptografia"
         })
         .setSubtitle("Confirmação biométrica por operação")
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
@@ -325,6 +390,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   }
 
   override fun onStop() {
+    destination=null
     reportOutput.text=""
     reportFrom.text.clear(); reportTo.text.clear()
     dashboardPanel.clear()
@@ -336,6 +402,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   }
 
   override fun onDestroy() {
+    destination=null; pickerPeriod=null
     reportOutput.text=""
     dashboardPanel.clear()
     if (ownsAttempt) finishAttempt("Sessão encerrada.")
