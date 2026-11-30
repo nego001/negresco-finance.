@@ -130,4 +130,19 @@ class SyntheticDebugPersistentLedgerTest {
       assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
     } finally { wrong.fill(0) }
   }
+
+  @Test fun customEntryReopensWithCombinedBalanceAndExactRetry() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame = ledger.envelope()
+    val draft = SyntheticEntryDraft.parse("900,00",SyntheticEntryDraft.Category.FOOD,"Teste fictício","29/11/2026")
+    val pending = SyntheticCustomEntryAttempt().prepare(draft)
+    val first = ledger.appendCustom(decrypt(key,frame),frame,pending)
+    assertTrue(first.contains("Saldo: - R$ 100,00"))
+    val reopened = SyntheticDebugPersistentLedger(context)
+    assertEquals(first,reopened.reopen(decrypt(key,frame),frame))
+    assertEquals(first,reopened.appendCustom(decrypt(key,frame),frame,pending))
+    assertTrue(runCatching { reopened.appendCustom(decrypt(key,frame),frame,
+      pending.copy(entry=draft.copy(cents=90_001L))) }.isFailure)
+    assertEquals(first,reopened.reopen(decrypt(key,frame),frame))
+  }
 }
