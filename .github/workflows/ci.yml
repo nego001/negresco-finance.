@@ -19,6 +19,8 @@ jobs:
       - run: npm test
       - name: Verify offline release evidence remains fail-closed
         run: python3 tooling/android/release_candidate_readiness_m217_test.py
+      - name: Verify offline APK inspection negative controls
+        run: python3 tooling/android/release_artifact_verification_m218_test.py
   expo-native-diagnostic-compile:
     # Compile the actual Expo-local Kotlin module without assembling/publishing
     # an APK or injecting any bank data, credentials or Keystore operations.
