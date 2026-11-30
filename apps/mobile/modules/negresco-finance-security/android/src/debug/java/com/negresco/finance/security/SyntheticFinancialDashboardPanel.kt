@@ -1,0 +1,91 @@
+package com.negresco.finance.security
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+
+/** Display-only panel. Receives a typed native snapshot; retains no database or key.
+ * All financial labels and bars are removed on background or next operation. */
+internal class SyntheticFinancialDashboardPanel(private val context:Context) {
+  companion object {
+    private const val MAX=10000
+    internal fun scale(value:Long,maximum:Long):Int {
+      require(value>=0 && maximum>=value && maximum<=100_000_000_000L)
+      if(maximum==0L) return 0
+      return (Math.multiplyExact(value,MAX.toLong())/maximum).toInt()
+    }
+  }
+  private val incomeColor=Color.rgb(21,115,91)
+  private val expenseColor=Color.rgb(164,82,25)
+  val view=LinearLayout(context).apply {
+    orientation=LinearLayout.VERTICAL
+    visibility=View.GONE
+    isSaveEnabled=false
+    setSaveFromParentEnabled(false)
+  }
+  private fun dp(n:Int)=(n*context.resources.displayMetrics.density).toInt()
+  private fun money(n:Long)=if(n<0) "- "+SyntheticDebugFinancialLedger.formatCents(Math.negateExact(n))
+    else SyntheticDebugFinancialLedger.formatCents(n)
+  private fun text(value:String,large:Boolean=false):TextView=TextView(context).apply {
+    text=value
+    textSize=if(large) 20f else 14f
+    if(large) setTypeface(null,Typeface.BOLD)
+    setPadding(0,dp(6),0,dp(4))
+    isSaveEnabled=false
+  }
+  private fun heading(value:String) { view.addView(text(value,true)) }
+  private fun bar(label:String,value:Long,maximum:Long,color:Int) {
+    view.addView(text(label+" · "+money(value)))
+    view.addView(ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal).apply {
+      max=MAX
+      progress=scale(value,maximum)
+      progressTintList=ColorStateList.valueOf(color)
+      progressBackgroundTintList=ColorStateList.valueOf(Color.rgb(210,216,224))
+      importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+      isSaveEnabled=false
+      layoutParams=LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,dp(12))
+    })
+  }
+  fun clear() {
+    view.removeAllViews()
+    view.visibility=View.GONE
+  }
+  fun render(snapshot:SyntheticDebugPersistentLedger.DashboardSnapshot) {
+    clear()
+    val report=snapshot.report
+    require(report.months.size==6)
+    if(snapshot.pending) heading("Operação pendente — confira a recuperação antes de novas gravações.")
+    heading("NEGRESCO FINANCE · DASHBOARD DEBUG")
+    heading("Saldo geral: "+money(report.overall.balance))
+    view.addView(text("Receitas: "+money(report.overall.income)+" · Despesas: "+money(report.overall.expense)))
+    view.addView(text(report.activeCount.toString()+" registros ativos · predefinidos sem data incluídos apenas no total geral"))
+    heading("Mês "+report.selected.month)
+    view.addView(text("Saldo do mês: "+money(report.selected.totals.balance)+" · "+report.selected.count+" lançamentos"))
+    heading("Receitas e despesas dos últimos seis meses")
+    val maxMonth=report.months.maxOf { maxOf(it.totals.income,it.totals.expense) }
+    for(month in report.months) {
+      view.addView(text(month.month.toString()+" · saldo "+money(month.totals.balance),true))
+      bar("Receitas",month.totals.income,maxMonth,incomeColor)
+      bar("Despesas",month.totals.expense,maxMonth,expenseColor)
+    }
+    heading("Despesas por categoria · "+report.selected.month)
+    val expenses=report.categories.filter { it.category!=SyntheticEntryDraft.Category.SALARY }
+    val total=report.selected.totals.expense
+    check(expenses.sumOf { it.cents }==total)
+    for(category in expenses) {
+      val name=when(category.category) {
+        SyntheticEntryDraft.Category.FOOD -> "Alimentação"
+        SyntheticEntryDraft.Category.TRANSPORT -> "Transporte"
+        else -> error("not expense")
+      }
+      bar(name,category.cents,total,expenseColor)
+    }
+    view.addView(text("Dados exclusivamente fictícios. Barras mensais usam escala comum; categorias usam o total de despesas do mês."))
+    view.visibility=View.VISIBLE
+  }
+}
