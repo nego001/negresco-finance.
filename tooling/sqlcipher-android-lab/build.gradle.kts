@@ -12,6 +12,9 @@ android {
     // Off by default: real-sensor QA requires explicit foreground user approval.
     testInstrumentationRunnerArguments["negrescoBiometricManual"] =
       (project.findProperty("negrescoBiometricManual")?.toString() ?: "false")
+    // Separate explicit operator opt-in; unattended CI never enables it.
+    testInstrumentationRunnerArguments["negrescoIntegratedPhysicalQa"] =
+      (project.findProperty("negrescoIntegratedPhysicalQa")?.toString() ?: "false")
     // Off by default: two-stage enrollment changes are emulator-only and manual.
     testInstrumentationRunnerArguments["negrescoEnrollmentPhase"] =
       (project.findProperty("negrescoEnrollmentPhase")?.toString() ?: "none")
