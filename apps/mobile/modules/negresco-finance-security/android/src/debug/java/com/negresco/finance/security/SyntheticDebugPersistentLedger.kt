@@ -180,7 +180,8 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
         else "Operação conferida: "+receipt.request.kind.name+" · "+receipt.request.id)+"\n\n"+summary)
     }
 
-  data class DashboardSnapshot(val report:SyntheticFinancialDashboard.Report,val pending:Boolean)
+  data class DashboardSnapshot(val report:SyntheticFinancialDashboard.Report,val pending:Boolean,
+    val insights:SyntheticFinancialInsights.Report?=null)
 
   fun dashboard(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
     month: java.time.YearMonth): String {
@@ -195,8 +196,9 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
       val (base,_) = SyntheticDebugFinancialLedger.readSavedDemo(database)
       val active = SyntheticCustomEntryChanges.read(database).active
       val status = SyntheticCustomOperationRecovery.read(database)
-      DashboardSnapshot(SyntheticFinancialDashboard.build(base,active,month),
-        status?.phase == SyntheticCustomOperationRecovery.Phase.PENDING)
+      val pending=status?.phase == SyntheticCustomOperationRecovery.Phase.PENDING
+      DashboardSnapshot(SyntheticFinancialDashboard.build(base,active,month),pending,
+        if(pending) null else SyntheticFinancialInsights.build(active,month))
     }
 
   fun periodReport(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
