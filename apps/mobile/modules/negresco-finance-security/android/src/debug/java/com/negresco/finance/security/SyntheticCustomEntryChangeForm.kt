@@ -58,9 +58,10 @@ internal class SyntheticCustomEntryChangeForm(private val context:Context, submi
     val replacement=if(remove) {
       require(confirmDelete.isChecked)
       null
-    } else SyntheticEntryDraft.parse(amount.text.toString(),
+    } else SyntheticEntryDraft.parseForm(amount.text.toString(),
       SyntheticEntryDraft.Category.entries[category.selectedItemPosition],
       description.text.toString(),date.text.toString())
+    if(replacement!=null) SyntheticEntryDraft.requireChanged(row.entry,replacement)
     return SyntheticCustomEntryChanges.Change(UUID.randomUUID().toString(),id,rev,replacement)
       .also { pending=it; dispatched=false }
   }
