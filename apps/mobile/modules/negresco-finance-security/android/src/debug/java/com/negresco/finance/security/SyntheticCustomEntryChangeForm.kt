@@ -39,6 +39,7 @@ internal class SyntheticCustomEntryChangeForm(private val context:Context, submi
     text="Excluir com biometria"; setOnClickListener { submit(true) }
   }
   private var pending:SyntheticCustomEntryChanges.Change?=null
+  private var dispatched=false
   val view=LinearLayout(context).apply {
     orientation=LinearLayout.VERTICAL
     addView(TextView(context).apply {
@@ -61,10 +62,24 @@ internal class SyntheticCustomEntryChangeForm(private val context:Context, submi
       SyntheticEntryDraft.Category.entries[category.selectedItemPosition],
       description.text.toString(),date.text.toString())
     return SyntheticCustomEntryChanges.Change(UUID.randomUUID().toString(),id,rev,replacement)
-      .also { pending=it }
+      .also { pending=it; dispatched=false }
+  }
+  fun markDispatched(change:SyntheticCustomEntryChanges.Change) {
+    check(pending===change); dispatched=true
+  }
+  fun cancelBeforeDispatch():Boolean {
+    if(pending==null || dispatched) return false
+    pending=null
+    clearSelection()
+    return true
+  }
+  fun reconcile(receipt:SyntheticCustomOperationRecovery.Record?) {
+    val change=pending ?: return
+    if(receipt?.phase==SyntheticCustomOperationRecovery.Phase.COMMITTED &&
+      receipt.request==SyntheticCustomOperationRecovery.correction(change)) confirmed(change)
   }
   fun confirmed(change:SyntheticCustomEntryChanges.Change) {
-    check(pending===change); pending=null
+    check(pending===change); pending=null; dispatched=false
     clearSelection()
   }
   fun select(row:SyntheticCustomEntryLedger.Row):Boolean {
