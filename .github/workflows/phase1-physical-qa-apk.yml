@@ -35,6 +35,32 @@ jobs:
           fi
       - name: Assemble and verify isolated synthetic QA APK
         run: bash tooling/android/phase1_physical_qa_apk.sh
+      - name: Enable KVM for emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prove offline Home renders on installed APK
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash tooling/android/phase1_qa_startup_smoke.sh
+      - name: Preserve startup diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: negresco-phase1-startup-diagnostics
+          path: |
+            ${{ runner.temp }}/negresco-phase1-physical-qa/startup-*.txt
+            ${{ runner.temp }}/negresco-phase1-physical-qa/startup-*.xml
+            ${{ runner.temp }}/negresco-phase1-physical-qa/startup-*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Preserve verified Debug APK and provenance
         uses: actions/upload-artifact@v4
         with:
