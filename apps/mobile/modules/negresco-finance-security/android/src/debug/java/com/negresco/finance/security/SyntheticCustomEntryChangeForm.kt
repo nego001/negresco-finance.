@@ -20,14 +20,14 @@ internal class SyntheticCustomEntryChangeForm(private val context:Context, submi
   }
   private var selected:SyntheticCustomEntryLedger.Row?=null
   private val target=TextView(context).apply { text="Selecione um lançamento no histórico."; isSaveEnabled=false }
-  private val amount=field("Novo valor fictício (19,99)",10)
+  private val amount=field("Novo valor fictício (19,99)",10).apply { installSyntheticAmountDisplay() }
   private val category=Spinner(context).apply {
     adapter=ArrayAdapter(context,android.R.layout.simple_spinner_dropdown_item,
       listOf("Receita","Alimentação","Transporte"))
     isSaveEnabled=false
   }
   private val description=field("Nova descrição fictícia",120)
-  private val date=field("Nova data (dd/mm/aaaa)",10)
+  private val date=field("Nova data (dd/mm/aaaa)",10).apply { installSyntheticDateDisplay() }
   private val confirmDelete=CheckBox(context).apply {
     text="Confirmo a exclusão lógica do registro fictício indicado"
     isSaveEnabled=false
