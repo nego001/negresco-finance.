@@ -21,7 +21,7 @@ export function projectSubscriptions(input){
   for(const s of input.subscriptions){
     check(s&&id(s.id)&&!seen.has(s.id)&&[1,3,6,12].includes(s.intervalMonths)&&date(s.firstChargeDate)&&amount(s.amountCents),"invalid subscription");
     seen.add(s.id);
-    check(s.cancelEffectiveDate===undefined||(date(s.cancelEffectiveDate)&&s.cancelEffectiveDate>=s.firstChargeDate),"invalid cancellation");
+    check(s.cancelEffectiveDate===undefined||date(s.cancelEffectiveDate),"invalid cancellation");
     const changes=s.priceChanges??[],pauses=s.pauses??[];
     check(Array.isArray(changes)&&changes.length<=100&&Array.isArray(pauses)&&pauses.length<=100,"invalid changes");
     let previous="";
