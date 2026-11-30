@@ -21,6 +21,19 @@ jobs:
         run: python3 tooling/android/release_candidate_readiness_m217_test.py
       - name: Verify offline APK inspection negative controls
         run: python3 tooling/android/release_artifact_verification_m218_test.py
+      - name: Verify and capture reviewed source inputs (no build or signing)
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 tooling/android/build_provenance_m219_test.py
+          python3 tooling/android/build_provenance_m219.py "$GITHUB_WORKSPACE" "$GITHUB_SHA" > "$RUNNER_TEMP/negresco-source-inputs-m219.json"
+      - name: Preserve source input manifest (not a build attestation)
+        uses: actions/upload-artifact@v4
+        with:
+          name: negresco-source-inputs-m219
+          path: ${{ runner.temp }}/negresco-source-inputs-m219.json
+          if-no-files-found: error
+          retention-days: 7
   expo-native-diagnostic-compile:
     # Compile the actual Expo-local Kotlin module without assembling/publishing
     # an APK or injecting any bank data, credentials or Keystore operations.
