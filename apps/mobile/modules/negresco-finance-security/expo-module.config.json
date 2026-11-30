@@ -4,7 +4,8 @@
   ],
   "android": {
     "modules": [
-      "com.negresco.finance.security.NegrescoFinanceSecurityV1Module"
+      "com.negresco.finance.security.NegrescoFinanceSecurityV1Module",
+      "com.negresco.finance.security.NegrescoFinancePreviewModule"
     ]
   }
 }
