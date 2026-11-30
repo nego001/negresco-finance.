@@ -51,6 +51,37 @@ function outcome(
   });
 }
 
+const integrationGateIds = Object.freeze([
+  'key-custody', 'strong-authentication', 'encrypted-storage',
+  'integrity-authority', 'transaction-recovery', 'physical-qa',
+] as const);
+
+// The bridge is untrusted. Recognize only a complete, fixed denial contract.
+// No caller values are rendered, and even an exact match never grants access.
+function reportsBlockedIntegration(info: unknown): boolean {
+  if (info === null || typeof info !== 'object') return false;
+  const candidate = info as {
+    financialIntegrationRevision?: unknown;
+    financialIntegrationMode?: unknown;
+    financialIntegrationGates?: unknown;
+    financialStorageAllowed?: unknown;
+    keyReleaseAllowed?: unknown;
+    migrationAllowed?: unknown;
+  };
+  if (candidate.financialIntegrationRevision !== 1 ||
+      candidate.financialIntegrationMode !== 'HOLD_PRODUCTION_INTEGRATION' ||
+      candidate.financialStorageAllowed !== false ||
+      candidate.keyReleaseAllowed !== false ||
+      candidate.migrationAllowed !== false) return false;
+  const gates = candidate.financialIntegrationGates;
+  if (gates === null || typeof gates !== 'object' || Array.isArray(gates)) return false;
+  const keys = Object.keys(gates);
+  return keys.length === integrationGateIds.length &&
+    integrationGateIds.every(id =>
+      Object.prototype.hasOwnProperty.call(gates, id) &&
+      (gates as Record<string, unknown>)[id] === 'HOLD_NOT_PROVEN_IN_APP');
+}
+
 /**
  * Executar manualmente na tela Ajustes, nunca no boot ou em resposta
  * a uma solicitação de armazenamento. Não enviar dados financeiros ao host.
@@ -160,10 +191,13 @@ export async function inspectNativeFinanceReadiness(
       (info as {financialBridgeMode?: unknown}).financialBridgeMode === 'BLOCKED_DIAGNOSTIC_ONLY'
       ? ' Contrato de operações financeiras nativas v1 anunciado; nenhuma operação liberada.'
       : '';
+    const integration = reportsBlockedIntegration(info)
+      ? ' Seis requisitos da integração financeira de produção permanecem não comprovados neste aplicativo: custódia de chaves, autenticação forte, armazenamento criptografado, autoridade de integridade, recuperação transacional e homologação física.'
+      : '';
     return outcome(
       'native-lab-only',
       'Interface diagnóstica nativa encontrada. Integração financeira continua BLOQUEADA até testes de chaves, banco, recuperação e homologação física. ' +
-        labels[presence] + recordLabels[recordDiagnostic] + bridge,
+        labels[presence] + recordLabels[recordDiagnostic] + bridge + integration,
       presence,
       recordDiagnostic,
     );

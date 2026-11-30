@@ -14,5 +14,13 @@ fun main() {
   val copy=snapshot.toMutableMap()
   copy["append"]="FORGED"
   check(bridge.snapshot()["append"]=="HOLD_NATIVE_INTEGRATION_REQUIRED")
+  val gates=bridge.integrationGateSnapshot()
+  check(bridge.integrationRevision==1 && bridge.integrationMode=="HOLD_PRODUCTION_INTEGRATION")
+  check(gates.keys==setOf("key-custody","strong-authentication","encrypted-storage","integrity-authority","transaction-recovery","physical-qa"))
+  check(gates.values.all { it=="HOLD_NOT_PROVEN_IN_APP" })
+  val forgedGates=gates.toMutableMap()
+  forgedGates["key-custody"]="FORGED"
+  check(bridge.integrationGateSnapshot()==gates)
+  println("PASS (LAB): M208 six app-native integration prerequisites remain blocked")
   println("PASS (LAB): M198 seven native financial operation capability holds, no dispatch")
 }

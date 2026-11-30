@@ -38,7 +38,10 @@ class NegrescoFinanceSecurityV1Module : Module() {
         "hardwareKeyAuthorizationIntegrated" to false,
         "financialBridgeRevision" to NativeFinancialBridgeCapabilities.revision,
         "financialBridgeMode" to NativeFinancialBridgeCapabilities.mode,
-        "financialOperationStatus" to financialExecutor.blockedSnapshot()
+        "financialOperationStatus" to financialExecutor.blockedSnapshot(),
+        "financialIntegrationRevision" to NativeFinancialBridgeCapabilities.integrationRevision,
+        "financialIntegrationMode" to NativeFinancialBridgeCapabilities.integrationMode,
+        "financialIntegrationGates" to NativeFinancialBridgeCapabilities.integrationGateSnapshot()
       )
     }
 
