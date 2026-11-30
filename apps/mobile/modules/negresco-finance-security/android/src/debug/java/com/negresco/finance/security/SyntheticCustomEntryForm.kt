@@ -19,7 +19,7 @@ internal class SyntheticCustomEntryForm(context: Context,onSubmit: () -> Unit) {
     inputType=InputType.TYPE_CLASS_TEXT
     filters=arrayOf(InputFilter.LengthFilter(10))
     setSingleLine(true); isSaveEnabled=false
-  }
+  }.apply { installSyntheticAmountDisplay() }
   private val category=Spinner(context).apply {
     adapter=ArrayAdapter(context,android.R.layout.simple_spinner_dropdown_item,
       listOf("Receita fictícia","Alimentação fictícia","Transporte fictício"))
@@ -31,10 +31,10 @@ internal class SyntheticCustomEntryForm(context: Context,onSubmit: () -> Unit) {
     setSingleLine(true); isSaveEnabled=false
   }
   private val date=EditText(context).apply {
-    hint="Data (dd/mm/aaaa)"
+    hint="Data (dd/mm/aaaa ou 8 dígitos)"
     filters=arrayOf(InputFilter.LengthFilter(10))
     setSingleLine(true); isSaveEnabled=false
-  }
+  }.apply { installSyntheticDateDisplay() }
   private val submit=Button(context).apply {
     text="Registrar lançamento fictício"
     setOnClickListener { onSubmit() }
@@ -48,7 +48,7 @@ internal class SyntheticCustomEntryForm(context: Context,onSubmit: () -> Unit) {
   }
   fun prepare(): SyntheticCustomEntryAttempt.Pending {
     attempt.pending?.let { return it }
-    return attempt.prepare(SyntheticEntryDraft.parse(amount.text.toString(),
+    return attempt.prepare(SyntheticEntryDraft.parseForm(amount.text.toString(),
       categories[category.selectedItemPosition],description.text.toString(),date.text.toString()))
   }
   fun markDispatched(pending:SyntheticCustomEntryAttempt.Pending) = attempt.markDispatched(pending)
