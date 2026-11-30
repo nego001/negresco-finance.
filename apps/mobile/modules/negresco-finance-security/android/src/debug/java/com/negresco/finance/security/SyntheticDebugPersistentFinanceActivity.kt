@@ -1,0 +1,186 @@
+package com.negresco.finance.security
+
+import android.os.Build
+import android.os.Bundle
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.fragment.app.FragmentActivity
+import java.security.KeyStore
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/** DEBUG only. Explicit fixed-data provisioning and existing-only read.
+ * No JS results, real entries, automatic recovery or financial permission.
+ */
+class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
+  companion object { private val busy = AtomicBoolean(false) }
+  private lateinit var ledger: SyntheticDebugPersistentLedger
+  private lateinit var label: TextView
+  private lateinit var save: Button
+  private lateinit var read: Button
+  private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
+  private var ownsAttempt = false
+  private var ownsNewAlias = false
+  private var epoch = 0L
+  private var prompt: BiometricPrompt? = null
+  private var envelope: ByteArray? = null
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    ledger = SyntheticDebugPersistentLedger(this)
+    val layout = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      setPadding(32,48,32,32)
+    }
+    label = TextView(this).apply { textSize = 18f }
+    layout.addView(label)
+    for (preset in SyntheticDebugFinancialLedger.Preset.entries) {
+      val choice = CheckBox(this).apply { text = preset.label; isSaveEnabled = false }
+      choices[preset] = choice
+      layout.addView(choice)
+    }
+    save = Button(this).apply {
+      text = "Salvar demonstração criptografada"
+      setOnClickListener { begin(true) }
+    }
+    read = Button(this).apply {
+      text = "Reabrir demonstração salva"
+      setOnClickListener { begin(false) }
+    }
+    layout.addView(save)
+    layout.addView(read)
+    layout.addView(Button(this).apply { text = "Voltar"; setOnClickListener { finish() } })
+    setContentView(ScrollView(this).apply { addView(layout) })
+    refresh()
+  }
+
+  private fun store(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+  private fun state(): SyntheticDebugPersistentLedger.State {
+    val fileState = ledger.state()
+    val keyPresent = store().containsAlias(SyntheticDebugPersistentLedger.ALIAS)
+    return when {
+      fileState == SyntheticDebugPersistentLedger.State.ABSENT && !keyPresent -> fileState
+      fileState == SyntheticDebugPersistentLedger.State.READY && keyPresent -> fileState
+      else -> SyntheticDebugPersistentLedger.State.HOLD
+    }
+  }
+
+  private fun refresh(message: String? = null) {
+    val state = runCatching { state() }.getOrDefault(SyntheticDebugPersistentLedger.State.HOLD)
+    save.isEnabled = !ownsAttempt && state == SyntheticDebugPersistentLedger.State.ABSENT
+    read.isEnabled = !ownsAttempt && state == SyntheticDebugPersistentLedger.State.READY
+    choices.values.forEach { it.isEnabled = save.isEnabled }
+    label.text = "DEBUG: somente valores fictícios.\n" + (message ?: when(state) {
+      SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
+      SyntheticDebugPersistentLedger.State.READY -> "Demonstração existente. Confirme a biometria para abrir."
+      SyntheticDebugPersistentLedger.State.HOLD -> "Estado incompleto ou chave indisponível. Nenhum dado será substituído."
+    })
+  }
+
+  private fun begin(create: Boolean) {
+    if (ownsAttempt || isFinishing || isDestroyed || !hasWindowFocus() ||
+        Build.VERSION.SDK_INT < 30) return
+    if (!busy.compareAndSet(false,true)) return
+    ownsAttempt = true
+    val ticket = ++epoch
+    val selected = choices.filterValues { it.isChecked }.keys.toSet()
+    refresh("Autenticação necessária.")
+    try {
+      check(BiometricManager.from(this).canAuthenticate(
+        BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS)
+      val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+      val name = SyntheticDebugPersistentLedger.ALIAS
+      if (create) {
+        check(state() == SyntheticDebugPersistentLedger.State.ABSENT)
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder(name,
+          KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+          .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+          .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+          .setKeySize(256)
+          .setUserAuthenticationRequired(true)
+          .setUserAuthenticationParameters(0,KeyProperties.AUTH_BIOMETRIC_STRONG)
+          .setInvalidatedByBiometricEnrollment(true).build())
+        val key = generator.generateKey()
+        ownsNewAlias = true
+        cipher.init(Cipher.ENCRYPT_MODE,key)
+      } else {
+        check(state() == SyntheticDebugPersistentLedger.State.READY)
+        val key = store().getKey(name,null) as? SecretKey ?: error("missing key")
+        val frame = ledger.envelope()
+        envelope = frame
+        cipher.init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,frame.copyOfRange(0,12)))
+      }
+      cipher.updateAAD(SyntheticDebugPersistentLedger.aad)
+      prompt = BiometricPrompt(this,mainExecutor,object: BiometricPrompt.AuthenticationCallback() {
+        override fun onAuthenticationError(code: Int, errString: CharSequence) {
+          if (ownsAttempt && epoch == ticket) finishAttempt("Autenticação cancelada ou indisponível.")
+        }
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+          if (!ownsAttempt || epoch != ticket) return
+          ++epoch
+          try {
+            check(result.cryptoObject?.cipher === cipher)
+            val message = if (create) {
+              ledger.provision(cipher,selected)
+              "Demonstração salva. Reabra com nova biometria para conferir."
+            } else ledger.reopen(cipher,requireNotNull(envelope))
+            finishAttempt(message)
+          } catch (_: Exception) { finishAttempt("Operação bloqueada. Nenhum estado existente foi substituído.") }
+          catch (_: UnsatisfiedLinkError) { finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
+        }
+      })
+      prompt?.authenticate(BiometricPrompt.PromptInfo.Builder()
+        .setTitle(if(create) "DEBUG: salvar dados fictícios" else "DEBUG: abrir dados fictícios")
+        .setSubtitle("Confirmação biométrica por operação")
+        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        .setNegativeButtonText("Cancelar").build(),BiometricPrompt.CryptoObject(cipher))
+    } catch (_: Exception) { finishAttempt("Proteção nativa indisponível. Operação bloqueada.") }
+  }
+
+  private fun finishAttempt(message: String) {
+    ++epoch
+    prompt?.cancelAuthentication()
+    prompt = null
+    envelope?.fill(0)
+    envelope = null
+    var cleanupFailed = false
+    // Only a new key owned by this attempt, and only before any storage exists.
+    // Partial or ready storage always retains its key and must not be overwritten.
+    if (ownsNewAlias) {
+      try {
+        if (ledger.state() == SyntheticDebugPersistentLedger.State.ABSENT) {
+          val ks = store()
+          ks.deleteEntry(SyntheticDebugPersistentLedger.ALIAS)
+          check(!ks.containsAlias(SyntheticDebugPersistentLedger.ALIAS))
+        }
+      } catch (_: Exception) { cleanupFailed = true }
+    }
+    ownsNewAlias = false
+    if (ownsAttempt) { ownsAttempt = false; busy.set(false) }
+    refresh(if (cleanupFailed) "Limpeza da chave incompleta. Operação bloqueada." else message)
+  }
+
+  override fun onStop() {
+    if (ownsAttempt) finishAttempt("Sessão encerrada. Reabra com biometria.")
+    else refresh()
+    super.onStop()
+  }
+
+  override fun onDestroy() {
+    if (ownsAttempt) finishAttempt("Sessão encerrada.")
+    super.onDestroy()
+  }
+}
