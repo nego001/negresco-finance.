@@ -1,7 +1,7 @@
 name: Phase 1 physical QA APK
 on:
-  push:
-    branches: [phase1/physical-qa-apk]
+  pull_request:
+    branches: [phase1/closeout-native-financial-slice]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,12 +10,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build-qa-apk:
-    if: github.ref == 'refs/heads/phase1/physical-qa-apk'
+    if: (github.event_name == 'pull_request' && github.head_ref == 'phase1/physical-qa-apk' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/phase1/physical-qa-apk')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
