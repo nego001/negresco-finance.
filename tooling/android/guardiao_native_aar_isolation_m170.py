@@ -22,6 +22,7 @@ QA = frozenset((
     "SyntheticCustomEntrySearchForm",
     "SyntheticCustomEntryChanges",
     "SyntheticCustomOperationRecovery",
+    "SyntheticFinancialDashboard",
     "SyntheticCustomEntryChangeForm",
     "SyntheticDebugPersistentFinanceActivity",
     "SyntheticDebugQaOrphanInspection",
