@@ -59,7 +59,7 @@ internal object SyntheticCustomEntrySearch {
       }
       e.date.format(dateFormat)+" · "+category+" · "+e.description+": "+
         (if(e.category==SyntheticEntryDraft.Category.SALARY) "+ " else "- ")+money(e.cents)+
-        "\nID: "+row.operationId
+        "\nID: "+row.operationId+" · Revisão: "+row.revision
     }
     return "PESQUISA FICTÍCIA (somente lançamentos personalizados)\n"+
       "Encontrados: "+result.total+" · Página "+result.page+"/"+result.pages+
