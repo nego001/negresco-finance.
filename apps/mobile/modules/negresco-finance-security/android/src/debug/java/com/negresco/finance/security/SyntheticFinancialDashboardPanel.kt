@@ -188,6 +188,7 @@ internal class SyntheticFinancialDashboardPanel(private val context:Context) {
     view.addView(text("Dados exclusivamente fictícios. Barras mensais usam escala comum; categorias usam o total de despesas do mês."))
     if(!snapshot.pending) snapshot.insights?.let { insights ->
       view.addView(text(SyntheticFinancialInsights.summary(insights)))
+      view.addView(text(SyntheticFinancialAdvisor.summary(SyntheticFinancialAdvisor.build(insights))))
       goalForm(insights.projection)
       scenarioForm(insights.projection)
     }
