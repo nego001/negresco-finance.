@@ -12,7 +12,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import java.util.UUID
 
-internal class SyntheticCustomEntryChangeForm(context:Context, submit:(Boolean)->Unit) {
+internal class SyntheticCustomEntryChangeForm(private val context:Context, submit:(Boolean)->Unit) {
   private fun field(label:String,max:Int,numeric:Boolean=false)=EditText(context).apply {
     hint=label; filters=arrayOf(InputFilter.LengthFilter(max))
     if(numeric) inputType=InputType.TYPE_CLASS_NUMBER
