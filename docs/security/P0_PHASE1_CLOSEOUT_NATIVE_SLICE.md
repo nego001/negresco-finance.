@@ -12,3 +12,7 @@ Closeout order:
 5. Close Phase 1 only after functional and security acceptance criteria are actually demonstrated. No new independent audit-only milestones unless needed to fix a concrete blocker.
 
 No production grant, release APK, publication, merge or physical QA claim.
+
+## Functional entry registration (Debug)
+
+Before the first biometric prompt, the native user can explicitly choose up to three fixed synthetic entries: R$250 income, R$35 food, R$15 transport. The selection is frozen through both biometric callbacks. The first authenticated flow creates the base ledger and atomically appends the chosen batch; the second keyed read-only reopen verifies the exact expected rows and recomputes income, expenses and history. The displayed result is cleared on backgrounding. All fixture storage and the key are still removed after the run, and real input is intentionally unavailable. Three additional instrumentation methods cover eight selection combinations, duplicate batch rejection, and rollback after an injected SQL insertion failure. New device/CI execution remains pending.
