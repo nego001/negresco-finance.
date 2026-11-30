@@ -188,4 +188,18 @@ internal class NativeEncryptedStorageCandidateM211(context:Context) {
     }
   }
 
+  fun auditMigrationFixture(rootKey:ByteArray):FinancialAuthorityM213.Snapshot = locked {
+    val (phase,generation)=parseMarker(rootKey)
+    if(phase!=2.toByte()) throw Hold()
+    val secret=unwrap(rootKey,generation)
+    try {
+      dbScope(secret,generation,false) { db ->
+        val audit=SecureFinancialMigrationM212.auditExisting(db)
+        FinancialAuthorityM213.Snapshot(
+          generation.joinToString("") { "%02x".format(it.toInt() and 255) },
+          audit.count,audit.balance,audit.digest)
+      }
+    } finally { secret.fill(0) }
+  }
+
 }
