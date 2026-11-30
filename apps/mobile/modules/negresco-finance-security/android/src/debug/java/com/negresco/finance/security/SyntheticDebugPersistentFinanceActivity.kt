@@ -141,8 +141,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       filters=arrayOf(android.text.InputFilter.LengthFilter(10))
       isSaveEnabled=false
     }
-    reportFrom=dateField("Relatório: início (dd/mm/aaaa)")
-    reportTo=dateField("Relatório: fim (dd/mm/aaaa)")
+    reportFrom=dateField("Relatório: início (dd/mm/aaaa)").apply { installSyntheticDateDisplay() }
+    reportTo=dateField("Relatório: fim (dd/mm/aaaa)").apply { installSyntheticDateDisplay() }
     reportButton=Button(this).apply {
       text="Consultar relatório com biometria"
       setOnClickListener { begin(Action.REPORT) }
