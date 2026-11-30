@@ -231,4 +231,22 @@ class SyntheticDebugPersistentLedgerTest {
     assertEquals(snapshot,ledger.dashboardSnapshot(decrypt(key,frame),frame,month))
     assertArrayEquals(frame,ledger.envelope())
   }
+
+  @Test fun periodReportUsesCurrentEffectiveDatesAndLeavesStorageUnchanged() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val entry=SyntheticEntryDraft.parse("19,99",SyntheticEntryDraft.Category.FOOD,"Teste fictício","29/11/2026")
+    val pending=SyntheticCustomEntryAttempt().prepare(entry)
+    ledger.appendCustom(decrypt(key,frame),frame,pending)
+    val period=SyntheticFinancialPeriodReport.Period(java.time.LocalDate.of(2026,11,1),java.time.LocalDate.of(2026,11,30))
+    assertTrue(ledger.periodReport(decrypt(key,frame),frame,period).contains("Despesas do período: R$ 19,99"))
+    val edit=SyntheticCustomEntryChanges.Change(java.util.UUID.randomUUID().toString(),pending.id,0,entry.copy(date=java.time.LocalDate.of(2026,10,31)))
+    ledger.changeCustom(decrypt(key,frame),frame,edit)
+    val before=ledger.reopen(decrypt(key,frame),frame)
+    val report=ledger.periodReport(decrypt(key,frame),frame,period)
+    assertTrue(report.contains("Saldo inicial datado: - R$ 19,99"))
+    assertTrue(report.contains("Despesas do período: R$ 0,00"))
+    assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
+    assertArrayEquals(frame,ledger.envelope())
+  }
 }
