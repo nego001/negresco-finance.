@@ -1,0 +1,43 @@
+name: Phase 1 physical QA APK
+on:
+  push:
+    branches: [phase1/physical-qa-apk]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase1-physical-qa-apk
+  cancel-in-progress: false
+jobs:
+  build-qa-apk:
+    if: github.ref == 'refs/heads/phase1/physical-qa-apk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Ensure Android platform exists
+        run: |
+          test -d "${ANDROID_HOME:?Android SDK unavailable}"
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" || test -d "$ANDROID_HOME/platforms/android-36"
+          fi
+      - name: Assemble and verify isolated synthetic QA APK
+        run: bash tooling/android/phase1_physical_qa_apk.sh
+      - name: Preserve verified Debug APK and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: negresco-phase1-physical-qa
+          path: ${{ runner.temp }}/negresco-phase1-physical-qa/
+          if-no-files-found: error
+          retention-days: 7
