@@ -90,4 +90,27 @@ class SyntheticCustomOperationRecoveryTest {
       assertEquals(1,SyntheticCustomEntryChanges.read(db).events.size)
     }
   }
+
+  @Test fun inspectionDistinguishesAbsentPendingAndHistoricalCommittedWithoutWriting()=fixture { file,key ->
+    val first=request(1000)
+    val second=request(2000)
+    val absent=request(3000)
+    open(file,key).use { db ->
+      val resolution=SyntheticCustomOperationRecovery.Resolution.ABSENT
+      assertEquals(resolution,SyntheticCustomOperationRecovery.inspect(db,first).resolution)
+      assertNull(SyntheticCustomOperationRecovery.read(db))
+      SyntheticCustomOperationRecovery.execute(db,first)
+      assertTrue(runCatching { SyntheticCustomOperationRecovery.execute(db,second,
+        SyntheticCustomOperationRecovery.Stop.AFTER_STAGE) }.isFailure)
+    }
+    SQLiteDatabase.openDatabase(file.absolutePath,key,null,SQLiteDatabase.OPEN_READONLY,null).use { db ->
+      assertEquals(SyntheticCustomOperationRecovery.Resolution.COMMITTED,SyntheticCustomOperationRecovery.inspect(db,first).resolution)
+      assertEquals(SyntheticCustomOperationRecovery.Resolution.PENDING,SyntheticCustomOperationRecovery.inspect(db,second).resolution)
+      assertEquals(SyntheticCustomOperationRecovery.Resolution.ABSENT,SyntheticCustomOperationRecovery.inspect(db,absent).resolution)
+      assertTrue(runCatching { SyntheticCustomOperationRecovery.inspect(db,first.copy(entry=entry(999))) }.isFailure)
+      assertTrue(runCatching { SyntheticCustomOperationRecovery.inspect(db,second.copy(entry=entry(999))) }.isFailure)
+      assertEquals(1,SyntheticCustomEntryLedger.read(db).rows.size)
+      assertEquals(second,SyntheticCustomOperationRecovery.read(db)?.request)
+    }
+  }
 }
