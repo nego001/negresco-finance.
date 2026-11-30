@@ -12,7 +12,9 @@ internal fun EditText.installSyntheticDateDisplay() {
     private var formatting=false
     override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int) = Unit
     override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int) {
-      insertingAtEnd=count>before && start+count==(s?.length ?: -1)
+      val length=s?.length ?: -1
+      insertingAtEnd=(count>before && start+count==length) ||
+        (start==0 && count==length && count==8)
     }
     override fun afterTextChanged(s:Editable?) {
       if(formatting || !insertingAtEnd || s==null) return
