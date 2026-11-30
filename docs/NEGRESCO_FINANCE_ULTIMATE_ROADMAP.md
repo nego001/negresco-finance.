@@ -26,6 +26,10 @@ Preservar Guardião, SQLCipher, Android Keystore, biometria, lifecycle, backups 
 | FIN-05 | Histórico, filtros, gráficos, consolidação, relatórios PDF/Excel | Resultados consistentes com extrato e saldo; exportação consentida e segura |
 | FIN-06 | Perfil financeiro voluntário, renda líquida, recorrente/variável, extraordinária, data final de contrato, gastos essenciais, preferências | Edição e exclusão; renda futura incerta não conta como garantida; datas e valores faltantes explícitos |
 
+### FIN-02.S — Negresco Subscriptions (escopo dedicado)
+
+Cadastro de assinaturas com ciclos mensal, trimestral, semestral e anual; primeira cobrança explícita após teste gratuito; reajustes com vigência, pausa e cancelamento por data efetiva; alertas configuráveis antes da renovação; projeção de 12 meses, simulação de cancelamento e revisão de assinaturas possivelmente esquecidas. Vincular conta ou cartão conforme o cadastro financeiro disponível. Uma ocorrência tem identidade estável, não gera pagamento automático; reconciliar cobrança, compromisso, fatura e pagamento sem duplicar despesa. Alertas, persistência cifrada e integração com cartões exigem etapas próprias. Nenhum dado real ou APK de instalação autorizado.
+
 ## Fase 3 — Negresco Financial Intelligence
 
 Implementar primeiro um modelo temporal de caixa compartilhado, depois análise de crédito e comparação de decisões; os demais motores reutilizam o mesmo estado, não 14 cálculos inconsistentes.
@@ -63,6 +67,10 @@ OCR local de comprovantes; importação PDF/CSV/OFX e faturas com reconciliaçã
 ## Fase 5 — Experiência Ultimate
 
 Acessibilidade, UX simples para iniciantes, personalização, educação adaptativa, performance, privacidade, QA físico/multiplataforma, recuperação, auditoria e lançamento. Não confundir demonstração com produto integrado. Priorizar autonomia e compreensão em vez de gamificação compulsiva ou métricas de consumo.
+
+### Fase 5.V — Identidade visual e layout (etapa exclusiva solicitada pelo usuário)
+
+Desenvolver identidade própria do Negresco Finance antes de liberar a interface definitiva: pesquisa de referências e wireframes; propostas de logo e símbolo original; ícone adaptativo Android (foreground/background/monocromático), splash e assets; design system com paleta, tipografia, espaçamento, componentes e temas claro/escuro; redesign de onboarding, biometria, Home, contas, histórico, assinaturas, cartões, metas, consultor, relatórios e configurações. Prototipar navegação, estados vazios, carregamento, erro, acessibilidade, contraste, tamanhos de fonte, telas pequenas e privacidade de valores. Aprovação visual do usuário antes de fechar a identidade; depois implementar componentes reutilizáveis e validar consistência e desempenho em Android. Não alterar contratos financeiros, proteção de tela ou gates de segurança para atender estética. Nenhum logo final, layout ou ícone está aprovado por este registro. Não gerar APK de instalação sem pedido explícito.
 
 ## Execução e controle de escopo
 
