@@ -6,7 +6,7 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase
 
 /** Bounded Debug-only custom entries. Legacy saved demo may lack this table. */
 internal object SyntheticCustomEntryLedger {
-  data class Row(val operationId: String, val entry: SyntheticEntryDraft.Entry)
+  data class Row(val operationId: String, val entry: SyntheticEntryDraft.Entry, val revision: Int = 0)
   data class Snapshot(val rows: List<Row>, val income: Long, val expense: Long) {
     val balance: Long get() = Math.subtractExact(income,expense)
   }
