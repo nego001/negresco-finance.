@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 
-internal class SyntheticCustomEntrySearchForm(context: Context,onSearch: () -> Unit) {
+internal class SyntheticCustomEntrySearchForm(private val context: Context,onSearch: () -> Unit) {
   private fun field(hintText:String,max:Int,numeric:Boolean=false)=EditText(context).apply {
     hint=hintText
     filters=arrayOf(InputFilter.LengthFilter(max))
