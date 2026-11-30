@@ -29,6 +29,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var label: TextView
   private lateinit var save: Button
   private lateinit var read: Button
+  private lateinit var append: Button
+  private enum class Action { CREATE, READ, APPEND }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
   private var ownsNewAlias = false
@@ -53,14 +55,19 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     }
     save = Button(this).apply {
       text = "Salvar demonstração criptografada"
-      setOnClickListener { begin(true) }
+      setOnClickListener { begin(Action.CREATE) }
     }
     read = Button(this).apply {
       text = "Reabrir demonstração salva"
-      setOnClickListener { begin(false) }
+      setOnClickListener { begin(Action.READ) }
+    }
+    append = Button(this).apply {
+      text = "Adicionar lançamentos fictícios ao banco salvo"
+      setOnClickListener { begin(Action.APPEND) }
     }
     layout.addView(save)
     layout.addView(read)
+    layout.addView(append)
     layout.addView(Button(this).apply { text = "Voltar"; setOnClickListener { finish() } })
     setContentView(ScrollView(this).apply { addView(layout) })
     refresh()
@@ -82,7 +89,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     val supported = Build.VERSION.SDK_INT >= 30
     save.isEnabled = supported && !ownsAttempt && state == SyntheticDebugPersistentLedger.State.ABSENT
     read.isEnabled = supported && !ownsAttempt && state == SyntheticDebugPersistentLedger.State.READY
-    choices.values.forEach { it.isEnabled = save.isEnabled }
+    append.isEnabled = read.isEnabled
+    choices.values.forEach { it.isEnabled = save.isEnabled || append.isEnabled }
     label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
       SyntheticDebugPersistentLedger.State.READY -> "Demonstração existente. Confirme a biometria para abrir."
@@ -90,13 +98,18 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     })
   }
 
-  private fun begin(create: Boolean) {
+  private fun begin(action: Action) {
+    val create = action == Action.CREATE
     if (ownsAttempt || isFinishing || isDestroyed || !hasWindowFocus() ||
         Build.VERSION.SDK_INT < 30) return
+    val selected = choices.filterValues { it.isChecked }.keys.toSet()
+    if (action == Action.APPEND && selected.isEmpty()) {
+      refresh("Selecione ao menos um lançamento fictício ainda não registrado.")
+      return
+    }
     if (!busy.compareAndSet(false,true)) return
     ownsAttempt = true
     val ticket = ++epoch
-    val selected = choices.filterValues { it.isChecked }.keys.toSet()
     refresh("Autenticação necessária.")
     try {
       check(BiometricManager.from(this).canAuthenticate(
@@ -134,17 +147,27 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           ++epoch
           try {
             check(result.cryptoObject?.cipher === cipher)
-            val message = if (create) {
-              ledger.provision(cipher,selected)
-              "Demonstração salva. Reabra com nova biometria para conferir."
-            } else ledger.reopen(cipher,requireNotNull(envelope))
+            val message = when(action) {
+              Action.CREATE -> {
+                ledger.provision(cipher,selected)
+                "Demonstração salva. Reabra com nova biometria para conferir."
+              }
+              Action.READ -> ledger.reopen(cipher,requireNotNull(envelope))
+              Action.APPEND -> "Lançamentos fictícios registrados.\n" +
+                ledger.append(cipher,requireNotNull(envelope),selected)
+            }
+            if (action != Action.READ) choices.values.forEach { it.isChecked = false }
             finishAttempt(message)
-          } catch (_: Exception) { finishAttempt("Operação bloqueada. Nenhum estado existente foi substituído.") }
+          } catch (_: Exception) { finishAttempt("Operação não confirmada. Reabra o banco para conferir o histórico antes de tentar novamente.") }
           catch (_: UnsatisfiedLinkError) { finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
         }
       })
       prompt?.authenticate(BiometricPrompt.PromptInfo.Builder()
-        .setTitle(if(create) "DEBUG: salvar dados fictícios" else "DEBUG: abrir dados fictícios")
+        .setTitle(when(action) {
+          Action.CREATE -> "DEBUG: salvar dados fictícios"
+          Action.READ -> "DEBUG: abrir dados fictícios"
+          Action.APPEND -> "DEBUG: adicionar lançamentos fictícios"
+        })
         .setSubtitle("Confirmação biométrica por operação")
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         .setNegativeButtonText("Cancelar").build(),BiometricPrompt.CryptoObject(cipher))
