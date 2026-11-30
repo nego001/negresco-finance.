@@ -23,7 +23,7 @@ internal object SyntheticCustomEntryLedger {
   private fun validateId(id: String) {
     require(id.length == 36 && UUID.fromString(id).toString() == id)
   }
-  private fun validated(entry: SyntheticEntryDraft.Entry): SyntheticEntryDraft.Entry {
+  internal fun validated(entry: SyntheticEntryDraft.Entry): SyntheticEntryDraft.Entry {
     require(entry.cents in 1L..100_000_000L)
     val amount = "${entry.cents / 100},${(entry.cents % 100).toString().padStart(2,'0')}"
     val date = "%02d/%02d/%04d".format(java.util.Locale.ROOT,entry.date.dayOfMonth,entry.date.monthValue,entry.date.year)
