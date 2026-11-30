@@ -112,7 +112,7 @@ internal class NativeEncryptedStorageCandidateM211(context:Context) {
       if(!it.moveToFirst() || !MessageDigest.isEqual(it.getBlob(0),generation) || it.moveToNext()) throw Hold()
     }
   }
-  private fun dbScope(secret:ByteArray,generation:ByteArray,create:Boolean) {
+  private fun <T> dbScope(secret:ByteArray,generation:ByteArray,create:Boolean,work:(SQLiteDatabase)->T):T {
     if(create) {
       if(!database.createNewFile()) throw Hold()
     } else {
@@ -125,7 +125,7 @@ internal class NativeEncryptedStorageCandidateM211(context:Context) {
     System.loadLibrary("sqlcipher")
     val flags=SQLiteDatabase.OPEN_READWRITE or (if(create) SQLiteDatabase.CREATE_IF_NECESSARY else 0)
     val copy=secret.copyOf()
-    try { SQLiteDatabase.openDatabase(database.absolutePath,copy,null,flags,null).use { db ->
+    try { return SQLiteDatabase.openDatabase(database.absolutePath,copy,null,flags,null).use { db ->
       if(create) {
         db.beginTransaction()
         try {
@@ -135,6 +135,7 @@ internal class NativeEncryptedStorageCandidateM211(context:Context) {
         } finally { db.endTransaction() }
       }
       verify(db,generation)
+      work(db)
     } } finally { copy.fill(0) }
   }
 
@@ -153,7 +154,7 @@ internal class NativeEncryptedStorageCandidateM211(context:Context) {
       try {
         writeNew(envelope,wrap(rootKey,generation,secret))
         if(stop==Stop.AFTER_ENVELOPE) return@locked Status.PENDING
-        dbScope(secret,generation,true)
+        dbScope(secret,generation,true) { Unit }
         if(stop==Stop.AFTER_DATABASE) return@locked Status.PENDING
         writeNew(pending,markerBytes(rootKey,2,generation))
         Files.move(pending.toPath(),marker.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
@@ -168,8 +169,23 @@ internal class NativeEncryptedStorageCandidateM211(context:Context) {
       val (phase,generation)=parseMarker(rootKey)
       if(phase==1.toByte()) return@locked Status.PENDING
       val secret=unwrap(rootKey,generation)
-      try { dbScope(secret,generation,false);Status.VERIFIED_FIXTURE_ONLY }
+      try { dbScope(secret,generation,false) { Unit };Status.VERIFIED_FIXTURE_ONLY }
       finally { secret.fill(0) }
     }
   }
+
+  /** Fixed synthetic migration only, no generic DB callback leaves this class. */
+  fun migrateFixture(rootKey:ByteArray,source:List<SecureFinancialMigrationM212.Entry>,
+    stop:SecureFinancialMigrationM212.Stop=SecureFinancialMigrationM212.Stop.NONE):SecureFinancialMigrationM212.Receipt {
+    val owned=SecureFinancialMigrationM212.snapshot(source)
+    return locked {
+      val (phase,generation)=parseMarker(rootKey)
+      if(phase!=2.toByte()) throw Hold()
+      val secret=unwrap(rootKey,generation)
+      try {
+        dbScope(secret,generation,false) { db -> SecureFinancialMigrationM212.copy(db,owned,stop) }
+      } finally { secret.fill(0) }
+    }
+  }
+
 }
