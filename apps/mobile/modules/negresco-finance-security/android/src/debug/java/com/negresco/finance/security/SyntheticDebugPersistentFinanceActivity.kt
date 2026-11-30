@@ -30,7 +30,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var save: Button
   private lateinit var read: Button
   private lateinit var append: Button
-  private enum class Action { CREATE, READ, APPEND }
+  private lateinit var customForm: SyntheticCustomEntryForm
+  private enum class Action { CREATE, READ, APPEND, CUSTOM }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
   private var ownsNewAlias = false
@@ -68,6 +69,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     layout.addView(save)
     layout.addView(read)
     layout.addView(append)
+    customForm = SyntheticCustomEntryForm(this) { begin(Action.CUSTOM) }
+    layout.addView(customForm.view)
     layout.addView(Button(this).apply { text = "Voltar"; setOnClickListener { finish() } })
     setContentView(ScrollView(this).apply { addView(layout) })
     refresh()
@@ -90,6 +93,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     save.isEnabled = supported && !ownsAttempt && state == SyntheticDebugPersistentLedger.State.ABSENT
     read.isEnabled = supported && !ownsAttempt && state == SyntheticDebugPersistentLedger.State.READY
     append.isEnabled = read.isEnabled
+    customForm.refresh(read.isEnabled)
     choices.values.forEach { it.isEnabled = save.isEnabled || append.isEnabled }
     label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
@@ -108,6 +112,13 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       return
     }
     if (!busy.compareAndSet(false,true)) return
+    val customPending = try {
+      if (action == Action.CUSTOM) customForm.prepare() else null
+    } catch (_: Exception) {
+      busy.set(false)
+      refresh("Confira valor, categoria, descrição e data fictícios.")
+      return
+    }
     ownsAttempt = true
     val ticket = ++epoch
     refresh("Autenticação necessária.")
@@ -155,8 +166,10 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               Action.READ -> ledger.reopen(cipher,requireNotNull(envelope))
               Action.APPEND -> "Lançamentos fictícios registrados.\n" +
                 ledger.append(cipher,requireNotNull(envelope),selected)
+              Action.CUSTOM -> ledger.appendCustom(cipher,requireNotNull(envelope),requireNotNull(customPending))
             }
-            if (action != Action.READ) choices.values.forEach { it.isChecked = false }
+            if (action == Action.CUSTOM) customForm.confirmed(requireNotNull(customPending))
+            if (action == Action.CREATE || action == Action.APPEND) choices.values.forEach { it.isChecked = false }
             finishAttempt(message)
           } catch (_: Exception) { finishAttempt("Operação não confirmada. Reabra o banco para conferir o histórico antes de tentar novamente.") }
           catch (_: UnsatisfiedLinkError) { finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
@@ -167,6 +180,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           Action.CREATE -> "DEBUG: salvar dados fictícios"
           Action.READ -> "DEBUG: abrir dados fictícios"
           Action.APPEND -> "DEBUG: adicionar lançamentos fictícios"
+          Action.CUSTOM -> "DEBUG: registrar lançamento personalizado"
         })
         .setSubtitle("Confirmação biométrica por operação")
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
