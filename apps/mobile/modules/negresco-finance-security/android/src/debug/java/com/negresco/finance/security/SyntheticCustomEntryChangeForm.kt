@@ -73,6 +73,13 @@ internal class SyntheticCustomEntryChangeForm(private val context:Context, submi
     clearSelection()
     return true
   }
+  fun uncertainRequest():SyntheticCustomOperationRecovery.Request? =
+    pending?.let { SyntheticCustomOperationRecovery.correction(it) }
+  fun resolve(inspection:SyntheticCustomOperationRecovery.Inspection) {
+    val change=pending ?: return
+    if(inspection.request!=SyntheticCustomOperationRecovery.correction(change)) return
+    if(inspection.resolution!=SyntheticCustomOperationRecovery.Resolution.PENDING) confirmed(change)
+  }
   fun reconcile(receipt:SyntheticCustomOperationRecovery.Record?) {
     val change=pending ?: return
     if(receipt?.phase==SyntheticCustomOperationRecovery.Phase.COMMITTED &&
