@@ -79,10 +79,11 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
 
   private fun refresh(message: String? = null) {
     val state = runCatching { state() }.getOrDefault(SyntheticDebugPersistentLedger.State.HOLD)
-    save.isEnabled = !ownsAttempt && state == SyntheticDebugPersistentLedger.State.ABSENT
-    read.isEnabled = !ownsAttempt && state == SyntheticDebugPersistentLedger.State.READY
+    val supported = Build.VERSION.SDK_INT >= 30
+    save.isEnabled = supported && !ownsAttempt && state == SyntheticDebugPersistentLedger.State.ABSENT
+    read.isEnabled = supported && !ownsAttempt && state == SyntheticDebugPersistentLedger.State.READY
     choices.values.forEach { it.isEnabled = save.isEnabled }
-    label.text = "DEBUG: somente valores fictícios.\n" + (message ?: when(state) {
+    label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
       SyntheticDebugPersistentLedger.State.READY -> "Demonstração existente. Confirme a biometria para abrir."
       SyntheticDebugPersistentLedger.State.HOLD -> "Estado incompleto ou chave indisponível. Nenhum dado será substituído."
