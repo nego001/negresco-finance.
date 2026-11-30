@@ -134,11 +134,16 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     filter: SyntheticCustomEntrySearch.Filter): String =
     accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), search = filter)
 
+  fun changeCustom(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    change: SyntheticCustomEntryChanges.Change): String =
+    accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), change = change)
+
   private fun accessSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
     chosen: Set<SyntheticDebugFinancialLedger.Preset>,
     custom: SyntheticCustomEntryAttempt.Pending? = null,
-    search: SyntheticCustomEntrySearch.Filter? = null): String = locked {
-    check(search == null || (chosen.isEmpty() && custom == null))
+    search: SyntheticCustomEntrySearch.Filter? = null,
+    change: SyntheticCustomEntryChanges.Change? = null): String = locked {
+    check(listOf(chosen.isNotEmpty(),custom != null,search != null,change != null).count { it } <= 1)
     check(state() == State.READY && expectedEnvelope.size == 60)
     val current = frame.readBytes()
     check(java.security.MessageDigest.isEqual(current, expectedEnvelope))
@@ -146,15 +151,17 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
     try {
       check(secret.size == 32)
       System.loadLibrary("sqlcipher")
-      val flags = if (chosen.isEmpty() && custom == null) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE
+      val flags = if (chosen.isEmpty() && custom == null && change == null) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE
       SQLiteDatabase.openDatabase(db.absolutePath, secret, null, flags, null).use {
         verify(it)
         SyntheticDebugFinancialLedger.readSavedDemo(it)
-        SyntheticCustomEntryLedger.read(it)
+        val prior = SyntheticCustomEntryChanges.read(it)
+        if (custom != null) check(prior.events.none { event -> event.operationId == custom.id })
         if (chosen.isNotEmpty()) SyntheticDebugFinancialLedger.appendSavedPresets(it, chosen)
         if (custom != null) SyntheticCustomEntryLedger.append(it, custom.id, custom.entry)
         val (overview, selected) = SyntheticDebugFinancialLedger.readSavedDemo(it)
-        val added = SyntheticCustomEntryLedger.read(it)
+        if (change != null) SyntheticCustomEntryChanges.apply(it,change)
+        val added = SyntheticCustomEntryChanges.read(it).active
         if (search != null) SyntheticCustomEntrySearch.summary(SyntheticCustomEntrySearch.search(added, search))
         else if (added.rows.isEmpty()) SyntheticDebugFinancialLedger.summary(overview, selected)
         else combinedSummary(overview, added)
