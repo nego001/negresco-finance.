@@ -31,7 +31,26 @@ def verify(root):
         require(b"<!DOCTYPE" not in raw.upper() and b"<!ENTITY" not in raw.upper(), "unsafe XML")
         doc = ET.fromstring(raw)
         require(doc.tag in ("testsuite", "testsuites"), "invalid report root")
-        for case in doc.iter("testcase"):
+        suites = [doc] if doc.tag == "testsuite" else doc.findall("testsuite")
+        require(bool(suites), "missing report suite")
+        cases = []
+        for suite in suites:
+            direct = suite.findall("testcase")
+            require(suite.get("tests") == str(len(direct)), "suite test count mismatch")
+            for field, tag in (("failures", "failure"), ("errors", "error"), ("skipped", "skipped")):
+                actual = sum(case.find(tag) is not None for case in direct)
+                require(suite.get(field, "0") == str(actual), "suite result count mismatch")
+                if field != "skipped":
+                    require(actual == 0, "nonpassing report suite")
+            require(not any(child.tag in ("failure", "error") for child in suite), "suite-level failure")
+            cases.extend(direct)
+        require(len(cases) == sum(1 for _ in doc.iter("testcase")), "nested or unaccounted case")
+        if doc.tag == "testsuites":
+            require(not any(child.tag in ("failure", "error") for child in doc), "report-level failure")
+            for field, total in (("tests", len(cases)), ("failures", 0), ("errors", 0),
+                                 ("skipped", sum(c.find("skipped") is not None for c in cases))):
+                require(doc.get(field, str(total)) == str(total), "report aggregate mismatch")
+        for case in cases:
             cls = case.get("classname")
             if cls not in classes:
                 continue
