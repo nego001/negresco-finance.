@@ -70,11 +70,40 @@ PY
 mkdir -p android/app/src/main/assets
 entry="$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" android absolute | tail -n 1)"
 test -f "$entry"
+# QA-only bundle overlay: leave __DEV__ false for the offline runtime, but
+# preserve exactly the three navigation gates to the native Debug-only module.
+# Verify original bytes restored after bundling; never edit tracked app sources permanently.
+python3 - <<'PY'
+from pathlib import Path
+app = Path("App.tsx")
+bridge = Path("modules/negresco-finance-security/src/NegrescoFinancePreview.ts")
+for path, edits in (
+    (app, [
+        ("if(!__DEV__||Platform.OS!=='android'||AppState.currentState!=='active'||", "if(Platform.OS!=='android'||AppState.currentState!=='active'||"),
+        ("{__DEV__&&Platform.OS==='android'&&<View style={s.visualFeature}>\n          <Text style={s.visualFeatureTitle}>Demonstração financeira nativa", "{Platform.OS==='android'&&<View style={s.visualFeature}>\n          <Text style={s.visualFeatureTitle}>Demonstração financeira nativa"),
+    ]),
+    (bridge, [("if (!__DEV__ || Platform.OS !== 'android') return false;", "if (Platform.OS !== 'android') return false;")]),
+):
+    text = path.read_text()
+    for old, new in edits:
+        assert text.count(old) == 1, f"unexpected QA overlay anchor: {path}"
+        text = text.replace(old, new)
+    path.write_text(text)
+PY
+git diff -- App.tsx modules/negresco-finance-security/src/NegrescoFinancePreview.ts > "$RUNNER_TEMP/qa-bundle-overlay.patch"
+test -s "$RUNNER_TEMP/qa-bundle-overlay.patch"
+restore_overlay() {
+  git restore --source="$candidate" -- App.tsx modules/negresco-finance-security/src/NegrescoFinancePreview.ts
+}
+trap restore_overlay EXIT
 # Device log 01:24:45: DevTools websocket exception in embedded runtime.
 # Keep native Debug signing, but export production-mode JavaScript for offline QA.
 CI=1 ./node_modules/.bin/expo export:embed --platform android --dev false --minify false \
   --entry-file "$entry" --bundle-output android/app/src/main/assets/index.android.bundle \
   --assets-dest android/app/src/main/res
+restore_overlay
+trap - EXIT
+git diff --exit-code "$candidate" -- App.tsx modules/negresco-finance-security/src/NegrescoFinancePreview.ts
 test -s android/app/src/main/assets/index.android.bundle
 grep -aFq 'financeira nativa' android/app/src/main/assets/index.android.bundle
 cd android
@@ -100,6 +129,7 @@ mkdir -p "$out"
 cp "$apk" "$out/Negresco-Finance-Phase1-QA-arm64.apk"
 "$signer" verify --verbose --print-certs "$out/Negresco-Finance-Phase1-QA-arm64.apk" > "$out/signature.txt"
 cp "$RUNNER_TEMP/qa-manifest-tree.txt" "$out/manifest-tree.txt"
+cp "$RUNNER_TEMP/qa-bundle-overlay.patch" "$out/bundle-overlay.patch"
 printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\njs_dev=false\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a,x86_64\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
 (cd "$out" && sha256sum Negresco-Finance-Phase1-QA-arm64.apk > SHA256SUMS)
 git -C "$repo" diff --exit-code -- apps/mobile
