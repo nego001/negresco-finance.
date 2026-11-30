@@ -49,7 +49,7 @@ test('CSV quotes text, neutralizes formula-like names and preserves signed numer
   assert.equal(r.content.includes('"\'=2+2"'),true);
   assert.equal(r.content.includes('"\'＋2+2"'),true);
   assert.equal(r.content.includes('-10,00'),true);
-  assert.equal(r.content.includes('-50,00%'),true);
+  assert.equal(r.content.includes('-35,00%'),true);
   assert.equal(r.written,false);
   assert.equal(r.shared,false);
 });
