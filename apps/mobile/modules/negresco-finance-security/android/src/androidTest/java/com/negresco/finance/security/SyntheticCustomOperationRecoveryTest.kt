@@ -26,7 +26,9 @@ class SyntheticCustomOperationRecoveryTest {
       val file=File(root,"ledger.db")
       check(file.createNewFile())
       SQLiteDatabase.openDatabase(file.absolutePath,key,null,
-        SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY,null).close()
+        SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY,null).use {
+          it.execSQL("CREATE TABLE recovery_fixture_marker(id INTEGER PRIMARY KEY)")
+        }
       block(file,key)
     } finally { key.fill(0); assertTrue(root.deleteRecursively()) }
   }
