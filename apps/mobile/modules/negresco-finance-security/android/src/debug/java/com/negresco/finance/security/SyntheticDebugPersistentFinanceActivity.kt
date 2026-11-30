@@ -65,6 +65,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private var epoch = 0L
   private var prompt: BiometricPrompt? = null
   private var envelope: ByteArray? = null
+  private var cancelUnsent:(()->Boolean)?=null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -300,6 +301,11 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     }
     historyPanel.clear()
     changeForm.clearSelection()
+    cancelUnsent=when(action) {
+      Action.CUSTOM -> { { customForm.cancelBeforeDispatch() } }
+      Action.EDIT,Action.DELETE -> { { changeForm.cancelBeforeDispatch() } }
+      else -> null
+    }
     ownsAttempt = true
     val ticket = ++epoch
     refresh("Autenticação necessária.")
@@ -347,15 +353,28 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               Action.READ -> ledger.reopen(cipher,requireNotNull(envelope))
               Action.APPEND -> "Lançamentos fictícios registrados.\n" +
                 ledger.append(cipher,requireNotNull(envelope),selected)
-              Action.CUSTOM -> ledger.appendCustom(cipher,requireNotNull(envelope),requireNotNull(customPending))
+              Action.CUSTOM -> {
+                val request=requireNotNull(customPending)
+                customForm.markDispatched(request)
+                ledger.appendCustom(cipher,requireNotNull(envelope),request)
+              }
               Action.SEARCH -> {
                 val snapshot=ledger.searchSnapshot(cipher,requireNotNull(envelope),requireNotNull(filter))
                 historyPanel.render(snapshot)
                 if(snapshot.pending) "Operação pendente: recupere antes de alterar."
                 else "Selecione um lançamento no resultado para gerenciar."
               }
-              Action.EDIT, Action.DELETE -> ledger.changeCustom(cipher,requireNotNull(envelope),requireNotNull(change))
-              Action.RECOVER -> ledger.recoverCustom(cipher,requireNotNull(envelope))
+              Action.EDIT, Action.DELETE -> {
+                val request=requireNotNull(change)
+                changeForm.markDispatched(request)
+                ledger.changeCustom(cipher,requireNotNull(envelope),request)
+              }
+              Action.RECOVER -> {
+                val recovered=ledger.recoverSnapshot(cipher,requireNotNull(envelope))
+                customForm.reconcile(recovered.receipt)
+                changeForm.reconcile(recovered.receipt)
+                recovered.summary
+              }
               Action.REPORT -> ledger.periodReport(cipher,requireNotNull(envelope),requireNotNull(period))
               Action.EXPORT_PDF -> {
                 val target=requireNotNull(exportTarget)
@@ -407,7 +426,12 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           Action.REPORT -> "DEBUG: consultar relatório por período"
           Action.EXPORT_PDF -> "DEBUG: exportar PDF fictício sem criptografia"
         })
-        .setSubtitle("Confirmação biométrica por operação")
+        .setSubtitle(when(action) {
+          Action.CUSTOM -> "Registrar "+SyntheticDebugFinancialLedger.formatCents(requireNotNull(customPending).entry.cents)
+          Action.EDIT -> "Confirmar novo valor "+SyntheticDebugFinancialLedger.formatCents(requireNotNull(requireNotNull(change).replacement).cents)
+          Action.DELETE -> "Excluir do saldo ativo · revisão "+requireNotNull(change).expectedRevision
+          else -> "Confirmação biométrica por operação"
+        })
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         .setNegativeButtonText("Cancelar").build(),BiometricPrompt.CryptoObject(cipher))
     } catch (_: Exception) { finishAttempt("Proteção nativa indisponível. Operação bloqueada.") }
@@ -415,6 +439,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
 
   private fun finishAttempt(message: String) {
     ++epoch
+    val released=cancelUnsent?.invoke()==true
+    cancelUnsent=null
     prompt?.cancelAuthentication()
     prompt = null
     envelope?.fill(0)
@@ -433,7 +459,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     }
     ownsNewAlias = false
     if (ownsAttempt) { ownsAttempt = false; busy.set(false) }
-    refresh(if (cleanupFailed) "Limpeza da chave incompleta. Operação bloqueada." else message)
+    refresh(if (cleanupFailed) "Limpeza da chave incompleta. Operação bloqueada."
+      else if(released) message+" Nenhuma gravação desta tentativa foi iniciada." else message)
   }
 
   override fun onStop() {
