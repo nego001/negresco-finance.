@@ -12,7 +12,7 @@ internal object SyntheticFinancialInsights {
     val cents:Long,val medianCents:Long,val sampleCount:Int)
   data class Report(val current:SyntheticFinancialDashboard.Month,
     val previous:SyntheticFinancialDashboard.Month,val recurring:List<Recurrence>,
-    val unusual:List<UnusualExpense>,val recurringCount:Int,val unusualCount:Int)
+    val unusual:List<UnusualExpense>,val recurringCount:Int,val unusualCount:Int,val adaptive:SyntheticAdaptiveInsights.Report)
   private const val DISPLAY_LIMIT=10
   private fun expense(row:SyntheticCustomEntryLedger.Row)=
     row.entry.category!=SyntheticEntryDraft.Category.SALARY
@@ -60,7 +60,7 @@ internal object SyntheticFinancialInsights {
       }.sortedWith(compareByDescending<Recurrence> { it.latestCents }
         .thenBy { it.category.ordinal }.thenBy { it.description })
     return Report(snapshot(month),snapshot(month.minusMonths(1)),recurring.take(DISPLAY_LIMIT),
-      unusual.take(DISPLAY_LIMIT),recurring.size,unusual.size)
+      unusual.take(DISPLAY_LIMIT),recurring.size,unusual.size,SyntheticAdaptiveInsights.buildValidated(active.rows,month))
   }
   private fun money(cents:Long):String=if(cents<0) "- "+SyntheticDebugFinancialLedger.formatCents(-cents)
     else SyntheticDebugFinancialLedger.formatCents(cents)
@@ -90,6 +90,8 @@ internal object SyntheticFinancialInsights {
     r.unusual.forEach { appendLine(category(it.category)+" · "+it.description+": "+money(it.cents)+
       " · mediana anterior "+money(it.medianCents)+" (${it.sampleCount} registros)") }
     if(r.unusualCount==0) appendLine("Nenhum alerta identificado pelos critérios mínimos.")
+    appendLine()
+    appendLine(SyntheticAdaptiveInsights.summary(r.adaptive))
     append("Heurísticas locais; não comprovam recorrência, fraude ou ausência de risco. Predefinidos sem data excluídos.")
   }
 }
