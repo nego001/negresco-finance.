@@ -33,7 +33,7 @@ test('as-of inclusion, leap day, and stable occurrence ids',()=>{
 });
 test('malformed schedules and duplicate ids are rejected',()=>{
   for(const patch of [{intervalMonths:2},{firstChargeDate:'2027-02-29'},{amountCents:0},{amountCents:1.5},
-    {cancelEffectiveDate:'2027-01-01'},{priceChanges:[{effectiveDate:'2027-03-01',amountCents:0}]},
+    {cancelEffectiveDate:'2027-02-30'},{priceChanges:[{effectiveDate:'2027-03-01',amountCents:0}]},
     {pauses:[{from:'2027-03-01',until:'2027-04-01'},{from:'2027-03-15',until:'2027-05-01'}]}])
     assert.throws(()=>run({...base,...patch}),RangeError);
   assert.throws(()=>project({asOf:'2027-01-01',subscriptions:[base,base]}),RangeError);
@@ -44,4 +44,9 @@ test('projection is deterministic and never mutates or creates cash entries',()=
   assert.deepEqual(project({...input,subscriptions:[...input.subscriptions].reverse()}),r);
   assert.equal(JSON.stringify(input),before);
   assert.equal(r.entries,undefined);
+});
+
+test('cancellation before first paid renewal avoids all projected charges',()=>{
+  assert.equal(run({...base,cancelEffectiveDate:'2027-01-15'}).totalEstimatedCents,0);
+  assert.equal(run({...base,cancelEffectiveDate:'2027-01-31'}).occurrences.length,0);
 });
