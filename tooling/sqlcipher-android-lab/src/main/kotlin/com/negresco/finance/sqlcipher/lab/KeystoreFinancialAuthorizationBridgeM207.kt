@@ -16,7 +16,10 @@ internal class FinancialDiagnosticWindowM207(private val nowMillis:()->Long) {
   private val started=nowMillis()
   private val revoked=AtomicBoolean(false)
   fun revoke() { revoked.set(true) }
-  fun current():Boolean = !revoked.get() && (nowMillis()-started) in 0L until 30_000L
+  fun current():Boolean {
+    if((nowMillis()-started) !in 0L until 30_000L) revoked.set(true)
+    return !revoked.get()
+  }
 }
 
 /** Isolated Android lab. Only checks strict integrity against an independently
