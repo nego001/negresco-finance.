@@ -30,7 +30,17 @@ main = sources[0]
 s = main.read_text()
 s, n = re.subn(r'(override\s+fun\s+getUseDeveloperSupport\(\)\s*:\s*Boolean\s*=\s*)BuildConfig\.DEBUG', r'\g<1>false', s)
 assert n == 1, "unexpected generated React host template"
+# Force the local bundle rather than the default Metro entry. Use the SDK 54
+# legacy host for this disposable Debug QA build only; do not change Release.
+anchor = "override fun getUseDeveloperSupport(): Boolean = false"
+assert s.count(anchor) == 1
+s = s.replace(anchor, anchor + '\n    override fun getJSBundleFile(): String = "assets://index.android.bundle"')
 main.write_text(s)
+props = Path("android/gradle.properties")
+s = props.read_text()
+s, n = re.subn(r"(?m)^newArchEnabled=true\s*$", "newArchEnabled=false\n", s)
+assert n == 1, "unexpected new architecture setting"
+props.write_text(s)
 ns = "http://schemas.android.com/apk/res/android"
 tools = "http://schemas.android.com/tools"
 ET.register_namespace("android", ns)
@@ -69,7 +79,7 @@ cd android
 chmod +x gradlew
 sed -i '/^networkTimeout=/d' gradle/wrapper/gradle-wrapper.properties
 printf 'networkTimeout=60000\n' >> gradle/wrapper/gradle-wrapper.properties
-./gradlew :app:assembleDebug --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a
+./gradlew :app:assembleDebug --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,x86_64
 apk=app/build/outputs/apk/debug/app-debug.apk
 test -s "$apk"
 signer="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)"
@@ -81,7 +91,26 @@ python3 "$repo/tooling/android/phase1_qa_manifest.py" "$RUNNER_TEMP/qa-manifest-
 unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/qa-embedded.bundle"
 grep -aFq 'financeira nativa' "$RUNNER_TEMP/qa-embedded.bundle"
 unzip -Z1 "$apk" > "$RUNNER_TEMP/qa-apk-entries.txt"
-grep -Eq '^lib/arm64-v8a/libsqlcipher\.so$' "$RUNNER_TEMP/qa-apk-entries.txt"
+grep -Eq '^lib/arm64-v8a/libsqlcipher\.so
+out="$RUNNER_TEMP/negresco-phase1-physical-qa"
+mkdir -p "$out"
+cp "$apk" "$out/Negresco-Finance-Phase1-QA-arm64.apk"
+"$signer" verify --verbose --print-certs "$out/Negresco-Finance-Phase1-QA-arm64.apk" > "$out/signature.txt"
+cp "$RUNNER_TEMP/qa-manifest-tree.txt" "$out/manifest-tree.txt"
+printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a,x86_64\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
+(cd "$out" && sha256sum Negresco-Finance-Phase1-QA-arm64.apk > SHA256SUMS)
+git -C "$repo" diff --exit-code -- apps/mobile
+ "$RUNNER_TEMP/qa-apk-entries.txt"
+grep -Eq '^lib/x86_64/libsqlcipher\.so
+out="$RUNNER_TEMP/negresco-phase1-physical-qa"
+mkdir -p "$out"
+cp "$apk" "$out/Negresco-Finance-Phase1-QA-arm64.apk"
+"$signer" verify --verbose --print-certs "$out/Negresco-Finance-Phase1-QA-arm64.apk" > "$out/signature.txt"
+cp "$RUNNER_TEMP/qa-manifest-tree.txt" "$out/manifest-tree.txt"
+printf 'candidate=%s\nbuild_commit=%s\nvariant=debug\npackage=com.negresco.finance.phase1qa\narchitecture=arm64-v8a\nphysical_qa=NOT_EXECUTED\n' "$candidate" "$(git rev-parse HEAD)" > "$out/provenance.txt"
+(cd "$out" && sha256sum Negresco-Finance-Phase1-QA-arm64.apk > SHA256SUMS)
+git -C "$repo" diff --exit-code -- apps/mobile
+ "$RUNNER_TEMP/qa-apk-entries.txt"
 out="$RUNNER_TEMP/negresco-phase1-physical-qa"
 mkdir -p "$out"
 cp "$apk" "$out/Negresco-Finance-Phase1-QA-arm64.apk"
