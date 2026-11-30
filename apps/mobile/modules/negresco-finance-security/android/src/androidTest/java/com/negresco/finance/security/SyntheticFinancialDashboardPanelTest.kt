@@ -64,7 +64,7 @@ class SyntheticFinancialDashboardPanelTest {
       fields[2].setText("3")
       val button=goalChildren.filterIsInstance<Button>().single()
       assertTrue(button.performClick())
-      val result=goalChildren.last() as TextView
+      val result=goalChildren[goalChildren.indexOf(button)+1] as TextView
       assertTrue(result.text.toString().contains("contribuição mensal necessária: R$ 25,00"))
       panel.clear()
       assertTrue(fields.all { it.text.isEmpty() && !it.isEnabled })
@@ -73,6 +73,28 @@ class SyntheticFinancialDashboardPanelTest {
       button.performClick()
       assertTrue(result.text.isEmpty())
       assertEquals(View.GONE,panel.view.visibility)
+      assertEquals(0,panel.view.childCount)
+      val projection=SyntheticFinancialInsights.Projection(selected,
+        (3L downTo 1L).map { selected.minusMonths(it) },
+        SyntheticFinancialDashboard.Totals(100000,70000),20000,40000)
+      val withHistory=insights.copy(projection=projection)
+      panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,true,withHistory))
+      assertFalse((0 until panel.view.childCount).any { panel.view.getChildAt(it) is EditText })
+      panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,false,withHistory))
+      val scenarioChildren=(0 until panel.view.childCount).map { panel.view.getChildAt(it) }
+      val scenarioFields=scenarioChildren.filterIsInstance<EditText>().takeLast(4)
+      assertEquals(7,scenarioChildren.filterIsInstance<EditText>().size)
+      listOf("20","10","150","3").forEachIndexed { i,value -> scenarioFields[i].setText(value) }
+      val scenarioButton=scenarioChildren.filterIsInstance<Button>().single { it.text=="Simular cenário" }
+      assertTrue(scenarioButton.performClick())
+      val scenarioResult=scenarioChildren[scenarioChildren.indexOf(scenarioButton)+1] as TextView
+      assertTrue(scenarioResult.text.toString().contains("Resultado acumulado: - R$ 60,00"))
+      panel.clear()
+      assertTrue(scenarioFields.all { it.text.isEmpty() && !it.isEnabled })
+      assertTrue(scenarioResult.text.isEmpty())
+      assertFalse(scenarioButton.isEnabled)
+      scenarioButton.performClick()
+      assertTrue(scenarioResult.text.isEmpty())
       assertEquals(0,panel.view.childCount)
     }
   }
