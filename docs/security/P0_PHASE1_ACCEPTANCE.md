@@ -30,7 +30,7 @@ Record candidate SHA, APK SHA-256, signing certificate, build variant, device mo
 ## Remaining security boundaries
 
 - Software-key instrumentation is not physical biometric consent.
-- Legacy optional table absence and whole-database rollback cannot be independently distinguished from valid older state. No independent anti-rollback or certified power-loss protection.
+- New saved demos require schema version 1 and all four financial tables. A legacy version 0 or missing mandatory table blocks authenticated opening without automatic repair or migration. Two new instrumentation tests cover these denials. A whole-database rollback to a valid version 1 remains indistinguishable without independent authority; no certified power-loss protection.
 - Real user data, migration, production authority and release publication remain prohibited. External PDF is plaintext after explicit consent.
 - Actual process-kill at intermediate commit boundaries requires separate controlled evidence.
 
