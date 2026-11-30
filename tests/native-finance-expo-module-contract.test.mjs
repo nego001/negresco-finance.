@@ -18,7 +18,8 @@ const executableModule = module
 test('Phase1 local Expo module is Android-only and registered with explicit module name', () => {
   assert.deepEqual(definition.platforms, ['android']);
   assert.deepEqual(definition.android.modules,
-    ['com.negresco.finance.security.NegrescoFinanceSecurityV1Module']);
+    ['com.negresco.finance.security.NegrescoFinanceSecurityV1Module',
+     'com.negresco.finance.security.NegrescoFinancePreviewModule']);
   assert.match(module, /class NegrescoFinanceSecurityV1Module : Module\(\)/);
   assert.match(module, /Name\("NegrescoFinanceSecurityV1"\)/);
   // Expo SDK 54 uses ExpoModulesCorePlugin.gradle; the newer Gradle plugin

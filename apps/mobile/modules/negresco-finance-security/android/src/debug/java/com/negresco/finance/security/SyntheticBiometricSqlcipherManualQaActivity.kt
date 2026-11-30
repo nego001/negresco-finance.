@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.biometric.BiometricManager
@@ -37,6 +38,8 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
   private var observer: ((String) -> Unit)? = null
   private lateinit var label: TextView
   private lateinit var button: Button
+  private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
+  private var pendingPresets: Set<SyntheticDebugFinancialLedger.Preset> = emptySet()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -45,17 +48,34 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
       setPadding(32, 48, 32, 32)
     }
     label = TextView(this).apply {
-      text = "DEBUG QA: duas biometrias, somente banco fictício"
+      text = "DEBUG QA: demonstração financeira, duas biometrias, somente banco fictício"
       textSize = 18f
     }
     button = Button(this).apply {
-      text = "Iniciar teste nativo (sem dados financeiros)"
+      text = "Abrir demonstração financeira protegida"
       setOnClickListener { startManualQa(null) }
     }
     layout.addView(label, LinearLayout.LayoutParams(
       ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     layout.addView(button, LinearLayout.LayoutParams(
       ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    for (preset in SyntheticDebugFinancialLedger.Preset.entries) {
+      val choice = CheckBox(this).apply {
+        text = preset.label
+        isChecked = false
+        isSaveEnabled = false
+      }
+      choices[preset] = choice
+      layout.addView(choice)
+    }
+    layout.addView(Button(this).apply {
+      text = "Demonstração salva entre sessões"
+      setOnClickListener {
+        if (!active) startActivity(android.content.Intent(
+          this@SyntheticBiometricSqlcipherManualQaActivity,
+          SyntheticDebugPersistentFinanceActivity::class.java))
+      }
+    })
     setContentView(layout)
   }
 
@@ -96,6 +116,10 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
         finishQa("HOLD_NO_STRONG_BIOMETRIC")
         return
       }
+      // Bind the chosen fixed entries before either biometric callback.
+      pendingPresets = choices.filterValues { it.isChecked }.keys.toSet()
+      choices.values.forEach { it.isEnabled = false }
+      label.text = "DEBUG QA: confirme as duas biometrias para gravar e conferir os lançamentos fictícios."
       System.loadLibrary("sqlcipher")
       val temp = File(cacheDir, "negresco_qa_sqlcipher_" + UUID.randomUUID())
       check(temp.mkdirs()) { "isolated QA folder unavailable" }
@@ -157,24 +181,26 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
   }
 
   private fun firstApproved(cipher: Cipher) {
-    val password = (UUID.randomUUID().toString() + UUID.randomUUID())
-      .toByteArray(Charsets.UTF_8)
+    val password = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
     try {
       // A callback alone is not permission: AndroidKeyStore must doFinal.
       val ciphertext = cipher.doFinal(password)
       val iv = cipher.iv.copyOf()
       val file = File(requireNotNull(root), "synthetic.db")
-      val database = SQLiteDatabase.openOrCreateDatabase(
-        file, password.toString(Charsets.UTF_8), null, null, null)
+      check(file.createNewFile())
+      val database = SQLiteDatabase.openDatabase(file.absolutePath, password, null,
+        SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY, null)
       try {
         database.execSQL("CREATE TABLE fixture(text TEXT NOT NULL)")
         database.execSQL("INSERT INTO fixture(text) VALUES (?)",
           arrayOf("test-not-money"))
+        SyntheticDebugFinancialLedger.createDemo(database)
+        if (pendingPresets.isNotEmpty()) SyntheticDebugFinancialLedger.appendPresets(database, pendingPresets)
       } finally { database.close() }
       encrypted = ciphertext
       nonce = iv
     } finally {
-      password.fill(0) // SQLCipher JVM String copy cannot be guaranteed erased.
+      password.fill(0) // Provider-owned native buffers are outside this wipe guarantee.
     }
     button.post {
       if (!active) return@post
@@ -198,15 +224,18 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
       }
       // Never openOrCreate here: missing/wrong-key databases remain blocked.
       val db = SQLiteDatabase.openDatabase(file.absolutePath,
-        secret.toString(Charsets.UTF_8), null,
-        SQLiteDatabase.OPEN_READONLY, null, null)
-      val valid = try {
-        db.rawQuery("SELECT text FROM fixture", null).use { cursor ->
-          cursor.moveToFirst() && cursor.getString(0) == "test-not-money"
+        secret, null, SQLiteDatabase.OPEN_READONLY, null)
+      val summary = try {
+        val valid = db.rawQuery("SELECT text FROM fixture", null).use { cursor ->
+          cursor.moveToFirst() && cursor.getString(0) == "test-not-money" && !cursor.moveToNext()
         }
+        if (valid) SyntheticDebugFinancialLedger.summary(SyntheticDebugFinancialLedger.readDemo(db, pendingPresets), pendingPresets) else null
       } finally { db.close() }
-      finishQa(if (valid) "PASS_DEBUG_BIOMETRIC_SQLCIPHER_ONLY"
+      finishQa(if (summary != null) "PASS_DEBUG_BIOMETRIC_SQLCIPHER_ONLY"
         else "DENY_SYNTHETIC_MISMATCH")
+      if (summary != null && label.text == "DEBUG QA: PASS_DEBUG_BIOMETRIC_SQLCIPHER_ONLY") {
+        label.append("\n\n" + summary)
+      }
     } finally { secret.fill(0) }
   }
 
@@ -214,6 +243,8 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
     ++epoch
     active = false
     consumed = true
+    pendingPresets = emptySet()
+    choices.values.forEach { it.isEnabled = true }
     prompt?.cancelAuthentication()
     prompt = null
     encrypted?.fill(0)
@@ -256,6 +287,7 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
 
   override fun onStop() {
     if (active) finishQa("DENY_BACKGROUND")
+    else if (::label.isInitialized) label.text = "DEBUG QA: demonstração financeira, somente banco fictício"
     super.onStop()
   }
 

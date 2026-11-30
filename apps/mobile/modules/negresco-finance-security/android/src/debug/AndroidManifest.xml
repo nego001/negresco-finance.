@@ -14,6 +14,12 @@
       android:exported="false"
       android:label="Negresco SQLCipher biometric QA (DEBUG)"
       android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    <!-- DEBUG ONLY: explicit persistent synthetic finance, no external entry. -->
+    <activity
+      android:name="com.negresco.finance.security.SyntheticDebugPersistentFinanceActivity"
+      android:exported="false"
+      android:label="Negresco saved demo (DEBUG)"
+      android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     <!-- DEBUG ONLY; runs real SIGKILL in a dedicated remote process.
          Not exported, and absolutely absent from Release. -->
     <service

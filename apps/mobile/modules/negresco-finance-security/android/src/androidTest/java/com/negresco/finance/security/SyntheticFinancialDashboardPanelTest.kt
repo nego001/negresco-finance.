@@ -1,0 +1,57 @@
+package com.negresco.finance.security
+
+import android.view.View
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.time.YearMonth
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class SyntheticFinancialDashboardPanelTest {
+  @Test fun barsUseCommonScaleAndHandleZeroWithoutOverflow() {
+    assertEquals(0,SyntheticFinancialDashboardPanel.scale(0,0))
+    assertEquals(0,SyntheticFinancialDashboardPanel.scale(0,500))
+    assertEquals(2500,SyntheticFinancialDashboardPanel.scale(125,500))
+    assertEquals(10000,SyntheticFinancialDashboardPanel.scale(100_000_000_000L,100_000_000_000L))
+    assertEquals(9999,SyntheticFinancialDashboardPanel.scale(99_999_999_999L,100_000_000_000L))
+    assertTrue(runCatching { SyntheticFinancialDashboardPanel.scale(1,0) }.isFailure)
+    assertTrue(runCatching { SyntheticFinancialDashboardPanel.scale(-1,10) }.isFailure)
+  }
+
+  @Test fun nativePanelShowsExactLabelsAndClearsAllViews() {
+    val instrumentation=InstrumentationRegistry.getInstrumentation()
+    instrumentation.runOnMainSync {
+      val panel=SyntheticFinancialDashboardPanel(instrumentation.targetContext)
+      val selected=YearMonth.of(2026,11)
+      val base=SyntheticDebugFinancialLedger.Overview(listOf(
+        SyntheticDebugFinancialLedger.Entry(1,100000,SyntheticDebugFinancialLedger.Category.SALARY),
+        SyntheticDebugFinancialLedger.Entry(2,12500,SyntheticDebugFinancialLedger.Category.FOOD),
+        SyntheticDebugFinancialLedger.Entry(3,7500,SyntheticDebugFinancialLedger.Category.TRANSPORT)),100000,20000)
+      fun row(n:Int,cents:Long,category:SyntheticEntryDraft.Category)=SyntheticCustomEntryLedger.Row(
+        "00000000-0000-0000-0000-%012d".format(java.util.Locale.ROOT,n),
+        SyntheticEntryDraft.Entry(cents,category,"Teste fictício",selected.atDay(1)))
+      val rows=listOf(row(1,10000,SyntheticEntryDraft.Category.SALARY),
+        row(2,2500,SyntheticEntryDraft.Category.FOOD),row(3,7500,SyntheticEntryDraft.Category.TRANSPORT))
+      val report=SyntheticFinancialDashboard.build(base,SyntheticCustomEntryLedger.Snapshot(rows,10000,10000),selected)
+      assertEquals(View.GONE,panel.view.visibility)
+      panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,true))
+      assertEquals(View.VISIBLE,panel.view.visibility)
+      val children=(0 until panel.view.childCount).map { panel.view.getChildAt(it) }
+      val labels=children.filterIsInstance<TextView>().map { it.text.toString() }
+      assertTrue(labels.any { it.contains("Operação pendente") })
+      assertTrue(labels.any { it.contains("Saldo geral: R$ 800,00") })
+      val bars=children.filterIsInstance<ProgressBar>()
+      assertEquals(14,bars.size)
+      assertEquals(listOf(10000,10000,2500,7500),bars.takeLast(4).map { it.progress })
+      panel.render(SyntheticDebugPersistentLedger.DashboardSnapshot(report,false))
+      assertEquals(children.size-1,panel.view.childCount)
+      panel.clear()
+      assertEquals(View.GONE,panel.view.visibility)
+      assertEquals(0,panel.view.childCount)
+    }
+  }
+}

@@ -21,6 +21,7 @@ import {useLocalAppLock} from './security/useLocalAppLock';
 import {runKeystoreProbe, type KeystoreProbeResult} from './security/keystoreProbe';
 import {inspectNativeFinanceReadiness, type NativeFinanceReadiness} from './security/nativeFinanceReadiness';
 import {getOptionalNativeFinanceDiagnosticHost} from './modules/negresco-finance-security/src/NegrescoFinanceSecurityV1';
+import {openNativeFinancialPreview} from './modules/negresco-finance-security/src/NegrescoFinancePreview';
 import * as LocalAuthentication from 'expo-local-authentication';
 import {LocalLockScreen} from './components/LocalLockScreen';
 import {ProtectedScreenCapture,shouldProtectScreenCapture} from './components/ProtectedScreenCapture';
@@ -223,6 +224,18 @@ function AppContent() {
   // Read the latest lock state from async PDF continuations, not a stale closure.
   const lockStatusRef=useRef(localLock.status);
   lockStatusRef.current=localLock.status;
+  const previewLaunching=useRef(false);
+  const [previewLaunchFailed,setPreviewLaunchFailed]=useState(false);
+  const launchFinancialPreview=async()=>{
+    if(!__DEV__||Platform.OS!=='android'||AppState.currentState!=='active'||
+       (lockStatusRef.current!=='off'&&lockStatusRef.current!=='unlocked')||previewLaunching.current)return;
+    previewLaunching.current=true;
+    setPreviewLaunchFailed(false);
+    try{
+      const opened=await openNativeFinancialPreview();
+      if(!opened&&AppState.currentState==='active')setPreviewLaunchFailed(true);
+    }finally{previewLaunching.current=false;}
+  };
   const [keystoreProbeBusy,setKeystoreProbeBusy]=useState(false);
   const [keystoreProbeResult,setKeystoreProbeResult]=useState<KeystoreProbeResult|null>(null);
   const keystoreProbeEpoch=useRef(0);
@@ -492,6 +505,14 @@ function AppContent() {
         
         <View style={s.sectionHeading}><Text style={s.sectionTitle}>Explore seu espaço</Text><Text style={s.sectionCaption}>07 MÓDULOS</Text></View>
         <View style={s.grid}>{sections.map(x=><Tap key={x.name} title={x.name} subtitle={compact?undefined:x.description} glyph={x.glyph} onPress={()=>nav(x.name)} style={compact?{minHeight:115}:undefined}/>)}</View>
+        {__DEV__&&Platform.OS==='android'&&<View style={s.visualFeature}>
+          <Text style={s.visualFeatureTitle}>Demonstração financeira nativa · Debug</Text>
+          <Text style={s.visualFeatureBody}>Três lançamentos fictícios em SQLCipher, protegidos por duas confirmações biométricas. Não use dados pessoais.</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir demonstração financeira nativa" onPress={launchFinancialPreview} style={[s.actionButton,{backgroundColor:'#244876',marginTop:13}]}>
+            <Text style={s.actionText}>Abrir demonstração protegida</Text>
+          </TouchableOpacity>
+          {previewLaunchFailed&&<Text style={s.visualFeatureBody}>Demonstração nativa indisponível nesta compilação.</Text>}
+        </View>}
         <Notice title="Construído para evoluir" body="Prévia segura: sem contas conectadas e sem movimentações financeiras reais."/>
       </>:page==='Pix'?<>
         <Text style={s.kicker}>TRANSFERÊNCIAS</Text><Text style={s.heading}>Pix do seu jeito.</Text><Text style={s.description}>Tudo preparado para uma experiência rápida e transparente.</Text>
