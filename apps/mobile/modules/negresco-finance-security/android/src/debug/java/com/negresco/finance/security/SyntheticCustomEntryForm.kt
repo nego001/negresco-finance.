@@ -31,7 +31,7 @@ internal class SyntheticCustomEntryForm(context: Context,onSubmit: () -> Unit) {
     setSingleLine(true); isSaveEnabled=false
   }
   private val date=EditText(context).apply {
-    hint="Data (dd/mm/aaaa)"
+    hint="Data (dd/mm/aaaa ou 8 dígitos)"
     filters=arrayOf(InputFilter.LengthFilter(10))
     setSingleLine(true); isSaveEnabled=false
   }
@@ -48,7 +48,7 @@ internal class SyntheticCustomEntryForm(context: Context,onSubmit: () -> Unit) {
   }
   fun prepare(): SyntheticCustomEntryAttempt.Pending {
     attempt.pending?.let { return it }
-    return attempt.prepare(SyntheticEntryDraft.parse(amount.text.toString(),
+    return attempt.prepare(SyntheticEntryDraft.parseForm(amount.text.toString(),
       categories[category.selectedItemPosition],description.text.toString(),date.text.toString()))
   }
   fun markDispatched(pending:SyntheticCustomEntryAttempt.Pending) = attempt.markDispatched(pending)
