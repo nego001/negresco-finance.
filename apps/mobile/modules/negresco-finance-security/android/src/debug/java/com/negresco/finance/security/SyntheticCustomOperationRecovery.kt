@@ -40,13 +40,18 @@ internal object SyntheticCustomOperationRecovery {
     "SELECT type FROM sqlite_master WHERE name=?",arrayOf(TABLE)).use {
       if(!it.moveToFirst()) false else { check(it.getString(0)=="table" && !it.moveToNext()); true }
     }
+  internal fun initialize(db:SQLiteDatabase) { check(!present(db)); db.execSQL(CREATE) }
   fun read(db:SQLiteDatabase):Record? {
     if(!present(db)) return null
     return db.rawQuery("""SELECT singleton,operation_id,kind,target_id,revision,cents,category,description,entry_date,phase,
       typeof(singleton),typeof(operation_id),typeof(kind),typeof(target_id),typeof(revision),
       typeof(cents),typeof(category),typeof(description),typeof(entry_date),typeof(phase)
       FROM synthetic_recovery_v1 LIMIT 2""",null).use { c ->
-      if(!c.moveToFirst()) error("empty recovery table")
+      if(!c.moveToFirst()) {
+        check(SyntheticFinancialSchema.version(db)==1)
+        check(SyntheticCustomEntryLedger.read(db).rows.isEmpty() && SyntheticCustomEntryChanges.read(db).events.isEmpty())
+        return@use null
+      }
       check(c.getLong(0)==1L && c.getString(10)=="integer" &&
         c.getString(14)=="integer" && c.getString(15)=="integer" &&
         listOf(11,12,13,16,17,18,19).all { c.getString(it)=="text" })
