@@ -172,6 +172,18 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
       else summary
     }
 
+  fun periodPdf(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    period:SyntheticFinancialPeriodReport.Period):ByteArray =
+    withSaved(authenticatedDecryptor,expectedEnvelope,false) { database ->
+      val (base,_) = SyntheticDebugFinancialLedger.readSavedDemo(database)
+      val active = SyntheticCustomEntryChanges.read(database).active
+      val status = SyntheticCustomOperationRecovery.read(database)
+      check(status?.phase != SyntheticCustomOperationRecovery.Phase.PENDING) {
+        "recover pending operation before export"
+      }
+      SyntheticFinancialReportPdf.render(SyntheticFinancialPeriodReport.build(base,active,period))
+    }
+
   private fun <T> withSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
     writable:Boolean, work:(SQLiteDatabase)->T): T = locked {
     check(state() == State.READY && expectedEnvelope.size == 60)
