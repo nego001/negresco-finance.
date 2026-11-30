@@ -31,7 +31,9 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var read: Button
   private lateinit var append: Button
   private lateinit var customForm: SyntheticCustomEntryForm
-  private enum class Action { CREATE, READ, APPEND, CUSTOM }
+  private lateinit var searchForm: SyntheticCustomEntrySearchForm
+  private lateinit var searchOutput: TextView
+  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
   private var ownsNewAlias = false
@@ -71,6 +73,10 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     layout.addView(append)
     customForm = SyntheticCustomEntryForm(this) { begin(Action.CUSTOM) }
     layout.addView(customForm.view)
+    searchForm = SyntheticCustomEntrySearchForm(this) { begin(Action.SEARCH) }
+    layout.addView(searchForm.view)
+    searchOutput = TextView(this).apply { isSaveEnabled = false }
+    layout.addView(searchOutput)
     layout.addView(Button(this).apply { text = "Voltar"; setOnClickListener { finish() } })
     setContentView(ScrollView(this).apply { addView(layout) })
     refresh()
@@ -94,6 +100,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     read.isEnabled = supported && !ownsAttempt && state == SyntheticDebugPersistentLedger.State.READY
     append.isEnabled = read.isEnabled
     customForm.refresh(read.isEnabled)
+    searchForm.refresh(read.isEnabled)
     choices.values.forEach { it.isEnabled = save.isEnabled || append.isEnabled }
     label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
@@ -111,7 +118,14 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       refresh("Selecione ao menos um lançamento fictício ainda não registrado.")
       return
     }
+    val filter = try {
+      if (action == Action.SEARCH) searchForm.prepare() else null
+    } catch (_: Exception) {
+      refresh("Confira os filtros e a página da pesquisa.")
+      return
+    }
     if (!busy.compareAndSet(false,true)) return
+    searchOutput.text = ""
     val customPending = try {
       if (action == Action.CUSTOM) customForm.prepare() else null
     } catch (_: Exception) {
@@ -167,10 +181,14 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               Action.APPEND -> "Lançamentos fictícios registrados.\n" +
                 ledger.append(cipher,requireNotNull(envelope),selected)
               Action.CUSTOM -> ledger.appendCustom(cipher,requireNotNull(envelope),requireNotNull(customPending))
+              Action.SEARCH -> ledger.searchCustom(cipher,requireNotNull(envelope),requireNotNull(filter))
             }
             if (action == Action.CUSTOM) customForm.confirmed(requireNotNull(customPending))
             if (action == Action.CREATE || action == Action.APPEND) choices.values.forEach { it.isChecked = false }
-            finishAttempt(message)
+            if (action == Action.SEARCH) {
+              finishAttempt("Pesquisa concluída. Confira o resultado abaixo.")
+              searchOutput.text = message
+            } else finishAttempt(message)
           } catch (_: Exception) { finishAttempt("Operação não confirmada. Reabra o banco para conferir o histórico antes de tentar novamente.") }
           catch (_: UnsatisfiedLinkError) { finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
         }
@@ -181,6 +199,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           Action.READ -> "DEBUG: abrir dados fictícios"
           Action.APPEND -> "DEBUG: adicionar lançamentos fictícios"
           Action.CUSTOM -> "DEBUG: registrar lançamento personalizado"
+          Action.SEARCH -> "DEBUG: consultar histórico fictício"
         })
         .setSubtitle("Confirmação biométrica por operação")
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
@@ -212,6 +231,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   }
 
   override fun onStop() {
+    searchOutput.text = ""
+    searchForm.clear()
     if (ownsAttempt) finishAttempt("Sessão encerrada. Reabra com biometria.")
     else refresh()
     super.onStop()
