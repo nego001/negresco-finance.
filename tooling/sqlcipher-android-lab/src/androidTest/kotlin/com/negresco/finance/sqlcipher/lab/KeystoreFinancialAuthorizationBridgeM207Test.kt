@@ -44,6 +44,8 @@ class KeystoreFinancialAuthorizationBridgeM207Test {
     val w=FinancialDiagnosticWindowM207 { now }
     assertTrue(w.current());now=30_099L;assertTrue(w.current())
     now=30_100L;assertFalse(w.current())
+    now=100L;assertFalse(w.current())
+    now=30_100L
     val revoked=FinancialDiagnosticWindowM207 { now }
     revoked.revoke();assertFalse(revoked.current())
     now=30_101L;assertFalse(revoked.current())
