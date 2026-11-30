@@ -185,4 +185,30 @@ class SyntheticDebugPersistentLedgerTest {
     assertTrue(reopened.searchCustom(decrypt(key,frame),frame,SyntheticCustomEntrySearch.Filter()).contains("Nenhum lançamento encontrado."))
     assertArrayEquals(frame,reopened.envelope())
   }
+
+  @Test fun dashboardReflectsEditedAndDeletedEntriesWithoutChangingStorage() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val original=SyntheticEntryDraft.parse("19,99",SyntheticEntryDraft.Category.FOOD,"Teste fictício","29/11/2026")
+    val request=SyntheticCustomEntryAttempt().prepare(original)
+    ledger.appendCustom(decrypt(key,frame),frame,request)
+    val month=java.time.YearMonth.of(2026,11)
+    val initial=ledger.dashboard(decrypt(key,frame),frame,month)
+    assertTrue(initial.contains("Alimentação: R$ 19,99 (1)"))
+    val edit=SyntheticCustomEntryChanges.Change(java.util.UUID.randomUUID().toString(),request.id,0,
+      original.copy(cents=2500,date=java.time.LocalDate.of(2026,10,29)))
+    ledger.changeCustom(decrypt(key,frame),frame,edit)
+    val edited=ledger.dashboard(decrypt(key,frame),frame,month)
+    assertTrue(edited.contains("Alimentação: R$ 0,00 (0)"))
+    assertTrue(edited.contains("2026-10 | + R$ 0,00 | - R$ 25,00"))
+    assertTrue(edited.contains("Saldo: R$ 775,00"))
+    val remove=SyntheticCustomEntryChanges.Change(java.util.UUID.randomUUID().toString(),request.id,1,null)
+    ledger.changeCustom(decrypt(key,frame),frame,remove)
+    val before=ledger.reopen(decrypt(key,frame),frame)
+    val result=ledger.dashboard(decrypt(key,frame),frame,month)
+    assertTrue(result.contains("Saldo: R$ 800,00"))
+    assertFalse(result.contains("R$ 25,00"))
+    assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
+    assertArrayEquals(frame,ledger.envelope())
+  }
 }
