@@ -1,0 +1,95 @@
+package com.negresco.finance.security
+
+import android.content.ComponentName
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.security.KeyStore
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Software wrapping key is exclusively for unattended synthetic storage tests.
+ * No AndroidKeyStore biometric consent is claimed by these tests. */
+@RunWith(AndroidJUnit4::class)
+class SyntheticDebugPersistentLedgerTest {
+  private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+  private val root get() = File(context.noBackupFilesDir, SyntheticDebugPersistentLedger.ROOT)
+
+  private fun fixture(block: (SyntheticDebugPersistentLedger, ByteArray) -> Unit) {
+    check(!root.exists())
+    val key = ByteArray(32).also { SecureRandom().nextBytes(it) }
+    try { block(SyntheticDebugPersistentLedger(context),key) }
+    finally {
+      key.fill(0)
+      if (root.exists()) assertTrue(root.deleteRecursively())
+    }
+  }
+
+  private fun encrypt(key: ByteArray): Cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
+    init(Cipher.ENCRYPT_MODE,SecretKeySpec(key,"AES"))
+    updateAAD(SyntheticDebugPersistentLedger.aad)
+  }
+  private fun decrypt(key: ByteArray,frame: ByteArray): Cipher =
+    Cipher.getInstance("AES/GCM/NoPadding").apply {
+      init(Cipher.DECRYPT_MODE,SecretKeySpec(key,"AES"),GCMParameterSpec(128,frame.copyOfRange(0,12)))
+      updateAAD(SyntheticDebugPersistentLedger.aad)
+    }
+
+  @Test fun savedDemoSurvivesNewStorageInstanceAndCannotBeOverwritten() = fixture { ledger,key ->
+    assertEquals(SyntheticDebugPersistentLedger.State.ABSENT,ledger.state())
+    ledger.provision(encrypt(key),SyntheticDebugFinancialLedger.Preset.entries.toSet())
+    val reopened = SyntheticDebugPersistentLedger(context)
+    assertEquals(SyntheticDebugPersistentLedger.State.READY,reopened.state())
+    val frame = reopened.envelope()
+    val summary = reopened.reopen(decrypt(key,frame),frame)
+    assertTrue(summary.contains("R$ 1000,00"))
+    assertTrue(summary.contains("6 registros"))
+    assertTrue(runCatching { reopened.provision(encrypt(key),emptySet()) }.isFailure)
+    assertArrayEquals(frame,reopened.envelope())
+    assertEquals(summary,reopened.reopen(decrypt(key,frame),frame))
+  }
+
+  @Test fun wrongWrappingKeyCannotOpenOrReplaceExistingDemo() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame = ledger.envelope()
+    val wrong = key.copyOf().apply { this[0] = (this[0].toInt() xor 1).toByte() }
+    try {
+      assertTrue(runCatching { ledger.reopen(decrypt(wrong,frame),frame) }.isFailure)
+      assertEquals(SyntheticDebugPersistentLedger.State.READY,ledger.state())
+      assertArrayEquals(frame,ledger.envelope())
+      assertTrue(ledger.reopen(decrypt(key,frame),frame).contains("R$ 800,00"))
+    } finally { wrong.fill(0) }
+  }
+
+  @Test fun incompleteDirectoryHoldsWithoutImplicitRecovery() = fixture { ledger,key ->
+    assertTrue(root.mkdir())
+    val residue = File(root,"wrapped.pending")
+    residue.writeBytes(byteArrayOf(1,2,3))
+    assertEquals(SyntheticDebugPersistentLedger.State.HOLD,ledger.state())
+    assertTrue(runCatching { ledger.provision(encrypt(key),emptySet()) }.isFailure)
+    assertTrue(runCatching { ledger.envelope() }.isFailure)
+    assertArrayEquals(byteArrayOf(1,2,3),residue.readBytes())
+    assertEquals(setOf("wrapped.pending"),root.list()?.toSet())
+  }
+
+  @Test fun openingSavedDemoScreenCannotProvisionKeyOrDatabase() {
+    check(!root.exists())
+    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    check(!store.containsAlias(SyntheticDebugPersistentLedger.ALIAS))
+    val info = context.packageManager.getActivityInfo(
+      ComponentName(context,SyntheticDebugPersistentFinanceActivity::class.java),0)
+    assertFalse(info.exported)
+    ActivityScenario.launch(SyntheticDebugPersistentFinanceActivity::class.java).use {
+      assertFalse(root.exists())
+      assertFalse(KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        .containsAlias(SyntheticDebugPersistentLedger.ALIAS))
+    }
+    assertFalse(root.exists())
+  }
+}
