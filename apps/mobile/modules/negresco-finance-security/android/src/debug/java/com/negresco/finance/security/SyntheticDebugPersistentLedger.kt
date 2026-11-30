@@ -141,13 +141,18 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
   fun recoverCustom(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray): String =
     accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), recover = true)
 
+  fun dashboard(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
+    month: java.time.YearMonth): String =
+    accessSaved(authenticatedDecryptor, expectedEnvelope, emptySet(), dashboardMonth = month)
+
   private fun accessSaved(authenticatedDecryptor: Cipher, expectedEnvelope: ByteArray,
     chosen: Set<SyntheticDebugFinancialLedger.Preset>,
     custom: SyntheticCustomEntryAttempt.Pending? = null,
     search: SyntheticCustomEntrySearch.Filter? = null,
     change: SyntheticCustomEntryChanges.Change? = null,
-    recover: Boolean = false): String = locked {
-    check(listOf(chosen.isNotEmpty(),custom != null,search != null,change != null,recover).count { it } <= 1)
+    recover: Boolean = false,
+    dashboardMonth: java.time.YearMonth? = null): String = locked {
+    check(listOf(chosen.isNotEmpty(),custom != null,search != null,change != null,recover,dashboardMonth != null).count { it } <= 1)
     check(state() == State.READY && expectedEnvelope.size == 60)
     val current = frame.readBytes()
     check(java.security.MessageDigest.isEqual(current, expectedEnvelope))
@@ -170,7 +175,8 @@ internal class SyntheticDebugPersistentLedger(context: Context) {
         val recovered = if (recover) SyntheticCustomOperationRecovery.recover(it) else null
         val (overview, selected) = SyntheticDebugFinancialLedger.readSavedDemo(it)
         val added = SyntheticCustomEntryChanges.read(it).active
-        val result = if (search != null) SyntheticCustomEntrySearch.summary(SyntheticCustomEntrySearch.search(added, search))
+        val result = if (dashboardMonth != null) SyntheticFinancialDashboard.summary(SyntheticFinancialDashboard.build(overview, added, dashboardMonth))
+        else if (search != null) SyntheticCustomEntrySearch.summary(SyntheticCustomEntrySearch.search(added, search))
         else if (added.rows.isEmpty()) SyntheticDebugFinancialLedger.summary(overview, selected)
         else combinedSummary(overview, added)
         val status = SyntheticCustomOperationRecovery.read(it)
