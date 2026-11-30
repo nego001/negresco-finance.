@@ -95,4 +95,21 @@ class SyntheticHistoryResultsPanelTest {
       assertTrue(form.select(row.copy(revision=3)))
     }
   }
+
+  @Test fun exactAbsenceInspectionReleasesRejectedMutationWithoutChangingOtherAttempt() {
+    InstrumentationRegistry.getInstrumentation().runOnMainSync {
+      val form=SyntheticCustomEntryChangeForm(InstrumentationRegistry.getInstrumentation().targetContext) {}
+      assertTrue(form.select(row))
+      val pending=form.prepare(false)
+      form.markDispatched(pending)
+      val request=requireNotNull(form.uncertainRequest())
+      form.resolve(SyntheticCustomOperationRecovery.Inspection(request.copy(revision=3),SyntheticCustomOperationRecovery.Resolution.ABSENT))
+      assertSame(pending,form.prepare(false))
+      form.resolve(SyntheticCustomOperationRecovery.Inspection(request,SyntheticCustomOperationRecovery.Resolution.PENDING))
+      assertSame(pending,form.prepare(false))
+      form.resolve(SyntheticCustomOperationRecovery.Inspection(request,SyntheticCustomOperationRecovery.Resolution.ABSENT))
+      assertNull(form.uncertainRequest())
+      assertTrue(form.select(row.copy(revision=3)))
+    }
+  }
 }
