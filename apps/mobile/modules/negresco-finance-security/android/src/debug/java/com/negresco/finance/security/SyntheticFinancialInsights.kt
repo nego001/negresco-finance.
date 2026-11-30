@@ -48,9 +48,12 @@ internal object SyntheticFinancialInsights {
     val history=(1L..3L).flatMap { grouped[month.minusMonths(it)].orEmpty() }.filter(::expense)
     // At least three observations, same category, prior three calendar months.
     // Conservative upper median, at least twice baseline and R$50 above it.
+    val samples=history.groupBy { it.entry.category }.mapValues { (_,rows) ->
+      rows.map { it.entry.cents }.sorted()
+    }
     val unusual=current.mapNotNull { row ->
       val e=row.entry
-      val sample=history.filter { it.entry.category==e.category }.map { it.entry.cents }.sorted()
+      val sample=samples[e.category].orEmpty()
       if(sample.size<3) null else {
         val median=sample[sample.size/2]
         if(e.cents>=median*2 && e.cents-median>=5000)
