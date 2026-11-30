@@ -200,3 +200,14 @@ tasks.register<JavaExec>("nativeFinancialAuthorizationCheckM206") {
 tasks.named("policyCheck") {
   dependsOn("nativeFinancialAuthorizationCheckM206")
 }
+
+tasks.register<JavaExec>("secureStorageProvisioningCheckM210") {
+  group = "verification"
+  description = "Exhaustive non-destructive provisioning policy model"
+  dependsOn(tasks.named("testClasses"))
+  classpath = sourceSets["test"].runtimeClasspath
+  mainClass.set("com.negresco.finance.security.SecureStorageProvisioningM210TestKt")
+}
+tasks.named("policyCheck") {
+  dependsOn("secureStorageProvisioningCheckM210")
+}
