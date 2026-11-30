@@ -76,7 +76,7 @@ class SyntheticBiometricSqlcipherManualQaActivity : FragmentActivity() {
           SyntheticDebugPersistentFinanceActivity::class.java))
       }
     })
-    setContentView(android.widget.ScrollView(this).apply { addView(layout) })
+    setContentView(layout)
   }
 
   private fun store() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
