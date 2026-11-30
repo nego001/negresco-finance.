@@ -59,4 +59,40 @@ class SyntheticHistoryResultsPanelTest {
       assertTrue(form.select(row.copy(revision=3)))
     }
   }
+
+  @Test fun cancelledUndispatchedDraftCanBeChangedButDispatchedDraftRetainsIdentity() {
+    val attempt=SyntheticCustomEntryAttempt()
+    val first=attempt.prepare(row.entry)
+    assertTrue(attempt.cancelBeforeDispatch())
+    val second=attempt.prepare(row.entry.copy(cents=2000))
+    assertNotEquals(first.id,second.id)
+    attempt.markDispatched(second)
+    assertFalse(attempt.cancelBeforeDispatch())
+    assertSame(second,attempt.prepare(second.entry))
+    attempt.confirmed(second)
+    assertNull(attempt.pending)
+  }
+
+  @Test fun formCancellationAndRecoveryRequireExactReceipt() {
+    val instrumentation=InstrumentationRegistry.getInstrumentation()
+    instrumentation.runOnMainSync {
+      val form=SyntheticCustomEntryChangeForm(instrumentation.targetContext) {}
+      assertTrue(form.select(row))
+      val first=form.prepare(false)
+      assertTrue(form.cancelBeforeDispatch())
+      assertTrue(form.select(row))
+      val second=form.prepare(false)
+      assertNotEquals(first.operationId,second.operationId)
+      form.markDispatched(second)
+      assertFalse(form.cancelBeforeDispatch())
+      val receipt=SyntheticCustomOperationRecovery.Record(
+        SyntheticCustomOperationRecovery.correction(second),SyntheticCustomOperationRecovery.Phase.COMMITTED)
+      form.reconcile(receipt.copy(phase=SyntheticCustomOperationRecovery.Phase.PENDING))
+      assertSame(second,form.prepare(false))
+      form.reconcile(receipt.copy(request=receipt.request.copy(revision=3)))
+      assertSame(second,form.prepare(false))
+      form.reconcile(receipt)
+      assertTrue(form.select(row.copy(revision=3)))
+    }
+  }
 }
