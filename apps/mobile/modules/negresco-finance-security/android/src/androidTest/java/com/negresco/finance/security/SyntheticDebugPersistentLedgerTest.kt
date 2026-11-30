@@ -211,4 +211,24 @@ class SyntheticDebugPersistentLedgerTest {
     assertEquals(before,ledger.reopen(decrypt(key,frame),frame))
     assertArrayEquals(frame,ledger.envelope())
   }
+
+  @Test fun typedDashboardUsesSameVerifiedStorageAndRejectsWrongKey() = fixture { ledger,key ->
+    ledger.provision(encrypt(key),emptySet())
+    val frame=ledger.envelope()
+    val month=java.time.YearMonth.of(2026,11)
+    val entry=SyntheticEntryDraft.parse("25,01",SyntheticEntryDraft.Category.FOOD,"Teste fictício","29/11/2026")
+    val request=SyntheticCustomEntryAttempt().prepare(entry)
+    ledger.appendCustom(decrypt(key,frame),frame,request)
+    val snapshot=ledger.dashboardSnapshot(decrypt(key,frame),frame,month)
+    assertEquals(77499L,snapshot.report.overall.balance)
+    assertEquals(2501L,snapshot.report.selected.totals.expense)
+    assertFalse(snapshot.pending)
+    assertEquals(SyntheticFinancialDashboard.summary(snapshot.report),ledger.dashboard(decrypt(key,frame),frame,month))
+    val wrong=key.copyOf().apply { this[0]=(this[0].toInt() xor 1).toByte() }
+    try {
+      assertTrue(runCatching { ledger.dashboardSnapshot(decrypt(wrong,frame),frame,month) }.isFailure)
+    } finally { wrong.fill(0) }
+    assertEquals(snapshot,ledger.dashboardSnapshot(decrypt(key,frame),frame,month))
+    assertArrayEquals(frame,ledger.envelope())
+  }
 }
