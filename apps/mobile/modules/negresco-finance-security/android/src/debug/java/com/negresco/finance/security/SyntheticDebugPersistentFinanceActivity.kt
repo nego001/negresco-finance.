@@ -38,7 +38,11 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   private lateinit var dashboardButton: Button
   private lateinit var dashboardMonth: android.widget.EditText
   private lateinit var dashboardPanel: SyntheticFinancialDashboardPanel
-  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER, DASHBOARD }
+  private lateinit var reportFrom: android.widget.EditText
+  private lateinit var reportTo: android.widget.EditText
+  private lateinit var reportButton: Button
+  private lateinit var reportOutput: TextView
+  private enum class Action { CREATE, READ, APPEND, CUSTOM, SEARCH, EDIT, DELETE, RECOVER, DASHBOARD, REPORT }
   private val choices = linkedMapOf<SyntheticDebugFinancialLedger.Preset, CheckBox>()
   private var ownsAttempt = false
   private var ownsNewAlias = false
@@ -91,6 +95,19 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     layout.addView(dashboardButton)
     dashboardPanel = SyntheticFinancialDashboardPanel(this)
     layout.addView(dashboardPanel.view)
+    fun dateField(hintText:String)=android.widget.EditText(this).apply {
+      hint=hintText; setSingleLine(true)
+      filters=arrayOf(android.text.InputFilter.LengthFilter(10))
+      isSaveEnabled=false
+    }
+    reportFrom=dateField("Relatório: início (dd/mm/aaaa)")
+    reportTo=dateField("Relatório: fim (dd/mm/aaaa)")
+    reportButton=Button(this).apply {
+      text="Consultar relatório com biometria"
+      setOnClickListener { begin(Action.REPORT) }
+    }
+    reportOutput=TextView(this).apply { isSaveEnabled=false }
+    layout.addView(reportFrom); layout.addView(reportTo); layout.addView(reportButton); layout.addView(reportOutput)
     customForm = SyntheticCustomEntryForm(this) { begin(Action.CUSTOM) }
     layout.addView(customForm.view)
     searchForm = SyntheticCustomEntrySearchForm(this) { begin(Action.SEARCH) }
@@ -132,6 +149,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     recoverButton.isEnabled = read.isEnabled
     dashboardButton.isEnabled = read.isEnabled
     dashboardMonth.isEnabled = read.isEnabled
+    listOf(reportFrom,reportTo,reportButton).forEach { it.isEnabled=read.isEnabled }
     choices.values.forEach { it.isEnabled = save.isEnabled || append.isEnabled }
     label.text = "DEBUG: somente valores fictícios.\n" + (if (!supported) "Requer Android 11 ou superior." else message ?: when(state) {
       SyntheticDebugPersistentLedger.State.ABSENT -> "Nenhuma demonstração salva."
@@ -145,6 +163,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     if (ownsAttempt || isFinishing || isDestroyed || !hasWindowFocus() ||
         Build.VERSION.SDK_INT < 30) return
     dashboardPanel.clear()
+    reportOutput.text=""
     val selected = choices.filterValues { it.isChecked }.keys.toSet()
     if (action == Action.APPEND && selected.isEmpty()) {
       refresh("Selecione ao menos um lançamento fictício ainda não registrado.")
@@ -164,6 +183,15 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
       } else null
     } catch (_: Exception) {
       refresh("Informe um mês válido no formato AAAA-MM.")
+      return
+    }
+    val period=try {
+      if(action==Action.REPORT) SyntheticFinancialPeriodReport.Period(
+        requireNotNull(SyntheticCustomEntrySearch.date(reportFrom.text.toString())),
+        requireNotNull(SyntheticCustomEntrySearch.date(reportTo.text.toString())))
+      else null
+    } catch (_:Exception) {
+      refresh("Informe datas válidas em ordem, com até 366 dias de período.")
       return
     }
     if (!busy.compareAndSet(false,true)) return
@@ -233,6 +261,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
               Action.SEARCH -> ledger.searchCustom(cipher,requireNotNull(envelope),requireNotNull(filter))
               Action.EDIT, Action.DELETE -> ledger.changeCustom(cipher,requireNotNull(envelope),requireNotNull(change))
               Action.RECOVER -> ledger.recoverCustom(cipher,requireNotNull(envelope))
+              Action.REPORT -> ledger.periodReport(cipher,requireNotNull(envelope),requireNotNull(period))
               Action.DASHBOARD -> {
                 val snapshot=ledger.dashboardSnapshot(cipher,requireNotNull(envelope),requireNotNull(month))
                 dashboardPanel.render(snapshot)
@@ -245,6 +274,9 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
             if (action == Action.SEARCH) {
               finishAttempt("Pesquisa concluída. Confira o resultado abaixo.")
               searchOutput.text = message
+            } else if(action==Action.REPORT) {
+              finishAttempt("Relatório fictício concluído. Consulte abaixo.")
+              reportOutput.text=message
             } else finishAttempt(message)
           } catch (_: Exception) { dashboardPanel.clear(); finishAttempt("Operação não confirmada. Reabra o banco para conferir o histórico antes de tentar novamente.") }
           catch (_: UnsatisfiedLinkError) { dashboardPanel.clear(); finishAttempt("SQLCipher indisponível. Operação bloqueada.") }
@@ -261,6 +293,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
           Action.DELETE -> "DEBUG: excluir lançamento fictício"
           Action.RECOVER -> "DEBUG: conferir ou recuperar operação anterior"
           Action.DASHBOARD -> "DEBUG: consultar indicadores financeiros fictícios"
+          Action.REPORT -> "DEBUG: consultar relatório por período"
         })
         .setSubtitle("Confirmação biométrica por operação")
         .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
@@ -292,6 +325,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   }
 
   override fun onStop() {
+    reportOutput.text=""
+    reportFrom.text.clear(); reportTo.text.clear()
     dashboardPanel.clear()
     searchOutput.text = ""
     searchForm.clear()
@@ -301,6 +336,7 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
   }
 
   override fun onDestroy() {
+    reportOutput.text=""
     dashboardPanel.clear()
     if (ownsAttempt) finishAttempt("Sessão encerrada.")
     super.onDestroy()
