@@ -228,8 +228,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     destination=null
     val period=try {
       SyntheticFinancialPeriodReport.Period(
-        requireNotNull(SyntheticCustomEntrySearch.date(reportFrom.text.toString())),
-        requireNotNull(SyntheticCustomEntrySearch.date(reportTo.text.toString())))
+        requireNotNull(SyntheticCustomEntrySearch.date(SyntheticEntryDraft.normalizeDateInput(reportFrom.text.toString()))),
+        requireNotNull(SyntheticCustomEntrySearch.date(SyntheticEntryDraft.normalizeDateInput(reportTo.text.toString()))))
     } catch(_:Exception) { refresh("Informe um período válido para o PDF."); return }
     android.app.AlertDialog.Builder(this)
       .setTitle("Exportar relatório fictício?")
@@ -286,8 +286,8 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     }
     val period=try {
       if(action==Action.REPORT) SyntheticFinancialPeriodReport.Period(
-        requireNotNull(SyntheticCustomEntrySearch.date(reportFrom.text.toString())),
-        requireNotNull(SyntheticCustomEntrySearch.date(reportTo.text.toString())))
+        requireNotNull(SyntheticCustomEntrySearch.date(SyntheticEntryDraft.normalizeDateInput(reportFrom.text.toString()))),
+        requireNotNull(SyntheticCustomEntrySearch.date(SyntheticEntryDraft.normalizeDateInput(reportTo.text.toString()))))
       else null
     } catch (_:Exception) {
       refresh("Informe datas válidas em ordem, com até 366 dias de período.")
@@ -300,6 +300,10 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     searchOutput.text = ""
     val customPending = try {
       if (action == Action.CUSTOM) customForm.prepare() else null
+    } catch (error:SyntheticEntryDraft.FormError) {
+      busy.set(false)
+      refresh(requireNotNull(error.message))
+      return
     } catch (_: Exception) {
       busy.set(false)
       refresh("Confira valor, categoria, descrição e data fictícios.")
@@ -307,6 +311,10 @@ class SyntheticDebugPersistentFinanceActivity : FragmentActivity() {
     }
     val change = try {
       if (action == Action.EDIT || action == Action.DELETE) changeForm.prepare(action == Action.DELETE) else null
+    } catch (error:SyntheticEntryDraft.FormError) {
+      busy.set(false)
+      refresh(requireNotNull(error.message))
+      return
     } catch (_: Exception) {
       busy.set(false)
       refresh("Confira o ID, a revisão e os campos da alteração fictícia.")
