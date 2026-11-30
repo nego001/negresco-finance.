@@ -12,6 +12,7 @@ QA = frozenset((
     "SyntheticBiometricManualQaActivity",
     "SyntheticBiometricSqlcipherManualQaActivity",
     "SyntheticDebugQaCleanupLedger",
+    "SyntheticDebugFinancialLedger",
     "SyntheticDebugQaOrphanInspection",
     "SyntheticDebugQaOrphanResidueGate",
     "SyntheticJournalCrashWorkerService",
