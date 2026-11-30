@@ -2,6 +2,7 @@ package com.negresco.finance.security
 
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.time.LocalDate
@@ -14,6 +15,12 @@ class SyntheticHistoryResultsPanelTest {
   private val row=SyntheticCustomEntryLedger.Row(
     "00000000-0000-0000-0000-000000000001",
     SyntheticEntryDraft.Entry(1999,SyntheticEntryDraft.Category.FOOD,"Almoço fictício",LocalDate.of(2026,11,29)),2)
+  // A real change is required before allocating an operation identity.
+  private fun editAmount(form:SyntheticCustomEntryChangeForm) {
+    val amount=form.view.getChildAt(2) as EditText
+    assertEquals("Novo valor fictício (19,99)",amount.hint.toString())
+    amount.setText("20,00")
+  }
   private fun snapshot(pending:Boolean)=SyntheticDebugPersistentLedger.SearchSnapshot(
     SyntheticCustomEntrySearch.Result(1,1,1,0,1999,listOf(row)),pending)
 
@@ -47,10 +54,11 @@ class SyntheticHistoryResultsPanelTest {
       assertEquals(0,calls)
       val form=SyntheticCustomEntryChangeForm(instrumentation.targetContext) {}
       assertTrue(form.select(row))
+      editAmount(form)
       val pending=form.prepare(false)
       assertEquals(row.operationId,pending.targetId)
       assertEquals(row.revision,pending.expectedRevision)
-      assertEquals(row.entry,pending.replacement)
+      assertEquals(row.entry.copy(cents=2000),pending.replacement)
       form.clearSelection()
       assertFalse(form.select(row.copy(revision=3)))
       assertSame(pending,form.prepare(false))
@@ -78,9 +86,11 @@ class SyntheticHistoryResultsPanelTest {
     instrumentation.runOnMainSync {
       val form=SyntheticCustomEntryChangeForm(instrumentation.targetContext) {}
       assertTrue(form.select(row))
+      editAmount(form)
       val first=form.prepare(false)
       assertTrue(form.cancelBeforeDispatch())
       assertTrue(form.select(row))
+      editAmount(form)
       val second=form.prepare(false)
       assertNotEquals(first.operationId,second.operationId)
       form.markDispatched(second)
@@ -100,6 +110,7 @@ class SyntheticHistoryResultsPanelTest {
     InstrumentationRegistry.getInstrumentation().runOnMainSync {
       val form=SyntheticCustomEntryChangeForm(InstrumentationRegistry.getInstrumentation().targetContext) {}
       assertTrue(form.select(row))
+      editAmount(form)
       val pending=form.prepare(false)
       form.markDispatched(pending)
       val request=requireNotNull(form.uncertainRequest())
