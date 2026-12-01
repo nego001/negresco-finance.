@@ -703,3 +703,54 @@ export function readAdaptiveCognitiveStrategy(state,owner,previous,rounds,linkGr
     fixtureOnly:true,attemptExecutionVerified:false,historyCompletenessVerified:false,identityVerified:false,learnedModelUpdated:false,
     authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,executed:false,persisted:false};
 }
+
+// AI-05.4F.11: replayable fixture coordination journal, serial reservations.
+// Credits are logical units, not measured compute. Reported responses are not
+// authenticated execution receipts. No dispatch, external action, or settlement.
+export function readCognitiveExecutionGovernance(state,owner,previous,rounds,linkGroups,lineage,journal,policy,actor,at){
+  check(exact(policy,['maxPerClaim','maxTotal','maxCredits'])&&Number.isSafeInteger(policy.maxCredits)&&policy.maxCredits>=1&&policy.maxCredits<=24,'invalid governance budget');
+  const strategyPolicy={maxPerClaim:policy.maxPerClaim,maxTotal:policy.maxTotal};
+  const plan=attempts=>readAdaptiveCognitiveStrategy(state,owner,previous,rounds,linkGroups,lineage,attempts,strategyPolicy,actor,at);
+  const initial=plan([]),registry=rounds.at(-1).registry;
+  const costs={RESOLVE_OBJECTIONS:3,RECONCILE_COMPETING_DECLARATIONS:2,REPRODUCE_OR_REINVESTIGATE:3,REQUEST_SCOPED_PEER_REVIEW:1};
+  const attempts=[],records=[],ids=new Set();
+  let active=null,credits=0,lastAt=registry.events.at(-1)?.at??registry.createdAt,opened=0;
+  for(const e of list(journal,16,x=>x)){
+    check(plain(e)&&data(e,'action')&&['RESERVE','REPORT'].includes(e.action),'invalid governance action');
+    const common=['action','eventId','actor','at','registryId','registryRevision','generation'];
+    check(exact(e,[...common,...(e.action==='RESERVE'?['claimId','strategy','peerId','deadline']:['reservationId','outcome'])])&&id(e.eventId)&&!ids.has(e.eventId)&&id(e.actor)&&time(e.at)&&e.at>=lastAt&&e.at<=at&&e.registryId===registry.registryId&&e.registryRevision===registry.revision&&e.generation===initial.generation,'invalid or stale governance event');
+    if(e.action==='RESERVE'){
+      check(active===null&&opened<policy.maxTotal&&id(e.claimId)&&time(e.deadline)&&e.deadline>e.at&&e.deadline<=registry.endsAt,'reservation unavailable');
+      const c=plan(attempts).claims.find(c=>c.claimId===e.claimId);
+      check(c?.status==='STRATEGY_PROPOSED'&&c.agentId===e.actor&&c.selectedStrategy===e.strategy&&own(costs,e.strategy),'reservation not selected or assigned');
+      check(e.strategy==='REQUEST_SCOPED_PEER_REVIEW'?id(e.peerId)&&c.eligiblePeerIds.includes(e.peerId)&&e.peerId!==e.actor:e.peerId===null,'invalid peer destination');
+      const cost=costs[e.strategy];check(credits+cost<=policy.maxCredits,'logical credit budget exhausted');
+      active={reservationId:e.eventId,claimId:e.claimId,agentId:e.actor,strategy:e.strategy,peerId:e.peerId,openedAt:e.at,deadline:e.deadline,credits:cost,status:'RESERVED',reportedOutcome:null};
+      credits+=cost;opened++;records.push(active);
+    }else{
+      check(active&&e.reservationId===active.reservationId&&e.at<active.deadline&&e.actor===(active.peerId??active.agentId)&&['NO_PROGRESS','AWAITING_INPUT'].includes(e.outcome),'invalid, expired or unassigned report');
+      attempts.push({attemptId:active.reservationId,claimId:active.claimId,agentId:active.agentId,strategy:active.strategy,registryId:registry.registryId,registryRevision:registry.revision,generation:initial.generation,at:e.at,outcome:e.outcome});
+      // Revalidate the complete reported-attempt sequence; never claim success.
+      plan(attempts);
+      active.status='REPORT_RECORDED';active.reportedOutcome=e.outcome;active.reportedBy=e.actor;active.reportedAt=e.at;active=null;
+    }
+    ids.add(e.eventId);lastAt=e.at;
+  }
+  if(active&&at>=active.deadline)active.status='EXPIRED_REVIEW_REQUIRED';
+  const next=plan(attempts),remaining=policy.maxCredits-credits;
+  const claims=next.claims.map(c=>{
+    let status=c.status,proposal=c.selectedStrategy;
+    if(c.status==='STRATEGY_PROPOSED'){
+      if(active){status=active.claimId===c.claimId?active.status:'WAIT_FOR_ACTIVE_RESERVATION';proposal=null;}
+      else if(remaining<costs[proposal]||opened>=policy.maxTotal){status='STOP_GOVERNANCE_BUDGET';proposal=null;}
+    }
+    return {claimId:c.claimId,agentId:c.agentId,status,selectedStrategy:proposal,
+      proposedCredits:proposal?costs[proposal]:0,eligiblePeerIds:proposal==='REQUEST_SCOPED_PEER_REVIEW'?[...c.eligiblePeerIds]:[],
+      eligibleForAdvisoryUse:c.eligibleForAdvisoryUse,executionAuthorized:false,dispatched:false};
+  });
+  return {schemaVersion:1,registryId:registry.registryId,registryRevision:registry.revision,actor,generation:initial.generation,financialRevision:initial.financialRevision,observedAt:at,
+    status:active?active.status:'GOVERNANCE_REPLAY_COMPLETE',claims,records,
+    openedCount:opened,reportedCount:attempts.length,logicalCreditsUsed:credits,logicalCreditsRemaining:remaining,
+    activeReservationId:active?.reservationId??null,fixtureOnly:true,actualComputeMeasured:false,receiptAuthenticityVerified:false,
+    identityVerified:false,historyCompletenessVerified:false,authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,executed:false,persisted:false};
+}

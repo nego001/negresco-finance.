@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution,readLongitudinalEpistemicMemory,readAdaptiveEpistemicLearning,readMetacognitiveIntelligence,readAdaptiveCognitiveStrategy} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution,readLongitudinalEpistemicMemory,readAdaptiveEpistemicLearning,readMetacognitiveIntelligence,readAdaptiveCognitiveStrategy,readCognitiveExecutionGovernance} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -1222,4 +1222,65 @@ test('cognitive strategy returns detached attempt metadata and rejects outsider 
  const m=memoryFixture(),a=strategyAttempt(m),before=JSON.stringify({m,a}),v=strategy(m,[a]);
  v.claims[0].reportedAttempts[0].outcome='fake';v.claims[0].eligiblePeerIds.push('fake');
  assert.equal(JSON.stringify({m,a}),before);assert.throws(()=>strategy(m,[],{maxPerClaim:3,maxTotal:8},'auditor'),RangeError);
+});
+
+const governance=(m,journal=[],policy={maxPerClaim:3,maxTotal:8,maxCredits:24},actor='cto')=>readCognitiveExecutionGovernance(m.x.f.prior.registry,user,m.x.f.prior.b,m.rounds,m.groups,m.x.f.lineage,journal,policy,actor,m.rounds.at(-1).bundle.observedAt);
+function govEvent(m,patch={}){
+ const r=m.rounds.at(-1);
+ return {action:'RESERVE',eventId:'reserve1',actor:'finance',at:r.bundle.observedAt,registryId:r.registry.registryId,registryRevision:r.registry.revision,generation:2,claimId:'claim1',strategy:'RECONCILE_COMPETING_DECLARATIONS',peerId:null,deadline:r.bundle.observedAt+10,...patch};
+}
+function govReport(m,patch={}){
+ const r=m.rounds.at(-1);
+ return {action:'REPORT',eventId:'report1',actor:'finance',at:r.bundle.observedAt,registryId:r.registry.registryId,registryRevision:r.registry.revision,generation:2,reservationId:'reserve1',outcome:'NO_PROGRESS',...patch};
+}
+test('governance reserves only the selected strategy and charges logical credits once',()=>{
+ const m=memoryFixture(),v=governance(m,[govEvent(m)]);
+ assert.equal(v.activeReservationId,'reserve1');assert.equal(v.logicalCreditsUsed,2);assert.equal(v.logicalCreditsRemaining,22);
+ assert.equal(v.claims[0].status,'RESERVED');assert.equal(v.claims[2].status,'WAIT_FOR_PREMISES');assert.equal(v.actualComputeMeasured,false);
+ assert.equal(v.executed,false);assert.equal(v.authorizationGranted,false);
+});
+test('governance records no progress and selects a scoped peer alternative',()=>{
+ const m=memoryFixture(),v=governance(m,[govEvent(m),govReport(m)]);
+ assert.equal(v.reportedCount,1);assert.equal(v.activeReservationId,null);assert.equal(v.claims[0].selectedStrategy,'REQUEST_SCOPED_PEER_REVIEW');
+ assert.deepEqual(v.claims[0].eligiblePeerIds,['cto']);assert.equal(v.receiptAuthenticityVerified,false);
+});
+test('governance requires intended peer for a reported response and never dispatches',()=>{
+ const m=memoryFixture(),j=[govEvent(m),govReport(m),govEvent(m,{eventId:'reserve2',strategy:'REQUEST_SCOPED_PEER_REVIEW',peerId:'cto'})];
+ assert.throws(()=>governance(m,[...j,govReport(m,{eventId:'report2',reservationId:'reserve2'})]),RangeError);
+ const v=governance(m,[...j,govReport(m,{eventId:'report2',reservationId:'reserve2',actor:'cto',outcome:'AWAITING_INPUT'})]);
+ assert.equal(v.claims[0].status,'WAIT_FOR_REPORTED_INPUT');assert.equal(v.logicalCreditsUsed,3);assert.equal(v.reportedCount,2);
+ assert.equal(v.records[1].reportedBy,'cto');assert.equal(v.claims[0].dispatched,false);
+});
+test('governance blocks simultaneous reservations and repeated or unselected strategies',()=>{
+ const m=memoryFixture(),a=govEvent(m);
+ assert.throws(()=>governance(m,[a,{...a,eventId:'reserve2'}]),RangeError);
+ assert.throws(()=>governance(m,[a,govReport(m),{...a,eventId:'reserve2'}]),RangeError);
+ for(const patch of [{actor:'cto'},{claimId:'derived'},{strategy:'EXECUTE_PAYMENT'},{peerId:'cto'},{registryRevision:0},{generation:1},{deadline:a.at}]){
+  assert.throws(()=>governance(m,[{...a,...patch}]),RangeError);
+ }
+});
+test('governance exhausts credit budget without allowing additional reservations',()=>{
+ const m=memoryFixture(),j=[govEvent(m),govReport(m)],policy={maxPerClaim:3,maxTotal:8,maxCredits:2};
+ assert.equal(governance(m,j,policy).claims[0].status,'STOP_GOVERNANCE_BUDGET');
+ assert.throws(()=>governance(m,[...j,govEvent(m,{eventId:'reserve2',strategy:'REQUEST_SCOPED_PEER_REVIEW',peerId:'cto'})],policy),RangeError);
+ assert.equal(governance(m,[],{...policy,maxCredits:1}).claims[0].status,'STOP_GOVERNANCE_BUDGET');
+});
+test('governance retains expired reservation for explicit review and rejects late reports',()=>{
+ const m=memoryFixture(),a=govEvent(m);
+ m.rounds.at(-1).bundle.observedAt=a.deadline;
+ const v=governance(m,[a]);assert.equal(v.status,'EXPIRED_REVIEW_REQUIRED');assert.equal(v.claims[0].selectedStrategy,null);
+ assert.throws(()=>governance(m,[a,govReport(m)]),RangeError);
+});
+test('governance rejects fabricated success, duplicate event identity and invalid budget',()=>{
+ const m=memoryFixture(),a=govEvent(m);
+ assert.throws(()=>governance(m,[a,govReport(m,{outcome:'VERIFIED_SUCCESS'})]),RangeError);
+ assert.throws(()=>governance(m,[a,govReport(m,{eventId:a.eventId})]),RangeError);
+ assert.throws(()=>governance(m,[],{maxPerClaim:3,maxTotal:8,maxCredits:25}),RangeError);
+ assert.throws(()=>governance(m,[],{maxPerClaim:3,maxTotal:8,maxCredits:24},'auditor'),RangeError);
+});
+test('governance returns detached records and never changes advisory eligibility by report alone',()=>{
+ const m=memoryFixture(),j=[govEvent(m),govReport(m)],before=JSON.stringify({m,j}),v=governance(m,j);
+ v.records[0].reportedOutcome='fake';assert.equal(JSON.stringify({m,j}),before);
+ assert.deepEqual(v.claims.map(c=>c.eligibleForAdvisoryUse),[false,true,false]);
+ assert.equal(v.financialRecommendationApproved,false);assert.equal(v.persisted,false);
 });
