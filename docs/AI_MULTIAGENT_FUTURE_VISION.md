@@ -70,3 +70,64 @@ Com conexão **futura e consentida** a provedores autorizados, sincronizar event
 6. Testes adversariais de vazamento entre agentes, conselhos contraditórios, fraude, stale pricing, dados ausentes e falhas de fontes. Nenhum agente deve autoatribuir permissão superior.
 
 **Não misturar escopos:** Negresco Finance contém finanças e recursos de compra/economia; Security Black é um projeto independente de cibersegurança.
+
+## Fase 3.AI — Negresco Multi-Agent Intelligence System (NMAIS)
+
+**Ampliação do escopo solicitada pelo usuário em 30/11/2026. Planejado, não implementado.** Esta etapa aprofunda INT-12 e INT-13 antes de retomar INT-14. A referência original de segurança continua obrigatória; a menção histórica a SEC-05K acima não descreve o estado atual de homologação. Reutilizar os contratos de agentes e motores financeiros existentes. Não autoriza merge, release, APK de distribuição, dados reais nem conexão bancária.
+
+### Identidades, departamentos e catálogo
+
+Preservar os sete nomes documentados na seção original. A conversa posterior apresentou nomes alternativos (Nilo, Dante, Helena, Lívia, Raul, Caio e Cecília); são propostas de apresentação para os mesmos cargos, não renomeações aprovadas. O objetivo de uma equipe de 17 especialistas fica registrado como alvo de produto, com identidades definitivas sujeitas a revisão. Não inventar o nome ou o cargo faltante. O catálogo abaixo descreve 16 funções discutidas; a 17ª permanece em aberto.
+
+| Função | Nome documentado / alternativa proposta | Responsabilidade |
+| --- | --- | --- |
+| Assistente principal | Negresco / Nilo | Diálogo natural, síntese, encaminhamento |
+| CTO | Negão / Dante | Orquestração técnica, revisão de resultados e falhas |
+| Diretoria financeira | Sophia / Helena | Orçamento, caixa e projeções |
+| Economia e metas | Amanda / Lívia | Poupança, metas e reservas |
+| Guardião | Flávio / Raul | Segurança, privacidade, fraude e revisão |
+| Especialista gamer | Igor / Caio | Jogos, DLCs, compatibilidade e ofertas |
+| Assinaturas | Michelle / Cecília | Recorrências, renovações, comparação de planos |
+| Compras | Valentina (proposto) | Preço total, necessidade e alternativas |
+| Ofertas | Yasmin (proposto) | Preços históricos, cupons e fontes |
+| Open Finance | Isabela (proposto) | Dados autorizados, reconciliação e consentimento |
+| Cartões | Beatriz (proposto) | Faturas, parcelas, custo e limite de referência |
+| Pix e pagamentos | Enzo (proposto) | Preparação e consulta de status, sem execução autônoma |
+| Investimentos | Arthur (proposto) | Educação, risco, liquidez e informações verificáveis |
+| Crédito e dívidas | Gabriel (proposto) | Encargos, renegociação e cenários |
+| Documentos | Clara (proposto) | Extração, conferência e revisão de documentos |
+| Contas e vencimentos | Bianca (proposto) | Compromissos, calendário e alertas |
+
+A Financial Academy terá a função transversal de professor financeiro: não fixar um 17º nome sem aprovação. Mapear IDs legados (cto, negresco, guardian, finance, open-finance, pix, investments, cards, goals, auditor, operations) sem mudar permissões implicitamente; especialidades adicionais exigem contrato e revisão próprios.
+
+### Comportamento individual e coletivo
+
+- Chat individual com especialistas ou chat coletivo coordenado pelo assistente principal. Avatares, vozes, nomes, personalidades, formalidade, humor, curiosidade, assertividade, empatia comportamental, iniciativa e cautela configuráveis. Personalidades não são emoções reais, não concedem permissões e não alteram fatos.
+- Cada agente formula uma avaliação independente, fundamentada em dados e limitações. Debate, contestação e revisão cruzada inclusive contra superiores; sem unanimidade artificial, sem votação que sobreponha evidências. Registrar divergências relevantes, razões, alternativas e conclusão revisável. O usuário pode pedir segunda opinião, convocar reunião e escolher quais especialistas participam.
+- Orquestração: planejar tarefas, selecionar apenas os especialistas necessários, delegar, receber resultados estruturados, validar proveniência, detectar conflitos e sintetizar. Limites de passos, profundidade, concorrência, tempo e custo; prevenção de loops, falhas em cascata e repetição de ferramentas. Cancelamento e retomada controlados. Mostrar ações e resultados verificáveis, não exigir exposição de raciocínio interno privado de modelos.
+- Memória individual e coletiva com consentimento granular, relevância, validade, proveniência, edição, exclusão, revogação, isolamento e política de compartilhamento mínimo. Preferências não reescrevem fatos nem modificam limites de segurança. Histórico de conversa separado do livro financeiro. Não conservar conteúdo sensível em logs.
+- Proatividade somente com autorização: alertas identificados por especialista, deduplicados, frequência configurável, pausa e cancelamento. Atividades em segundo plano dependem de infraestrutura real, sistema operacional, fonte disponível e consentimento; não prometer execução contínua. Monitorar compras, ofertas de jogos e assinaturas conforme os casos de uso originais.
+- CTO coordena a operação técnica; Guardião revisa evidências e riscos. A autorização efetiva permanece fora dos modelos, em controles determinísticos, com escopos mínimos, autenticação e confirmação do usuário. Nenhum agente se concede privilégios, acessa dados de outro sem autorização, instala software, compra, paga, cancela ou investe por mera solicitação de outro agente.
+
+### Plano incremental AI-01 a AI-12
+
+| ID | Entrega | Aceite mínimo |
+| --- | --- | --- |
+| AI-01 | Registro de agentes, hierarquia e personalidades | IDs estáveis, catálogo versionado, funções e permissões explícitas; alteração de nome não amplia acesso |
+| AI-02 | Contexto, memória e sessões | Separação individual/coletiva, consentimento, validade, revogação, edição, exclusão, isolamento; referências de contexto auditáveis |
+| AI-03 | Planejador e roteador de tarefas | Perguntas naturais, ambiguidades, valores monetários e datas confirmados, decomposição em tarefas limitadas, nenhuma execução de texto não confiável |
+| AI-04 | Ferramentas financeiras tipadas | Reutilizar motores INT existentes, validação de esquema, menor privilégio, evidências e datas; leitura separada de preparação de ações |
+| AI-05 | Comunicação, reuniões e conselho de IAs | Mensagens internas versionadas, delegação limitada, opiniões independentes, revisão cruzada, divergências explícitas e síntese sem consenso forçado |
+| AI-06 | Guardião e verificação de respostas | Política fora do modelo, confirmação humana, validação de números e fontes, injeção de prompt, escalada de privilégio e vazamentos testados |
+| AI-07 | Camada de modelos substituíveis | Adaptador local/remoto com consentimento específico, limites de custo e latência, resposta incremental, cancelamento, fallback local; sem chaves no app ou logs |
+| AI-08 | Documentos e imagens | PDF, comprovantes, faturas e imagens, extração local quando viável, revisão de campos, conteúdo tratado como não confiável, sem lançamento automático |
+| AI-09 | Pesquisa e inteligência de compras | Fontes e data de coleta, loja/vendedor separados, preço final, ofertas verificáveis, cupons, comparação de jogos e assinaturas; sem garantia de preço futuro |
+| AI-10 | Chat avançado e multimodal | Conversas individuais/coletivas, histórico, seleção de agente, texto, voz quando suportada, relatórios e gráficos vinculados a evidências; modos Instant, Thinking, Deep Research e Private com capacidades reais claramente indicadas |
+| AI-11 | Professor financeiro e Academy avançada | Trilhas adaptativas, provas, discursivas com rubricas e revisão, questões inéditas validadas, estudos de caso, simulados, projetos e competências; XP por aprendizado, não gasto |
+| AI-12 | Homologação integrada e privacidade | Testes unitários, integração, adversariais, qualidade conversacional, precisão financeira, discordância, isolamento, consumo, latência e custo; QA Android físico e gates de produção separados |
+
+### Critérios de experiência e dependências
+
+Experiência conversacional semelhante à de um assistente generalista, especializada em finanças. Não prometer equivalência a ChatGPT: qualidade depende do modelo, ferramentas, fontes e testes. Modos de esforço são políticas de orçamento de execução e profundidade, não nomes de modelos garantidos. Modo Private deve bloquear saída de dados para provedores externos. Voz, pesquisa web, documentos, notificações e integrações dependem de capacidades reais e consentimento, não apenas de telas de demonstração.
+
+A implementação inicial permanece offline, com fixtures sintéticas. A etapa de identidade visual Fase 5.V continua separada e inclui posteriormente avatares e apresentação dos agentes, mediante aprovação do usuário. Nenhum APK de instalação até solicitação explícita.
