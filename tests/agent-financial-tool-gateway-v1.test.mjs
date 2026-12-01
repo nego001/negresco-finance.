@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -602,4 +602,96 @@ test('journal replay and detached views prevent malformed or accidental mutation
  assert.deepEqual(er(f).claims[0].premiseIds,[]);assert.equal(er(f).claims[0].source.engine,'financial-advanced-cash-flow-v1');
  assert.throws(()=>readEpistemicRegistry({...f.registry,events:[{...f.registry.events[0],actor:'cto'},f.registry.events[1]]},user,f.b,'cto',f.b.observedAt),RangeError);
  assert.throws(()=>changeEpistemicRegistry(f.registry,user,f.b,{expectedRevision:0,event:{action:'RETRACT',eventId:'stale',actor:'finance',at:f.b.observedAt,claimId:'claim1',reason:'ERROR'}}),RangeError);
+});
+
+
+// AI-05.4E adjacent-generation regression fixtures.
+function transitionFixture(){
+ const f=epistemic();
+ declare(f);elink(f);
+ declare(f,{id:'independent',taskId:'o2:cash'});elink(f,'independent','right-proof');
+ declare(f,{id:'derived',taskId:'o2:cash',premiseIds:['claim1']});elink(f,'derived','right-proof');
+ return f;
+}
+function nextKnowledge(f,mutate=()=>{},skip=[]){
+ const b=structuredClone(f.b);
+ b.currentVersions.financial++;
+ for(const row of b.bindings){row.snapshot.revision=b.currentVersions.financial;row.request.expectedSnapshotRevision=b.currentVersions.financial;row.access.snapshotRevision=b.currentVersions.financial;}
+ mutate(b);
+ b.evidence=[];
+ function nextEvent(action,fields){
+  const s=b.orchestration;
+  b.observedAt++;
+  b.orchestration=changeOrchestration(s,user,{expectedRevision:s.revision,event:{action,eventId:'next'+s.revision,at:b.observedAt,...fields}});
+ }
+ nextEvent('REPLAN',{request:b.orchestration.initialRequest,versions:b.currentVersions});
+ for(const [i,row] of b.bindings.entries()){
+  if(skip.includes(row.taskId))continue;
+  const attemptId='nextAttempt'+i,target={taskId:row.taskId,evidenceId:'nextProof'+i};
+  nextEvent('START',{taskId:row.taskId,attemptId,versions:b.currentVersions});
+  const p=createEvidence(b,target);assert.equal(p.status,'EVIDENCE_CREATED');b.evidence.push(p.evidence);
+  nextEvent('REPORT',{taskId:row.taskId,attemptId,outcome:'SUCCESS',evidenceId:target.evidenceId,failure:null,versions:b.currentVersions});
+ }
+ return b;
+}
+const kt=(f,b,actor='cto')=>readEpistemicTransition(f.registry,user,f.b,b,actor,b.observedAt);
+test('transition preserves only freshly reproduced unchanged projections across financial revisions',()=>{
+ const f=transitionFixture(),b=nextKnowledge(f),v=kt(f,b);
+ assert.equal(v.fromGeneration,1);assert.equal(v.toGeneration,2);assert.equal(v.financialRevision,6);
+ assert.deepEqual(v.claims.map(c=>c.status),['PRESERVED','PRESERVED','PRESERVED']);
+ assert.deepEqual(v.claims.map(c=>c.currentEvidenceId),['nextProof0','nextProof1','nextProof1']);
+ assert.equal(v.preservedCount,3);assert.equal(v.persisted,false);assert.equal(v.bankVerified,false);
+});
+test('changed source reopens its conclusion and propagates through claim premises, not independent projections',()=>{
+ const f=transitionFixture(),b=nextKnowledge(f,b=>{b.bindings[0].snapshot.input.accounts[0].openingCents=20000});
+ const v=kt(f,b);
+ assert.deepEqual(v.claims.map(c=>c.status),['REOPEN_REQUIRED','PRESERVED','REOPEN_REQUIRED']);
+ assert.deepEqual(v.claims.map(c=>c.reason),['SOURCE_CHANGED','CURRENT_PROOF_REPRODUCED','CLAIM_DEPENDENCY_CHANGED']);
+ assert.deepEqual(v.claims[2].blockedPremiseIds,['claim1']);
+ assert.equal(v.claims[0].currentEvidenceId,null);assert.equal(v.claims[2].usableAsReproducedClaim,false);
+});
+test('identical selected output cannot conceal a changed input projection',()=>{
+ const f=transitionFixture(),b=nextKnowledge(f,b=>{b.bindings[0].snapshot.input.reservations=[]});
+ assert.equal(b.evidence[0].result.facts.find(x=>x.key==='closingCents').value,5000);
+ assert.equal(kt(f,b).claims[0].reason,'SOURCE_CHANGED');
+});
+test('unreported or tampered current proof cannot preserve historical knowledge',()=>{
+ const f=transitionFixture(),b=nextKnowledge(f,()=>{},['o1:cash']);
+ assert.equal(kt(f,b).claims[0].reason,'CURRENT_EVIDENCE_UNAVAILABLE');
+ assert.equal(kt(f,b).claims[1].status,'PRESERVED');
+ const g=nextKnowledge(f);g.evidence[0].result.facts[0].value=999;
+ assert.equal(kt(f,g).claims[0].status,'REOPEN_REQUIRED');assert.equal(kt(f,g).claims[1].status,'PRESERVED');
+});
+test('unsupported historical declaration cannot be promoted by a fresh matching task proof',()=>{
+ const f=transitionFixture();declare(f,{id:'unsupported'});
+ const v=kt(f,nextKnowledge(f));
+ assert.equal(v.claims[3].reason,'DECLARED_ASSERTION');assert.equal(v.claims[3].usableAsReproducedClaim,false);
+});
+test('expired and retracted claims cannot be resurrected by fresh evidence',()=>{
+ const f=transitionFixture();declare(f,{id:'short',validThrough:f.b.observedAt+3});elink(f,'short');
+ declare(f,{id:'withdrawn'});elink(f,'withdrawn');ee(f,'RETRACT',{claimId:'withdrawn',reason:'ERROR'});
+ const v=kt(f,nextKnowledge(f));
+ assert.deepEqual(v.claims.slice(3).map(c=>c.status),['EXPIRED','RETRACTED']);
+});
+test('transition respects private claim audience and returns detached metadata only',()=>{
+ const f=transitionFixture();declare(f,{id:'private',recipients:[]});elink(f,'private');
+ const b=nextKnowledge(f),before=JSON.stringify({f,b}),v=kt(f,b);
+ assert.equal(v.claims.some(c=>c.claimId==='private'),false);
+ assert.equal(kt(f,b,'finance').claims.some(c=>c.claimId==='private'),true);
+ assert.throws(()=>kt(f,b,'auditor'),RangeError);
+ v.claims[2].blockedPremiseIds.push('fake');
+ assert.equal(JSON.stringify({f,b}),before);
+});
+test('transition refuses unrelated histories, stale observations and revoked context',()=>{
+ const f=transitionFixture(),b=nextKnowledge(f);
+ assert.throws(()=>kt(f,f.b),RangeError);
+ assert.throws(()=>readEpistemicTransition(f.registry,user,f.b,b,'cto',b.observedAt-1),RangeError);
+ const g=structuredClone(b);g.orchestration.events[0].eventId='unrelated';assert.throws(()=>kt(f,g),RangeError);
+ const h=structuredClone(b);h.contextState=changeAgentContext(h.contextState,user,{action:'CLOSE',expectedRevision:1,date,sessionId:'s1'});
+ assert.throws(()=>kt(f,h),RangeError);
+});
+test('legacy registry API remains bound to the original generation',()=>{
+ const f=transitionFixture(),b=nextKnowledge(f);
+ assert.throws(()=>readEpistemicRegistry(f.registry,user,b,'cto',b.observedAt),RangeError);
+ assert.equal(er(f).claims.every(c=>c.usableAsReproducedClaim),true);
 });
