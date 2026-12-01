@@ -60,6 +60,7 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | ID | Entrega planejada |
 | --- | --- |
 | AI-01 | Registro de agentes, personalidades, hierarquia e permissões |
+| AI-01.P | Negresco Personality Studio: identidade, traços, comunicação, preferências por agente e políticas de precedência |
 | AI-02 | Contexto de conversa, memória individual/coletiva e privacidade |
 | AI-03 | Roteador, planejamento, múltiplas intenções e esclarecimento |
 | AI-04 | Ferramentas financeiras tipadas, evidências e autorização |
@@ -69,6 +70,7 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-08 | Documentos, imagens, comprovantes e faturas |
 | AI-09 | Pesquisa com fontes, ofertas, compras, jogos e assinaturas |
 | AI-10 | Chat individual/coletivo avançado, voz, modos de esforço e apresentação |
+| AI-10.P | Central de personalização: presets, controles graduais, prévia, voz suportada, aparência e restauração |
 | AI-11 | Professor financeiro, Academy adaptativa, provas e projetos |
 | AI-12 | Homologação de precisão, segurança, privacidade, qualidade, custo e desempenho |
 
