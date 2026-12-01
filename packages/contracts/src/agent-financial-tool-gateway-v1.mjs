@@ -75,7 +75,7 @@ export function runFinancialToolFixture(planRequest,contextState,snapshot,reques
   const ctx=readAgentContext(contextState,q.userId,q.asOf);
   if(ctx.revision!==q.expectedContextRevision)return result('STALE_CONTEXT');
   if(!ctx.sessions.some(s=>s.id===q.sessionId&&s.status==='ACTIVE'&&s.agentIds.includes(d.agent)))return result('SESSION_INELIGIBLE');
-  if(!exact(access,['userId','sessionId','sessionValid','toolId','scope','snapshotRevision','contextRevision','consent'])||access.userId!==q.userId||access.sessionId!==q.sessionId||access.toolId!==q.toolId||access.scope!==d.scope||access.snapshotRevision!==q.expectedSnapshotRevision||access.contextRevision!==q.expectedContextRevision||access.consent!==true)return result('FIXTURE_CONSENT_REQUIRED');
+  if(!exact(access,['userId','sessionId','sessionValid','planId','taskId','asOf','toolId','scope','snapshotRevision','contextRevision','consent'])||access.userId!==q.userId||access.sessionId!==q.sessionId||access.planId!==p.planId||access.taskId!==q.taskId||access.asOf!==q.asOf||access.toolId!==q.toolId||access.scope!==d.scope||access.snapshotRevision!==q.expectedSnapshotRevision||access.contextRevision!==q.expectedContextRevision||access.consent!==true)return result('FIXTURE_CONSENT_REQUIRED');
   const pre=evaluateAgentCatalogDelegation({userId:q.userId,requestedBy:'cto',targetAgent:d.agent,scopes:[d.scope]},{userId:access.userId,sessionValid:access.sessionValid,grantedScopes:[access.scope]});
   if(!pre.eligible)return result(pre.reason);
   if(!exact(snapshot,['userId','revision','classification','input'])||snapshot.userId!==q.userId||snapshot.classification!=='SYNTHETIC_FIXTURE')return result('FIXTURE_REQUIRED');
@@ -83,6 +83,7 @@ export function runFinancialToolFixture(planRequest,contextState,snapshot,reques
   try{
     const input=copy(snapshot.input);
     check(plain(input)&&d.required.every(k=>own(input,k))&&Object.keys(input).every(k=>d.required.includes(k)||d.optional.includes(k))&&input.asOf===q.asOf,'invalid engine input');
+    for(const key of [...base,...integrated,...goal,'forecastDecisions','categories'])if(own(input,key)&&!['asOf','openingDate'].includes(key))check(Array.isArray(input[key]),'invalid input collection');
     const r=d.run(input);
     let selected=r,selector=null;
     if(q.toolId==='CARD_REVIEW'){
@@ -96,5 +97,5 @@ export function runFinancialToolFixture(planRequest,contextState,snapshot,reques
     });
     return result('CALCULATED',facts,{engine:d.engine,engineVersion:1,snapshotRevision:snapshot.revision,contextRevision:ctx.revision,selector,asOf:r.asOf,endInclusive:r.endInclusive??null},
       ['DECLARED_SYNTHETIC_DATA_ONLY','COMPLETENESS_NOT_ESTABLISHED',...d.limitations]);
-  }catch(e){if(e instanceof RangeError)return result('INVALID_FIXTURE',[],null,['REVIEW_REQUIRED_INPUTS']);throw e;}
+  }catch(e){if(e instanceof RangeError)return result('INVALID_FIXTURE',[],null,['REVIEW_REQUIRED_INPUTS']);return result('ENGINE_ERROR',[],null,['ENGINE_REVIEW_REQUIRED']);}
 }
