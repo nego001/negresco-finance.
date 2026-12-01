@@ -34,6 +34,7 @@ function config(c){
 function epoch(e){check(exact(e,['generation','versions','at'])&&rev(e.generation)&&e.generation>=1&&e.generation<=8&&time(e.at),'invalid case epoch');return {...e,versions:versions(e.versions)};}
 function source(c,owner,b,at){
   check(exact(b,['owner','orchestration','contextState','currentVersions','observedAt','bindings','evidence'])&&b.owner===owner&&b.observedAt===at&&time(at),'invalid source bundle');
+  for(const k of ['bindings','evidence'])list(b[k],32,x=>x);
   const v=versions(b.currentVersions),o=readOrchestration(b.orchestration,owner,at);
   check(o.planId===c.planId&&o.sessionId===c.sessionId&&eqv(o.versions,v)&&!['EXPIRED','CANCELLED'].includes(o.status),'source unavailable');
   let q=b.orchestration.initialRequest;
@@ -68,7 +69,7 @@ function apply(s,e){
     }else{
       const r=s.rows.find(r=>r.h.id===e.hypothesisId);
       check(r&&e.actor===r.h.agentId,'hypothesis author required');
-      if(e.action==='LINK'){check(r.links.length<4&&!r.links.includes(e.evidenceId),'duplicate or excessive link');r.links.push(e.evidenceId);}
+      if(e.action==='LINK'){check(r.links.length===0,'one current result per hypothesis; unlink before replacing');r.links.push(e.evidenceId);}
       else if(e.action==='UNLINK'){check(r.links.includes(e.evidenceId),'unknown link');r.links=r.links.filter(x=>x!==e.evidenceId);}
       else if(e.action==='GAP'){check(gaps.includes(e.reason)&&r.gaps.length<8&&!s.gapIds.has(e.gapId),'invalid or reused gap');s.gapIds.add(e.gapId);r.gaps.push({id:e.gapId,reason:e.reason,resolved:false});}
       else {const g=r.gaps.find(g=>g.id===e.gapId);check(g&&!g.resolved,'unknown or resolved gap');g.resolved=true;}
@@ -91,7 +92,7 @@ function evaluate(r,s,b){
     if(compare(r.h.operator,f.value,r.h.threshold))support++;else against++;
   }
   const unresolved=r.gaps.filter(g=>!g.resolved).length;
-  return {hypothesisId:r.h.id,agentId:r.h.agentId,status:unavailable||unresolved?'INSUFFICIENT':support&&against?'CONFLICTING':support?'PREDICATE_SUPPORTED':against?'PREDICATE_NOT_SUPPORTED':'UNTESTED',support,against,unavailable,unresolvedGaps:unresolved};
+  return {hypothesisId:r.h.id,agentId:r.h.agentId,predicate:{taskId:r.h.taskId,toolId:r.h.toolId,factKey:r.h.factKey,unit:r.h.unit,operator:r.h.operator,threshold:r.h.threshold},status:unavailable||unresolved?'INSUFFICIENT':support&&against?'CONFLICTING':support?'PREDICATE_SUPPORTED':against?'PREDICATE_NOT_SUPPORTED':'UNTESTED',support,against,unavailable,unresolvedGaps:unresolved};
 }
 function current(s,owner,b,at){
   check(time(at)&&at>=s.lastAt,'invalid observation time');
