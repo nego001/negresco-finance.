@@ -75,7 +75,7 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-02 | Contexto de conversa, memória individual/coletiva e privacidade |
 | AI-03 | Roteador, planejamento, múltiplas intenções e esclarecimento |
 | AI-04 | Ferramentas financeiras tipadas, evidências e autorização |
-| AI-05 | **NCIF Ultimate** — propostas de colaboração e inteligência estratégica consolidadas em [24 gates ordenados](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md); AI-05.1A/B/C implementados em laboratório, próximo AI-05.2A. Inclui investigação, negociação, conselhos, pareceres independentes, grafo argumentativo, estratégias concorrentes, contrafactuais, revisão e governança. |
+| AI-05 | **NCIF Ultimate** — propostas de colaboração e inteligência estratégica consolidadas em [24 gates ordenados](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md); AI-05.1A/B/C e AI-05.2A implementados em laboratório, próximo AI-05.2B. Inclui investigação, negociação, conselhos, pareceres independentes, grafo argumentativo, estratégias concorrentes, contrafactuais, revisão e governança. |
 | AI-06 | Guardião, validação de resultados e proteção adversarial |
 | AI-07 | Modelos de linguagem substituíveis, local/remoto autorizado, streaming e fallback |
 | AI-08 | Documentos, imagens, comprovantes e faturas |
