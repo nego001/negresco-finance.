@@ -1038,7 +1038,7 @@ function memoryFixture(){
  const newO=peerReview(x.f,'claim1',{eventId:'third-objection',decision:'CONTEST',reason:'INSUFFICIENT_SUPPORT'});
  const newR=disputeReply(x.f,newO,{eventId:'third-reply'});
  const e={...middle.settlements[0],eventId:'third-settlement',objectionId:newO.eventId,replyId:newR.eventId,at:x.f.fresh.b.observedAt,registryRevision:x.f.fresh.registry.revision};
- const latest={bundle:x.f.fresh.b,registry:x.f.f.fresh.registry,reviews:[newO,peerReview(x.f,'derived',{eventId:'third-derived-review'})],replies:[newR],settlements:[e]};
+ const latest={bundle:x.f.fresh.b,registry:x.f.fresh.registry,reviews:[newO,peerReview(x.f,'derived',{eventId:'third-derived-review'})],replies:[newR],settlements:[e]};
  return {x,rounds:[x.before,middle,latest],groups:[
  {priorRevision:x.before.registry.revision,links:[{priorObjectionId:x.before.reviews[0].eventId,currentObjectionId:newO.eventId}]},
  {priorRevision:middle.registry.revision,links:[{priorObjectionId:middle.reviews[0].eventId,currentObjectionId:newO.eventId}]}]};
