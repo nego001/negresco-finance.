@@ -76,7 +76,10 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-10.P.1 | Integração da identidade, voz e expressão escolhidas nas conversas individuais e coletivas |
 | AI-10.N | Nome, foto/avatar e cargo do agente emissor em cada mensagem e notificação; autoria verificável e navegação autenticada |
 | AI-11 | Professor financeiro, Academy adaptativa, provas e projetos |
+| AI-11.A01–A12 | [Financial Academy Ultimate](FINANCIAL_ACADEMY_ULTIMATE_SPEC.md): currículo de 6 níveis e 24 módulos propostos, competências, banco de questões, gerador validado, tutoria adaptativa, revisão espaçada, provas, projetos, laboratório financeiro, equipe de professores, gamificação, persistência e homologação pedagógica |
 | AI-12 | Homologação de precisão, segurança, privacidade, qualidade, custo e desempenho |
+
+A expansão AI-11.A01–A12 deve ocorrer dentro de AI-11, antes de AI-12, sem antecipar integração de dados reais. A Academy reutiliza INT-13.1/13.2 e os motores INT, separa XP de domínio e não recompensa gastos, crédito ou riqueza. Quantidades de currículo são metas de planejamento, não conteúdo já produzido.
 
 Os agentes podem discordar inclusive do CTO, mas não contornar controles de segurança. Proatividade, alertas e monitoramento exigem consentimento, infraestrutura disponível, frequência controlada e deduplicação. Nenhum modelo recebe autoridade sobre dinheiro, permissões ou credenciais. A Fase 5.V permanece responsável pela identidade visual definitiva, incluindo avatares e layout do chat. Não confundir os módulos experimentais com um produto integrado. Não gerar APK de instalação sem pedido explícito.
 
