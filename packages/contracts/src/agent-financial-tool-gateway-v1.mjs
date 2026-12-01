@@ -162,9 +162,21 @@ function evidenceOperation(bundle,target,mode){
       if(creating?state.status!=='ACTIVE_ATTEMPT':state.status!=='REPORTED_SUCCESS'||state.evidenceId!==evidenceId)return null;
       if(!id(state.attemptId)||!id(evidenceId))return null;
       const dependencyIds=[];
+      // Equal version labels alone do not prove identical source data.
+      // Compare the common required fields of each pair of tool projections,
+      // plus categories where both tools accept them. This deliberately rejects
+      // differently ordered arrays rather than guessing semantic equivalence.
+      const ownTool=plain(input.request)&&data(input.request,'toolId')&&own(defs,input.request.toolId)?defs[input.request.toolId]:null;
+      if(!ownTool)return null;
+      const ownInput=exact(input.snapshot,['userId','revision','classification','input'])?copy(input.snapshot.input):null;
+      if(!plain(ownInput))return null;
       for(const dep of task.dependencies){
         const d=view.tasks.find(t=>t.id===dep);
         if(!d||!recalculate(dep,d.evidenceId))return null;
+        const upstream=inputs.get(dep),upTool=defs[upstream.request.toolId],upInput=copy(upstream.snapshot.input);
+        const shared=ownTool.required.filter(k=>upTool.required.includes(k));
+        if(ownTool.optional.includes('categories')&&upTool.optional.includes('categories'))shared.push('categories');
+        for(const k of shared)if(own(ownInput,k)!==own(upInput,k)||own(ownInput,k)&&!sameData(ownInput[k],upInput[k]))return null;
         dependencyIds.push(d.evidenceId);
       }
       const req=input.request;
