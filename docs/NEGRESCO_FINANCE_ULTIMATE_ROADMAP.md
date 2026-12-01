@@ -19,6 +19,8 @@ Preservar Guardião, SQLCipher, Android Keystore, biometria, lifecycle, backups 
 
 [Especificação de cadastro, login, sessão e recuperação](IDENTITY_ACCOUNT_ULTIMATE_SPEC.md): AUTH-01 a AUTH-10 cobrem identidade local/conectada, cadastro e verificação, credenciais e fatores, sessão e dispositivos, cofre e biometria, recuperação, perfil, isolamento de titulares, consentimentos, backend opcional e QA. Preservar P0-1–P0-6; autenticação de conta não substitui recuperação criptográfica do cofre. Contratos sintéticos podem evoluir em isolamento; nenhuma conta real antes dos gates, e nenhuma integração remota sem provedor revisado e Fase 4. A próxima implementação permanece AI-01; identidade visual definitiva na Fase 5.V.
 
+**Identity Security Fabric — AUTH avançado:** a especificação inclui AUTH-01.A, AUTH-02.A, AUTH-03.A/R, AUTH-04.A/T, AUTH-05.A, AUTH-06.A, AUTH-07.A, AUTH-08.A, AUTH-09.A e AUTH-10.A. Cadastro transacional, passkeys e fatores revisados, acesso adaptativo determinístico, sessões e dispositivos revogáveis, autorização vinculada ao conteúdo de cada operação, cofre e ciclo de chaves, recuperação independente, isolamento por titular, resiliência de backend e auditoria adversarial. Não usar IA como autoridade de autenticação. A complexidade interna deve reduzir risco e manter a experiência simples. Tecnologias e provedores dependem de revisão e evidência, não de promessa de segurança. Preservar AI-01 como próxima implementação.
+
 ## Fase 2 — Ecossistema financeiro manual/offline
 
 | ID | Entrega | Aceite mínimo |
