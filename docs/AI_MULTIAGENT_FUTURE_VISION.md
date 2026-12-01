@@ -126,6 +126,23 @@ A Financial Academy terá a função transversal de professor financeiro: não f
 | AI-11 | Professor financeiro e Academy avançada | Trilhas adaptativas, provas, discursivas com rubricas e revisão, questões inéditas validadas, estudos de caso, simulados, projetos e competências; XP por aprendizado, não gasto |
 | AI-12 | Homologação integrada e privacidade | Testes unitários, integração, adversariais, qualidade conversacional, precisão financeira, discordância, isolamento, consumo, latência e custo; QA Android físico e gates de produção separados |
 
+### AI-01.P / AI-10.P — Assistente ultra personalizável (Negresco Personality Studio)
+
+**Requisito de produto reafirmado pelo usuário em 30/11/2026.** A visão original da equipe inclui nomes, funções, descrições, cores, ícones, retratos, frases, roupas e expressões próprias. A documentação original também prevê perfis de voz e traços configuráveis. As opções abaixo detalham a expansão proposta, não significam que todas estavam especificadas originalmente nem que estejam implementadas.
+
+| Dimensão | Configuração planejada |
+| --- | --- |
+| Identidade | Nome exibido, apelido, pronomes de tratamento, avatar, aparência, roupa, expressões e cor temática; IDs, cargos e permissões independentes |
+| Personalidade | Formalidade, humor, deboche, assertividade, empatia comportamental, criatividade, curiosidade, energia, paciência e iniciativa; controles graduais, presets e perfil customizado |
+| Comunicação | Idioma, variante regional, gírias, palavrões quando adequados, emojis, tamanho e estrutura das respostas, explicação simples/técnica, correção de português e forma de discordar |
+| Voz | Voz disponível e licenciada, ritmo, pausas, entonação e intensidade quando suportados; alternativa textual sempre disponível; sem imitação de pessoas sem autorização |
+| Comportamento | Preferências para conselhos, lembretes, perguntas de esclarecimento, crítica construtiva, ensino, proatividade, frequência e momentos de silêncio; nunca concordar apenas para agradar |
+| Memória | O que lembrar, por quanto tempo, quais agentes podem consultar, edição, revogação e exclusão; preferências por agente e compartilhamento opt-in |
+| Aparência do chat | Temas, cores, fontes acessíveis, densidade, bolhas, fundos, animações, avatares, apresentação das respostas e reuniões; design final na Fase 5.V |
+| Experiência | Presets como profissional, descontraído, carioca, professor, direto e personalizado; configuração individual ou global, prévia com exemplos fictícios, restauração de padrão |
+
+Implementação incremental: AI-01.P define esquema tipado, limites dos valores, versionamento e precedência (preferência por conversa > por agente > global > padrão, sempre subordinada a segurança e consentimento). AI-10.P implementa controles de edição, prévia, seleção de presets e integração com apresentação; persistência cifrada, voz e assets dependem dos respectivos gates. Permitir desativar personalizações sem apagar o histórico financeiro. Preferências de estilo nunca alteram cálculos, fatos, permissões, consentimento ou exigências de confirmação. Não enviar perfil ou dados pessoais a provedor externo sem autorização. Testar combinações conflitantes, valores inválidos, restauração, isolamento entre agentes, acessibilidade e invariância de resultados financeiros sob mudanças de personalidade. Nenhum APK autorizado.
+
 ### Critérios de experiência e dependências
 
 Experiência conversacional semelhante à de um assistente generalista, especializada em finanças. Não prometer equivalência a ChatGPT: qualidade depende do modelo, ferramentas, fontes e testes. Modos de esforço são políticas de orçamento de execução e profundidade, não nomes de modelos garantidos. Modo Private deve bloquear saída de dados para provedores externos. Voz, pesquisa web, documentos, notificações e integrações dependem de capacidades reais e consentimento, não apenas de telas de demonstração.
