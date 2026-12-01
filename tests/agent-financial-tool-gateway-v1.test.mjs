@@ -695,3 +695,28 @@ test('legacy registry API remains bound to the original generation',()=>{
  assert.throws(()=>readEpistemicRegistry(f.registry,user,b,'cto',b.observedAt),RangeError);
  assert.equal(er(f).claims.every(c=>c.usableAsReproducedClaim),true);
 });
+
+test('retracted premise propagates across generations without invalidating independent claims',()=>{
+ const f=transitionFixture();ee(f,'RETRACT',{claimId:'claim1',reason:'REVISED_POSITION'});
+ const v=kt(f,nextKnowledge(f));
+ assert.deepEqual(v.claims.map(c=>c.status),['RETRACTED','PRESERVED','REOPEN_REQUIRED']);
+ assert.equal(v.claims[2].reason,'CLAIM_DEPENDENCY_CHANGED');
+ assert.deepEqual(v.claims[2].blockedPremiseIds,['claim1']);
+ assert.equal(v.claims[2].currentEvidenceId,null);
+});
+test('missing historical proof cannot be repaired by a new successful report',()=>{
+ const f=transitionFixture(),b=nextKnowledge(f);
+ f.b.evidence=f.b.evidence.filter(p=>p.taskId!=='o1:cash');
+ const v=kt(f,b);
+ assert.deepEqual(v.claims.map(c=>c.status),['REOPEN_REQUIRED','PRESERVED','REOPEN_REQUIRED']);
+ assert.equal(v.claims[0].reason,'SOURCE_UNAVAILABLE');
+ assert.equal(v.claims[2].reason,'CLAIM_DEPENDENCY_CHANGED');
+});
+test('transitive claim dependencies reopen even when their own projection is unchanged',()=>{
+ const f=transitionFixture();
+ declare(f,{id:'downstream',taskId:'o2:cash',premiseIds:['derived']});elink(f,'downstream','right-proof');
+ const v=kt(f,nextKnowledge(f,b=>{b.bindings[0].snapshot.input.accounts[0].openingCents=20000}));
+ assert.deepEqual(v.claims.map(c=>c.status),['REOPEN_REQUIRED','PRESERVED','REOPEN_REQUIRED','REOPEN_REQUIRED']);
+ assert.deepEqual(v.claims[3].blockedPremiseIds,['derived']);
+ assert.equal(v.claims[3].usableAsReproducedClaim,false);
+});
