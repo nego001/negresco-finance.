@@ -75,6 +75,9 @@ function apply(s,e){
     if(n.kind==='REVISION'){
       const old=s.nodes.get(replacements[0].targetId);
       check(old.author===e.actor&&old.opinionId===n.opinionId&&!links.some(l=>l.relation==='DEPENDS_ON'&&l.targetId===old.id),'revision must replace own node without depending on it');
+      const seen=new Map();
+      const dependsOnOld=target=>{if(seen.has(target))return seen.get(target);const result=target===old.id||s.nodes.get(target).links.some(l=>l.relation==='DEPENDS_ON'&&dependsOnOld(l.targetId));seen.set(target,result);return result;};
+      check(!links.some(l=>l.relation==='DEPENDS_ON'&&dependsOnOld(l.targetId)),'revision cannot depend on replaced ancestry');
       s.replaced.add(old.id);
     }
     if(n.kind==='OBJECTION')check(links.some(l=>['CONTRADICTS','LIMITS'].includes(l.relation)),'objection needs a contested node');
@@ -89,6 +92,7 @@ function inspect(state,owner,council,context,at){
   check(exact(x,['schemaVersion','owner','config','councilSnapshot','binding','createdAt','revision','events'])&&x.schemaVersion===1&&x.owner===owner&&time(x.createdAt)&&time(at)&&at>=x.createdAt,'invalid graph state');
   const c=config(x.config);
   check(same(copy(council),x.councilSnapshot),'council snapshot changed; new graph required');
+  check(x.createdAt>=(council.council.events.at(-1)?.at??council.council.createdAt),'graph predates council reveal');
   const binding=scope(owner,c,council,context,at);
   check(same(binding,x.binding),'graph binding changed');
   const s={c,binding,nodes:new Map(),withdrawn:new Set(),replaced:new Set(),edges:0,ids:new Set(),lastAt:x.createdAt,endsAt:council.council.createdAt+council.council.config.maxDurationMs};
