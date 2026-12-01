@@ -363,3 +363,48 @@ export function readCollectiveKnowledgeRevalidation(state,owner,previous,current
     status:contestedCount?'REINVESTIGATION_REQUIRED':reviewRequiredCount?'REVIEW_REQUIRED':pendingCount?'COLLECTIVE_REVIEW_OPEN':revalidatedCount?'COLLECTIVE_ADVISORY_REVIEW_COMPLETE':'NO_RECONSTRUCTION_REVALIDATED',
     fixtureOnly:true,identityVerified:false,authorizationGranted:false,financialRecommendationApproved:false,independentAlgorithm:false,bankVerified:false,persisted:false,executed:false};
 }
+
+// AI-05.4F.4: advisory dispute triage and evidence request tracking.
+// A reply is a proposal, never a withdrawal of the peer's objection.
+// The host must protect the original review journal and authenticate actors.
+export function readKnowledgeDisputeResolution(state,owner,previous,current,fresh,lineage,reviews,replies,actor,at){
+  const collective=readCollectiveKnowledgeRevalidation(state,owner,previous,current,fresh,lineage,reviews,actor,at);
+  const old=inspect(state,owner,previous,previous.observedAt);
+  const requests={
+    SOURCE_AUTHENTICITY:'REQUEST_EXTERNAL_SOURCE_PROVENANCE',
+    ASSUMPTION_DISPUTE:'REEXAMINE_DECLARED_PREMISES',
+    INSUFFICIENT_SUPPORT:'REQUEST_COMPLEMENTARY_EVIDENCE',
+    SCOPE_MISMATCH:'REVIEW_TASK_AND_FACT_COORDINATES'
+  };
+  const objections=new Map(),responseIds=new Set(reviews.map(v=>v.eventId)),answers=new Map();
+  for(const v of reviews){
+    if(v.decision!=='CONTEST')continue;
+    const row=old.rows.get(v.claimId);
+    const affected=new Set([v.claimId]);
+    for(const [claimId,r] of old.rows)if(visible(r,actor)&&r.claim.premiseIds.some(p=>affected.has(p)))affected.add(claimId);
+    objections.set(v.eventId,{review:v,claimId:v.claimId,replacementId:v.replacementId,reviewer:v.reviewer,
+      responsibleAgentId:row.author,reason:v.reason,request:requests[v.reason],affectedClaimIds:[...affected]});
+  }
+  for(const r of list(replies,1024,x=>x)){
+    check(exact(r,['eventId','objectionId','actor','at','registryId','registryRevision','generation','proposal'])&&id(r.eventId)&&!responseIds.has(r.eventId)&&id(r.objectionId)&&id(r.actor)&&time(r.at)&&r.at<=at&&r.registryId===fresh.registryId&&r.registryRevision===fresh.revision&&r.generation===collective.generation,'invalid dispute reply');
+    const o=objections.get(r.objectionId);
+    check(o&&r.actor===o.responsibleAgentId&&r.at>=o.review.at&&!answers.has(r.objectionId),'reply not assigned or duplicate');
+    check(['REQUEST_REINVESTIGATION','PROPOSE_CORRECTED_PREMISES','REQUEST_EXTERNAL_REVIEW','ACKNOWLEDGE_UNRESOLVED'].includes(r.proposal),'invalid dispute proposal');
+    answers.set(r.objectionId,{eventId:r.eventId,actor:r.actor,at:r.at,proposal:r.proposal});responseIds.add(r.eventId);
+  }
+  const disputes=[...objections].map(([objectionId,o])=>{
+    const {review,...summary}=o,reply=answers.get(objectionId)??null;
+    return {objectionId,...summary,reply,status:reply?'PROPOSAL_RECORDED_UNRESOLVED':'AWAITING_SPECIALIST_RESPONSE',
+      externalProvenanceRequired:o.reason==='SOURCE_AUTHENTICITY',resolved:false};
+  });
+  const impacted=new Set(disputes.flatMap(d=>d.affectedClaimIds));
+  const claims=collective.claims.map(c=>({claimId:c.claimId,status:impacted.has(c.claimId)?'DISPUTE_REVIEW_REQUIRED':c.status,
+    blockingObjectionIds:disputes.filter(d=>d.affectedClaimIds.includes(c.claimId)).map(d=>d.objectionId),
+    eligibleForAdvisoryUse:!impacted.has(c.claimId)&&c.eligibleForAdvisoryUse}));
+  return {schemaVersion:1,registryId:state.registryId,currentRegistryId:fresh.registryId,registryRevision:fresh.revision,
+    actor,generation:collective.generation,financialRevision:collective.financialRevision,observedAt:at,
+    status:disputes.length?'UNRESOLVED_DISPUTES':collective.status,disputes,claims,
+    unresolvedCount:disputes.length,respondedCount:answers.size,resolvedCount:0,
+    fixtureOnly:true,identityVerified:false,authorizationGranted:false,financialRecommendationApproved:false,
+    bankVerified:false,externalEvidenceVerified:false,executed:false,persisted:false};
+}

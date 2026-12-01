@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -869,4 +869,58 @@ test('collective reviews expire on registry revision change and return detached 
  declare(f.fresh,{id:'extra'});
  assert.throws(()=>collective(f,[v]),RangeError);
  assert.throws(()=>collective(f,[],'auditor'),RangeError);
+});
+
+const dispute=(f,reviews=[],replies=[],actor='cto')=>readKnowledgeDisputeResolution(f.prior.registry,user,f.prior.b,f.fresh.b,f.fresh.registry,f.lineage,reviews,replies,actor,f.fresh.b.observedAt);
+const objection=(f,reason='ASSUMPTION_DISPUTE',claimId='claim1')=>peerReview(f,claimId,{decision:'CONTEST',reason});
+function disputeReply(f,v,patch={}){
+ return {eventId:'reply-'+v.claimId,objectionId:v.eventId,actor:'finance',at:f.fresh.b.observedAt,registryId:f.fresh.registry.registryId,
+ registryRevision:f.fresh.registry.revision,generation:2,proposal:'REQUEST_REINVESTIGATION',...patch};
+}
+test('dispute triage requests the correct review for each objection classification',()=>{
+ const expected={SOURCE_AUTHENTICITY:'REQUEST_EXTERNAL_SOURCE_PROVENANCE',ASSUMPTION_DISPUTE:'REEXAMINE_DECLARED_PREMISES',
+ INSUFFICIENT_SUPPORT:'REQUEST_COMPLEMENTARY_EVIDENCE',SCOPE_MISMATCH:'REVIEW_TASK_AND_FACT_COORDINATES'};
+ for(const [reason,request] of Object.entries(expected)){
+  const f=collectiveFixture(),v=dispute(f,[objection(f,reason)]);
+  assert.equal(v.disputes[0].request,request);assert.equal(v.disputes[0].externalProvenanceRequired,reason==='SOURCE_AUTHENTICITY');
+  assert.equal(v.unresolvedCount,1);assert.equal(v.status,'UNRESOLVED_DISPUTES');
+ }
+});
+test('dispute review blocks dependent claims while preserving independent conclusions',()=>{
+ const f=collectiveFixture(),v=dispute(f,[objection(f),peerReview(f,'derived')]);
+ assert.deepEqual(v.disputes[0].affectedClaimIds,['claim1','derived']);
+ assert.deepEqual(v.claims.map(c=>c.eligibleForAdvisoryUse),[false,true,false]);
+ assert.deepEqual(v.claims[2].blockingObjectionIds,['review-claim1']);
+});
+test('dispute counterproposal cannot withdraw a peer objection or authorize use',()=>{
+ const f=collectiveFixture(),o=objection(f),v=dispute(f,[o],[disputeReply(f,o,{proposal:'PROPOSE_CORRECTED_PREMISES'})]);
+ assert.equal(v.disputes[0].status,'PROPOSAL_RECORDED_UNRESOLVED');assert.equal(v.respondedCount,1);
+ assert.equal(v.resolvedCount,0);assert.equal(v.disputes[0].resolved,false);assert.equal(v.claims[0].eligibleForAdvisoryUse,false);
+ assert.equal(v.authorizationGranted,false);assert.equal(v.financialRecommendationApproved,false);
+});
+test('dispute replies reject impersonation stale coordinates duplicates and invented resolutions',()=>{
+ const f=collectiveFixture(),o=objection(f),r=disputeReply(f,o);
+ for(const patch of [{actor:'cto'},{objectionId:'nonexistent'},{registryRevision:0},{generation:1},{at:0},{proposal:'RESOLVED'},{eventId:o.eventId}]){
+  assert.throws(()=>dispute(f,[o],[{...r,...patch}]),RangeError);
+ }
+ assert.throws(()=>dispute(f,[o],[r,{...r,eventId:'another'}]),RangeError);
+ assert.throws(()=>dispute(f,[],[r]),RangeError);
+});
+test('dispute cannot disappear when the contested proof becomes corrupt',()=>{
+ const f=collectiveFixture(),o=objection(f,'SOURCE_AUTHENTICITY');
+ f.fresh.b.evidence[0].result.facts[0].value=999;
+ const v=dispute(f,[o]);assert.equal(v.unresolvedCount,1);assert.equal(v.claims[0].eligibleForAdvisoryUse,false);
+ assert.equal(v.externalEvidenceVerified,false);
+});
+test('dispute tracks separate objections and does not mutate review or reply inputs',()=>{
+ const f=collectiveFixture(),o=[objection(f),objection(f,'INSUFFICIENT_SUPPORT','derived')],r=[disputeReply(f,o[0])];
+ const before=JSON.stringify({f,o,r}),v=dispute(f,o,r);
+ assert.equal(v.unresolvedCount,2);assert.equal(v.respondedCount,1);
+ assert.deepEqual(v.claims[2].blockingObjectionIds,['review-claim1','review-derived']);
+ v.disputes[0].reply.proposal='fake';assert.equal(JSON.stringify({f,o,r}),before);
+});
+test('dispute view rejects outsider access and does not fabricate a conflict from abstention',()=>{
+ const f=collectiveFixture(),v=dispute(f,[peerReview(f,'claim1',{decision:'ABSTAIN',reason:'REVIEW_INCOMPLETE'})]);
+ assert.equal(v.unresolvedCount,0);assert.equal(v.status,'COLLECTIVE_REVIEW_OPEN');
+ assert.throws(()=>dispute(f,[],[],'auditor'),RangeError);
 });
