@@ -116,3 +116,119 @@ export function readArgumentGraph(state,owner,council,context,actor,at){
   const edges=nodes.flatMap(n=>n.links.map(l=>({sourceId:n.id,...l,active:status.get(n.id)==='ACTIVE'&&status.get(l.targetId)==='ACTIVE'})));
   return {schemaVersion:1,graphId:s.c.graphId,councilId:s.binding.councilId,agendaId:s.c.agendaId,round:s.binding.round,propositionId:s.binding.propositionId,actor,revision:x.revision,nodes,edges,activeNodeIds:nodes.filter(n=>n.status==='ACTIVE').map(n=>n.id),activeContradictions:edges.filter(e=>e.active&&e.relation==='CONTRADICTS').map(e=>({sourceId:e.sourceId,targetId:e.targetId})),fixtureOnly:true,identityVerified:false,referencesVerified:false,causalityEstablished:false,consensusEstablished:false,authorizationGranted:false,executed:false,persisted:false};
 }
+
+
+// AI-05.4C: adversarial review of a fixed, already revealed graph snapshot.
+// Challenges are procedural records, not verified objections or voting.
+// All audience members see the same declared review; raw state is host-only.
+const challengeReasons=['MISSING_EVIDENCE','METHOD','ASSUMPTION','RISK','SCOPE','NUMERIC_CONFLICT','LIMITATION'];
+const resolutionCriteria=['RECALCULATE','CHECK_SOURCE','CLARIFY_ASSUMPTION','COMPARE_METHOD','REVIEW_SCOPE','EXPLAIN_LIMITATION'];
+function reviewEvent(e){
+  const fields={CHALLENGE:['challengeId','targetKind','targetId','opinionId','reason','criterion','referenceId'],REPLY:['challengeId','responseKind','referenceId'],ACCEPT_REPLY:['challengeId'],DISPUTE_REPLY:['challengeId','reason'],WITHDRAW_CHALLENGE:['challengeId','reason'],ESCALATE:['challengeId']};
+  check(plain(e)&&data(e,'action')&&typeof e.action==='string'&&own(fields,e.action)&&exact(e,['action','eventId','actor','at',...fields[e.action]])&&id(e.eventId)&&id(e.actor)&&time(e.at)&&id(e.challengeId),'invalid review event');return e;
+}
+function replayReview(x,g){
+  const s={rows:new Map(),ids:new Set(),lastAt:x.createdAt};
+  // Every active graph objection edge enters review automatically. No chair
+  // discretion to omit an objection. Historical inactive edges remain in graph.
+  for(const n of g.nodes){
+    if(n.kind!=='OBJECTION'||n.status!=='ACTIVE')continue;
+    for(const l of n.links){
+      if(!['CONTRADICTS','LIMITS'].includes(l.relation))continue;
+      const target=g.nodes.find(t=>t.id===l.targetId);
+      if(target?.status!=='ACTIVE')continue;
+      const challengeId='graph:'+n.id+':'+l.relation+':'+target.id;
+      s.rows.set(challengeId,{challengeId,challenger:n.author,respondent:target.author,targetKind:'NODE',targetId:target.id,opinionId:n.opinionId,reason:l.relation==='CONTRADICTS'?'METHOD':'LIMITATION',criterion:'EXPLAIN_LIMITATION',referenceId:n.referenceId,origin:'GRAPH_OBJECTION',status:'OPEN',replies:[],disputes:[],escalated:false});
+    }
+  }
+  const apply=e=>{
+    // Internal derived challenge identifiers are allowed as references but
+    // cannot be minted by CHALLENGE or collide with user-supplied IDs.
+    const derived=typeof e.challengeId==='string'&&e.challengeId.startsWith('graph:');
+    if(derived){
+      check(e.action!=='CHALLENGE'&&s.rows.has(e.challengeId),'invalid derived challenge');
+      reviewEvent({...e,challengeId:'derived'});
+    }else reviewEvent(e);
+    check(e.at>=s.lastAt&&e.at<x.endsAt&&!s.ids.has(e.eventId)&&x.audience.includes(e.actor),'invalid review time or actor');
+    if(e.action==='CHALLENGE'){
+      check(!s.rows.has(e.challengeId)&&s.rows.size<x.maxChallenges&&['NODE','PROPOSITION'].includes(e.targetKind)&&id(e.targetId)&&id(e.opinionId)&&id(e.referenceId)&&challengeReasons.includes(e.reason)&&resolutionCriteria.includes(e.criterion),'invalid challenge');
+      const anchor=x.anchors.find(a=>a.id===e.opinionId);
+      check(anchor&&anchor.agentId===e.actor&&!['ABSTAIN','NEED_DATA'].includes(anchor.position),'challenger requires own shared substantive opinion');
+      let respondent;
+      if(e.targetKind==='PROPOSITION'){
+        check(e.targetId===g.propositionId&&x.audience.includes('cto'),'proposition review requires facilitator');respondent='cto';
+      }else{
+        const target=g.nodes.find(n=>n.id===e.targetId);
+        check(target?.status==='ACTIVE','target not active');respondent=target.author;
+      }
+      check(respondent!==e.actor&&x.audience.includes(respondent),'self challenge or respondent unavailable');
+      check(![...s.rows.values()].some(r=>r.challenger===e.actor&&r.targetKind===e.targetKind&&r.targetId===e.targetId&&r.reason===e.reason&&!['WITHDRAWN','REPLY_ACCEPTED_DECLARED'].includes(r.status)),'duplicate open challenge');
+      s.rows.set(e.challengeId,{challengeId:e.challengeId,challenger:e.actor,respondent,targetKind:e.targetKind,targetId:e.targetId,opinionId:e.opinionId,reason:e.reason,criterion:e.criterion,referenceId:e.referenceId,origin:'DECLARED_CHALLENGE',status:'OPEN',replies:[],disputes:[],escalated:false});
+    }else{
+      const r=s.rows.get(e.challengeId);
+      check(r&&!['WITHDRAWN','REPLY_ACCEPTED_DECLARED'].includes(r.status),'challenge unavailable');
+      if(e.action==='REPLY'){
+        check(e.actor===r.respondent&&['OPEN','DISPUTED'].includes(r.status)&&r.replies.length<3&&['EXPLANATION','COUNTER_REFERENCE','CONCESSION','NEED_DATA'].includes(e.responseKind)&&id(e.referenceId),'invalid response');
+        r.replies.push({actor:e.actor,responseKind:e.responseKind,referenceId:e.referenceId,at:e.at});r.status='REPLY_RECORDED';
+      }else if(e.action==='ACCEPT_REPLY'){
+        check(e.actor===r.challenger&&r.status==='REPLY_RECORDED'&&r.replies.at(-1).responseKind!=='NEED_DATA','only challenger may accept a substantive reply');
+        r.status='REPLY_ACCEPTED_DECLARED';
+      }else if(e.action==='DISPUTE_REPLY'){
+        check(e.actor===r.challenger&&r.status==='REPLY_RECORDED'&&challengeReasons.includes(e.reason),'only challenger may dispute reply');
+        r.disputes.push({reason:e.reason,at:e.at});r.status='DISPUTED';
+      }else if(e.action==='WITHDRAW_CHALLENGE'){
+        check(e.actor===r.challenger&&['REVISED_POSITION','ERROR','NO_LONGER_RELEVANT'].includes(e.reason),'only challenger may withdraw');
+        r.status='WITHDRAWN';r.withdrawalReason=e.reason;
+      }else{
+        check(e.action==='ESCALATE'&&e.actor===r.challenger&&!r.escalated,'only challenger may escalate once');
+        r.escalated=true;
+      }
+    }
+    s.ids.add(e.eventId);s.lastAt=e.at;
+  };
+  check(s.rows.size<=x.maxChallenges,'graph objections exceed review budget');
+  const events=list(x.events,256,e=>e);check(x.revision===events.length,'invalid review revision');for(const e of events)apply(e);
+  return {...s,apply,getLastAt:()=>s.lastAt};
+}
+function reviewScope(owner,graph,council,context,at){
+  const {x,s}=inspect(graph,owner,council,context,at);
+  const g=readArgumentGraph(graph,owner,council,context,s.c.audience[0],at);
+  // This is a shared-view subset, never an assertion of whole-council unanimity.
+  const assigned=council.council.config.agenda.find(a=>a.id===g.agendaId).agentIds;
+  const visible=s.binding.anchors.map(a=>({id:a.id,agentId:a.agentId,position:a.position}));
+  return {g,audience:[...s.c.audience],anchors:visible,endsAt:s.endsAt,assignedCount:assigned.length,graphLastAt:s.lastAt,graphSnapshot:x};
+}
+function inspectReview(state,owner,graph,council,context,at){
+  const x=copy(state);
+  check(exact(x,['schemaVersion','owner','reviewId','graphSnapshot','audience','anchors','assignedCount','endsAt','maxChallenges','createdAt','revision','events'])&&x.schemaVersion===1&&x.owner===owner&&id(x.reviewId)&&int(x.maxChallenges,1,128)&&time(x.createdAt)&&time(at)&&at>=x.createdAt,'invalid review state');
+  const v=reviewScope(owner,graph,council,context,at);
+  check(same(x.graphSnapshot,v.graphSnapshot)&&same(x.audience,v.audience)&&same(x.anchors,v.anchors)&&x.assignedCount===v.assignedCount&&x.endsAt===v.endsAt&&x.createdAt>=v.graphLastAt,'review source changed; new review required');
+  const s=replayReview(x,v.g);check(at>=s.getLastAt(),'observation before review journal');return {x,s,g:v.g};
+}
+export function createAdversarialReview(owner,graph,council,context,c,at){
+  check(exact(c,['reviewId','maxChallenges'])&&id(c.reviewId)&&int(c.maxChallenges,1,128),'invalid review config');
+  const v=reviewScope(owner,graph,council,context,at);
+  const x={schemaVersion:1,owner,reviewId:c.reviewId,graphSnapshot:v.graphSnapshot,audience:v.audience,anchors:v.anchors,assignedCount:v.assignedCount,endsAt:v.endsAt,maxChallenges:c.maxChallenges,createdAt:at,revision:0,events:[]};
+  replayReview(x,v.g);return x;
+}
+export function changeAdversarialReview(state,owner,graph,council,context,command){
+  check(exact(command,['expectedRevision','event']),'invalid review command');const e=copy(command.event);
+  check(plain(e)&&data(e,'at'),'invalid event');
+  const {x,s}=inspectReview(state,owner,graph,council,context,e.at);
+  check(command.expectedRevision===x.revision&&x.events.length<256,'stale revision or event limit');s.apply(e);
+  return {...x,revision:x.revision+1,events:[...x.events,e]};
+}
+export function readAdversarialReview(state,owner,graph,council,context,actor,at){
+  const {x,s,g}=inspectReview(state,owner,graph,council,context,at);
+  check(x.audience.includes(actor),'outside review audience');
+  const rows=[...s.rows.values()];
+  const unresolved=rows.filter(r=>!['WITHDRAWN','REPLY_ACCEPTED_DECLARED'].includes(r.status));
+  const positions=x.anchors.map(a=>({...a}));
+  const substantive=positions.filter(a=>!['ABSTAIN','NEED_DATA'].includes(a.position));
+  const counts=['SUPPORT','OPPOSE','CONDITIONAL','ALTERNATIVE'].map(position=>({position,count:substantive.filter(a=>a.position===position).length}));
+  const minority=counts.filter(c=>c.count>0&&c.count*2<substantive.length).map(c=>c.position);
+  const sharedPositionSummary=positions.length<x.assignedCount?'PARTIAL_SHARED_VIEW':!substantive.length?'NO_SUBSTANTIVE_POSITION':counts.filter(c=>c.count>0).length>1?'DECLARED_DIVERGENCE':positions.length!==substantive.length?'NON_POSITION_PRESENT':'SINGLE_DECLARED_POSITION';
+  return {schemaVersion:1,reviewId:x.reviewId,graphId:g.graphId,round:g.round,propositionId:g.propositionId,actor,revision:x.revision,positions,minorityPositions:positions.filter(a=>minority.includes(a.position)),sharedPositionSummary,
+    challenges:rows.map(r=>copy(r)),unresolvedChallengeIds:unresolved.map(r=>r.challengeId),reviewStatus:unresolved.length?'UNRESOLVED_OBJECTIONS':'NO_OPEN_RECORDED_CHALLENGES',
+    fixtureOnly:true,identityVerified:false,referencesVerified:false,resolutionVerified:false,consensusEstablished:false,decisionAuthorized:false,authorizationGranted:false,executed:false,persisted:false};
+}
