@@ -202,3 +202,50 @@ export function readEpistemicTransition(state,owner,previous,current,actor,at){
     reopenCount:rows.filter(r=>r.status==='REOPEN_REQUIRED').length,
     fixtureOnly:true,authorizationGranted:false,independentAlgorithm:false,bankVerified:false,persisted:false,executed:false};
 }
+
+// AI-05.4F: advisory reconstruction plan, derived from replayed knowledge.
+// A wave is a dependency order, not an executable task or authorization.
+// Terminal premises require a new declaration and explicit human/agent review.
+export function planEpistemicReconstruction(state,owner,previous,current,actor,at){
+  const transition=readEpistemicTransition(state,owner,previous,current,actor,at);
+  const old=inspect(state,owner,previous,previous.observedAt);
+  const next=source(owner,current,at);
+  const planned=new Map(),preserved=[],terminal=[],blocked=[],waves=[];
+  for(const row of transition.claims){
+    const r=old.rows.get(row.claimId),c=r.claim;
+    const common={claimId:c.id,agentId:r.author,taskId:c.taskId,reason:row.reason};
+    if(row.status==='PRESERVED'){
+      preserved.push({...common,currentEvidenceId:row.currentEvidenceId});
+      planned.set(c.id,{kind:'PRESERVED',wave:0});
+      continue;
+    }
+    if(row.status==='EXPIRED'||row.status==='RETRACTED'){
+      terminal.push({...common,status:row.status});
+      planned.set(c.id,{kind:'TERMINAL',wave:null});
+      continue;
+    }
+    // Registry replay guarantees earlier premises and audience closure.
+    const parents=c.premiseIds.map(p=>{const q=planned.get(p);check(q,'missing visible premise');return {id:p,...q};});
+    const unavailable=parents.filter(p=>p.kind==='TERMINAL'||p.kind==='BLOCKED').map(p=>p.id);
+    const task=next.tasks.find(t=>t.id===c.taskId);
+    const assigned=task?.agentId===r.author&&task.status==='PLANNED_LEGACY_SCOPE'&&
+      describeFinancialTools().some(d=>d.toolId===c.toolId&&d.agentId===r.author&&d.scope===task.scope&&d.intents.includes(task.intent));
+    if(unavailable.length||!assigned){
+      blocked.push({...common,status:'REVIEW_REQUIRED',blockReason:unavailable.length?'PREMISE_REPLACEMENT_REQUIRED':'TASK_ASSIGNMENT_REVIEW_REQUIRED',blockedPremiseIds:unavailable});
+      planned.set(c.id,{kind:'BLOCKED',wave:null});
+      continue;
+    }
+    const wave=1+Math.max(0,...parents.map(p=>p.wave));
+    const item={...common,status:'REINVESTIGATION_PROPOSED',wave,
+      prerequisiteClaimIds:parents.filter(p=>p.kind==='PROPOSED').map(p=>p.id),
+      preservedPremiseIds:parents.filter(p=>p.kind==='PRESERVED').map(p=>p.id),
+      freshEvidenceRequired:true,usableAsReproducedClaim:false};
+    (waves[wave-1]??=[]).push(item);
+    planned.set(c.id,{kind:'PROPOSED',wave});
+  }
+  return {schemaVersion:1,registryId:transition.registryId,actor,fromGeneration:transition.fromGeneration,toGeneration:transition.toGeneration,
+    financialRevision:transition.financialRevision,observedAt:at,sourceRegistryRevision:state.revision,
+    preserved,terminal,blocked,waves:waves.map((items,i)=>({wave:i+1,items})),
+    proposedCount:planned.size-preserved.length-terminal.length-blocked.length,
+    fixtureOnly:true,authorizationGranted:false,scheduled:false,executed:false,persisted:false,bankVerified:false};
+}

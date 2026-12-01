@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -719,4 +719,48 @@ test('transitive claim dependencies reopen even when their own projection is unc
  assert.deepEqual(v.claims.map(c=>c.status),['REOPEN_REQUIRED','PRESERVED','REOPEN_REQUIRED','REOPEN_REQUIRED']);
  assert.deepEqual(v.claims[3].blockedPremiseIds,['derived']);
  assert.equal(v.claims[3].usableAsReproducedClaim,false);
+});
+
+const reconstruction=(f,b,actor='cto')=>planEpistemicReconstruction(f.registry,user,f.b,b,actor,b.observedAt);
+test('reconstruction does not propose work for freshly preserved claims',()=>{
+ const f=transitionFixture(),v=reconstruction(f,nextKnowledge(f));
+ assert.equal(v.preserved.length,3);assert.equal(v.proposedCount,0);assert.deepEqual(v.waves,[]);
+ assert.equal(v.executed,false);assert.equal(v.scheduled,false);assert.equal(v.authorizationGranted,false);
+});
+test('reconstruction orders affected claims in waves and retains independent proof',()=>{
+ const f=transitionFixture();declare(f,{id:'last',taskId:'o2:cash',premiseIds:['derived']});elink(f,'last','right-proof');
+ const v=reconstruction(f,nextKnowledge(f,b=>{b.bindings[0].snapshot.input.accounts[0].openingCents=20000}));
+ assert.deepEqual(v.waves.map(w=>w.items.map(i=>i.claimId)),[['claim1'],['derived'],['last']]);
+ assert.deepEqual(v.waves[1].items[0].prerequisiteClaimIds,['claim1']);
+ assert.equal(v.preserved[0].claimId,'independent');assert.equal(v.preserved[0].currentEvidenceId,'nextProof1');
+ assert.equal(v.proposedCount,3);assert.equal(v.waves[0].items[0].agentId,'finance');
+ assert.equal(v.waves[2].items[0].freshEvidenceRequired,true);assert.equal(v.waves[2].items[0].usableAsReproducedClaim,false);
+});
+test('retracted premise blocks descendants rather than proposing automatic resurrection',()=>{
+ const f=transitionFixture();declare(f,{id:'last',taskId:'o2:cash',premiseIds:['derived']});elink(f,'last','right-proof');
+ ee(f,'RETRACT',{claimId:'claim1',reason:'ERROR'});
+ const v=reconstruction(f,nextKnowledge(f));
+ assert.deepEqual(v.terminal.map(i=>i.claimId),['claim1']);
+ assert.deepEqual(v.blocked.map(i=>i.claimId),['derived','last']);
+ assert.equal(v.blocked[1].blockReason,'PREMISE_REPLACEMENT_REQUIRED');assert.deepEqual(v.waves,[]);
+});
+test('unlinked historical assertion requires new investigation rather than inherited support',()=>{
+ const f=transitionFixture();declare(f,{id:'unlinked'});
+ const v=reconstruction(f,nextKnowledge(f));
+ assert.equal(v.proposedCount,1);assert.equal(v.waves[0].items[0].claimId,'unlinked');
+ assert.equal(v.waves[0].items[0].reason,'DECLARED_ASSERTION');
+});
+test('reconstruction preserves audience boundaries and rejects invalid transition',()=>{
+ const f=transitionFixture();declare(f,{id:'private',recipients:[]});
+ const b=nextKnowledge(f),before=JSON.stringify({f,b}),v=reconstruction(f,b);
+ assert.equal(v.proposedCount,0);assert.equal(reconstruction(f,b,'finance').proposedCount,1);
+ assert.throws(()=>reconstruction(f,b,'auditor'),RangeError);assert.throws(()=>reconstruction(f,f.b),RangeError);
+ v.preserved[0].currentEvidenceId='fake';assert.equal(JSON.stringify({f,b}),before);
+});
+test('reconstruction exposes only current verified premise references in advisory work',()=>{
+ const f=transitionFixture();declare(f,{id:'mixed',taskId:'o2:cash',premiseIds:['independent','claim1']});
+ const v=reconstruction(f,nextKnowledge(f,b=>{b.bindings[0].snapshot.input.accounts[0].openingCents=20000}));
+ const item=v.waves[1].items.find(i=>i.claimId==='mixed');
+ assert.deepEqual(item.preservedPremiseIds,['independent']);assert.deepEqual(item.prerequisiteClaimIds,['claim1']);
+ assert.equal(Object.hasOwn(item,'value'),false);assert.equal(Object.hasOwn(item,'currentEvidenceId'),false);
 });
