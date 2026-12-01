@@ -72,7 +72,7 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-02 | Contexto de conversa, memória individual/coletiva e privacidade |
 | AI-03 | Roteador, planejamento, múltiplas intenções e esclarecimento |
 | AI-04 | Ferramentas financeiras tipadas, evidências e autorização |
-| AI-05 | Collaborative Intelligence Fabric: comunicação, negociação de tarefas, conselho deliberativo, grafo de argumentos, divergências, síntese e auditoria — 16 gates em [especificação dedicada](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md) |
+| AI-05 | Collaborative Intelligence Fabric: comunicação, negociação de tarefas, conselho deliberativo, grafo de argumentos, divergências, síntese, investigação, estratégias concorrentes, contrafactuais e auditoria — 24 gates em [especificação dedicada](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md) |
 | AI-06 | Guardião, validação de resultados e proteção adversarial |
 | AI-07 | Modelos de linguagem substituíveis, local/remoto autorizado, streaming e fallback |
 | AI-08 | Documentos, imagens, comprovantes e faturas |
