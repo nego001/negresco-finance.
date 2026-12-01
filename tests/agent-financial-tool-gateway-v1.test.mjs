@@ -1284,3 +1284,14 @@ test('governance returns detached records and never changes advisory eligibility
  assert.deepEqual(v.claims.map(c=>c.eligibleForAdvisoryUse),[false,true,false]);
  assert.equal(v.financialRecommendationApproved,false);assert.equal(v.persisted,false);
 });
+
+test('governed runtime validates reservation before invoking fixed comparison and preserves journal',async()=>{
+ const {runGovernedCognitiveFixture}=await import('../packages/contracts/src/agent-cognitive-runtime-v1.mjs');
+ const m=memoryFixture(),j=[govEvent(m)],policy={maxPerClaim:3,maxTotal:8,maxCredits:24},before=JSON.stringify({m,j});
+ const run=(journal,signal)=>runGovernedCognitiveFixture(m.x.f.prior.registry,user,m.x.f.prior.b,m.rounds,m.groups,m.x.f.lineage,journal,policy,'cto',m.rounds.at(-1).bundle.observedAt,1000,signal);
+ await assert.rejects(run([]),RangeError);
+ const abort=new AbortController();abort.abort();
+ const v=await run(j,abort.signal);
+ assert.equal(v.reservationId,'reserve1');assert.equal(v.runtime.status,'CANCELLED');assert.equal(v.governanceJournalChanged,false);
+ assert.equal(v.advisoryEligibilityChanged,false);assert.equal(v.financialRecommendationApproved,false);assert.equal(JSON.stringify({m,j}),before);
+});
