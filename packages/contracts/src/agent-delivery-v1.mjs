@@ -42,7 +42,7 @@ function channelView(channel,ctx,owner,at){
   readAgentSignals(c,owner,ctx,c.config.participants[0],date(at));return c;
 }
 function extendsChannel(old,next){
-  return old.owner===next.owner&&equal(old.config,next.config)&&next.revision>=old.revision&&old.messages.every((m,i)=>equal(m,next.messages[i]));
+  return exact(old,['schemaVersion','owner','config','revision','messages'])&&old.schemaVersion===1&&old.owner===next.owner&&int(old.revision,0,256)&&Array.isArray(old.messages)&&old.messages.length===old.revision&&equal(old.config,next.config)&&next.revision>=old.revision&&old.messages.every((m,i)=>equal(m,next.messages[i]));
 }
 const terminal=x=>['ACK_REPORTED','FAILED','CANCELLED','EXPIRED','WITHDRAWN','DEPENDENCY_FAILED'].includes(x.status);
 const rowKey=(m,r)=>m+':'+r;
@@ -153,6 +153,6 @@ export function readAgentDelivery(state,owner,channel,contextState,actor,at){
   const visible=actor==='dispatcher'?rows:rows.filter(r=>r.sender===actor||r.recipient===actor);
   const capacity=Math.max(0,s.p.maxInFlight-rows.filter(r=>r.status==='IN_FLIGHT').length);
   const dispatchable=actor==='dispatcher'?rows.filter(r=>ready(s,r,c.messages)).slice(0,capacity).map(r=>({messageId:r.messageId,recipient:r.recipient})):[];
-  return {schemaVersion:1,channelId:c.config.channelId,actor,asOf:at,deliveries:visible.map(r=>({...r})),dispatchable,
+  return {schemaVersion:1,channelId:c.config.channelId,actor,asOf:at,deliveries:visible.map(({index,...r})=>actor==='dispatcher'?{index,...r}:r),dispatchable,
     nextMessageId:actor==='dispatcher'?c.messages[s.nextIndex]?.id??null:null,fixtureOnly:true,identityVerified:false,delivered:false,authorizationGranted:false,executed:false,persisted:false};
 }
