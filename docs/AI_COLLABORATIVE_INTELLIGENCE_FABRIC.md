@@ -130,3 +130,61 @@ Integrar [Dynamic Personality & Expression Engine — Ultimate](DYNAMIC_PERSONAL
 A expansão [Virtual Character Life Simulation](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md#7-virtual-character-life-simulation--vida-cotidiana-ficcional) permite acontecimentos cotidianos fictícios opcionais no perfil dos agentes. AI-05.3B/AI-05.6C/AI-05.7B devem preservar a separação entre encenação social e trabalho registrado, impedir vazamento de narrativa para evidências e verificar invariância de resultados. Requer AI-01.P.3A–D e integração AI-10.P.3A–B, sem renumerar os 24 gates ou interromper a sequência NCIF.
 
 O [Virtual Social World](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md#8-virtual-social-world--relações-e-dificuldades-humanas-ficcionais) estende a narrativa às relações entre os próprios especialistas. AI-05.3B, AI-05.6C e AI-05.7B devem testar independência de opiniões, ausência de favoritismo e invariância financeira sob grafos sociais diferentes. A camada social é ficcional, opcional e isolada do protocolo de trabalho. Depende de AI-01.P.4A–E e AI-10.P.4A–B; os 24 gates e a sequência NCIF permanecem intactos.
+
+## 16. Institutional Evolution Council — objetivos, competências e melhoria contínua
+
+Ampliação solicitada em 01/12/2026: reuniões devem ter objetivos verificáveis, inclusive evolução da equipe, revisão de regras internas e desenvolvimento de novas habilidades. Integrar ao NCIF Ultimate sem reiniciar os sete gates implementados em laboratório nem renumerar os 24 gates. AI-05.3B continua próxima. Trata-se de requisitos planejados, não autoaprendizado implantado.
+
+### 16.1. Reunião orientada a resultados
+
+- Além da modalidade e pauta, cada conselho futuro terá missão, objetivo principal, objetivos secundários, problema observado, critério de sucesso, evidência de referência, prioridade, responsáveis, prazo, orçamento de esforço, restrições e entregáveis esperados. IDs estáveis, versões e vínculos com casos, competências e decisões. Distinguir objetivo financeiro do usuário de objetivo interno de melhoria do produto.
+- Objetivos tipados: resolver caso, melhorar método de análise, reduzir erros, revisar processo, propor regra, desenvolver competência, avaliar ferramenta, investigar falha, revisar resultado anterior, compartilhar conhecimento autorizado e planejar evolução de produto. Pauta não é autorização para executar.
+- Ciclo: proposta de objetivo → validação de escopo → baseline → reunião/pareceres → alternativas e objeções → plano de ação → aprovação aplicável → implementação por fluxo autorizado → testes → avaliação de resultado → encerramento ou nova revisão. Cada ação tem responsável, dependências, prazo, critério de aceite e estado. Acompanhar somente eventos realmente registrados, sem inventar reuniões, trabalho em background ou conclusão.
+- Estado de objetivo: PROPOSED, APPROVED_FOR_REVIEW, IN_REVIEW, ACTION_PLAN_READY, AWAITING_APPROVAL, IN_VALIDATION, VERIFIED_IMPROVEMENT, NO_IMPROVEMENT, BLOCKED, CANCELLED. A mudança de estado depende de evidências e validações externas apropriadas; aprovação de pauta não é aprovação de mudança. Encerrar reunião não implica concluir objetivo.
+- Retrospectiva distingue entregas, pendências, efeitos observados, hipóteses e ações rejeitadas. Comparar com baseline em condições equivalentes; não recompensar quantidade de propostas, unanimidade, uso de tokens, tempo de sessão ou atividade fictícia.
+
+### 16.2. Conselho de evolução institucional
+
+Modalidades complementares de finalidade (não alterar retroativamente os nove modos da AI-05.3A):
+- Evolução estratégica: definir prioridades, oportunidades e dependências do roadmap.
+- Revisão de normas internas: identificar regra ambígua, redundante ou problemática; propor alteração com justificativa, impacto e alternativas.
+- Capacitação: mapear lacunas de competência, propor exercícios, ferramentas, fontes, métodos e avaliações.
+- Retrospectiva de qualidade: comparar falhas, resultados, testes e ações corretivas sem culpar personagens.
+- Pesquisa e inovação: propor experimento isolado e critérios para aceitar ou rejeitar uma abordagem.
+- Revisão de segurança: identificar riscos, recomendar proteções, avaliar regressões e manter objeções não resolvidas.
+- Conselho de integração: discutir compatibilidade, responsabilidades e consequências de novas ferramentas e módulos.
+
+Dante facilita e prioriza propostas, Nilo organiza comunicação, Otávio revisa evidências e Raul revisa segurança dentro de competências efetivamente disponíveis. Cada especialista pode propor, discordar, pedir revisão ou abster-se. Nenhum cargo, votação, afinidade narrativa ou resultado de reunião concede privilégios.
+
+### 16.3. Governança de regras versionadas
+
+- Classificar regra proposta: convenção de comunicação, procedimento de trabalho, preferência configurável do usuário, método analítico, política de segurança/privacidade, escopo de ferramenta ou regra de execução. Identificar regra existente, versão-base, alteração pretendida, motivação, exemplos, efeitos, conflitos, responsável pela revisão, testes e caminho de reversão.
+- Registro de proposta de mudança (RFC) com estados DRAFT, UNDER_REVIEW, CHANGES_REQUESTED, REJECTED, APPROVED_FOR_IMPLEMENTATION, VALIDATED, RELEASED, SUPERSEDED, ROLLED_BACK. Aprovação dos agentes é recomendação. Adoção de preferências permitidas exige confirmação do usuário quando aplicável; mudanças de código, permissões e segurança exigem processo de desenvolvimento e aprovação de autoridade competente, testes e publicação controlada. Não permitir escrita arbitrária em código, prompts de sistema, ferramentas, políticas, segredos ou permissões.
+- Regras de trabalho podem ser candidatas a configuração em esquema permitido, nunca texto executável. Comparar versões, detectar conflitos e ciclos, rejeitar retrocesso não autorizado, preservar histórico e reversão. O rollback restaura somente uma versão previamente autorizada e compatível.
+- Constituição superior invariável para a reunião: consentimento, propriedade dos dados, privacidade, segurança, limites financeiros, autenticação, autorização externa e liberdade de recusa. Nenhuma regra interna revoga essas proteções. A IA não se autoautoriza a acessar conta, realizar compra, PIX, investimento, publicar código ou instalar dependências.
+
+### 16.4. Competency Development & Skill Registry
+
+- Inventário por agente: competência identificada, versão, categoria, escopo existente, pré-requisitos, origem, status e critérios de validação. Separar competência comportamental (melhor apresentação), conhecimento (fonte/revisão), método analítico (contrato testado), ferramenta (integração real) e permissão (autorização externa).
+- Estados: PROPOSED, TRAINING_PLANNED, SANDBOX_EVALUATED, VALIDATION_PENDING, VALIDATED_FOR_SCOPE, RELEASE_PENDING, AVAILABLE, SUSPENDED, RETIRED. Nenhuma habilidade planejada ou pontuação habilita ferramenta. Uma capacidade só fica AVAILABLE se a implementação, integração, escopo e critérios de release reais estiverem comprovados.
+- Trilhas: objetivo de aprendizagem, pré-requisitos, material autorizado, exercícios/casos sintéticos, conjunto de avaliação separado, rubrica objetiva, baseline, resultado, regressão e reavaliação. Aproveitar arquitetura de avaliação da Academy quando adequada, sem misturar dados, XP ou histórico de aprendizagem do usuário com avaliação de agentes.
+- Um especialista pode sugerir ensinar outro, mas compartilhar somente conteúdo autorizado. O sistema pode testar estratégias e métodos em laboratório; não alegar alteração de pesos, treinamento de modelo ou aquisição de conhecimento persistente sem mecanismo real. Recuperação de informação, memória consentida, ajuste de configuração, ferramentas e treinamento são mecanismos distintos.
+- Aprendizagem contínua controlada: registrar lição candidata de falha ou sucesso, verificar fonte e relevância, testar em casos inéditos, aprovar/rejeitar, publicar versão por fluxo autorizado, monitorar regressão e revogar se necessário. Não memorizar automaticamente dados financeiros reais nem usar conversa privada como corpus de treinamento. Não medir competência por personalidade, romance, popularidade ou humor.
+- Exemplos: Helena propõe análise de renda irregular; Otávio propõe detector de inconsistência com controle de falsos positivos; Raul propõe revisão de acessos; Dante propõe planejamento alternativo. Cada proposta permanece indisponível até o gate de implementação e validação correspondente.
+
+### 16.5. Central de evolução e avaliação
+
+UI futura: objetivos de reunião, quadro de ações, propostas de regras com diff, catálogo de competências por especialista, trilhas de capacitação, relatórios de avaliação, pendências, histórico de versões e indicadores de melhoria observada. Usuário pode revisar, contestar, rejeitar, pausar ou aprovar alterações dentro da sua autoridade. Não exibir habilidades ou melhorias como disponíveis antes de validação.
+
+Indicadores possíveis: taxa de testes aprovados no conjunto definido, erros de cálculo em casos de referência, cobertura de competências, falsos positivos/negativos em avaliações rotuladas, tempo e esforço efetivamente observados, regressões, objetivos com evidência de aceite e ações ainda pendentes. Nenhuma métrica inventada; comparação exige denominador, versão, conjunto, período e limites. Metas são ajustáveis e não garantias de resultado.
+
+### 16.6. Entregas internas nos gates existentes
+
+| Entrega | Gate de integração | Aceite mínimo |
+|---|---|---|
+| Objetivos, critérios de sucesso e ações rastreáveis | AI-05.3C / AI-05.5A | Pauta vinculada, responsáveis, baseline, estado de ação distinto de encerramento de reunião |
+| Propostas de regras e revisão de versões | AI-05.6B | Revisão, conflito, aprovação externa, rejeição, rollback e impossibilidade de autoelevação |
+| Registro de competências, trilhas e avaliação | AI-05.7 / AI-05.7B | Separação capacidade planejada/validada/disponível, testes inéditos, regressão e ausência de autoatribuição de escopo |
+| Ciclo de evolução institucional integrado | AI-05.8 | Proposta→aprovação→validação com trilha verificável, handoff de implementação e controle do usuário |
+
+AI-05.3B fornece a base de pareceres independentes; AI-05.4 fornece argumentos e contradições; AI-06 protege política; AI-07 determina integração real de modelos; AI-10/Fase 5.V define experiência; AI-11 pode fornecer componentes pedagógicos, sem misturar competências de agentes e progresso do usuário. Se uma entrega precisar de nova ferramenta, autorização ou código fora do escopo de AI-05, registrar a dependência e manter indisponível até seu gate. Sem execução autônoma de mudanças, APK ou release autorizado por esta expansão.
