@@ -125,10 +125,14 @@ function refs(a,max){
   const v=list(a,max,x=>{check(id(x),'invalid reference');return x;});
   check(new Set(v).size===v.length,'duplicate reference');return v.sort();
 }
-function normalizeOpinion(o,c,actor){
-  check(exact(o,['id','agendaId','position','reason','assumptionIds','evidenceIds','alternativeId','recipients'])&&id(o.id)&&id(o.agendaId)&&positions.includes(o.position),'invalid opinion');
+function propositionsFor(a,c){
+  const v=list(a,8,x=>{check(exact(x,['agendaId','propositionId'])&&id(x.agendaId)&&id(x.propositionId)&&c.agenda.some(a=>a.id===x.agendaId),'invalid proposition binding');return {...x};});
+  check(v.length===c.agenda.length&&new Set(v.map(x=>x.agendaId)).size===v.length&&new Set(v.map(x=>x.propositionId)).size===v.length,'one proposition per agenda required');return v;
+}
+function normalizeOpinion(o,c,actor,propositions){
+  check(exact(o,['id','agendaId','propositionId','position','reason','assumptionIds','evidenceIds','alternativeId','recipients'])&&id(o.id)&&id(o.agendaId)&&positions.includes(o.position),'invalid opinion');
   const a=c.agenda.find(a=>a.id===o.agendaId);
-  check(a?.agentIds.includes(actor),'opinion outside agenda');
+  check(a?.agentIds.includes(actor)&&propositions.some(p=>p.agendaId===o.agendaId&&p.propositionId===o.propositionId),'opinion outside agenda or proposition');
   const disposition=o.position==='ABSTAIN'?'ABSTAIN':o.position==='NEED_DATA'?'NEED_DATA':'READY';
   const validReasons=disposition==='READY'?reviewReasons:disposition==='ABSTAIN'?['OUTSIDE_COMPETENCE','CONFLICT_OF_INTEREST','UNAVAILABLE','NO_POSITION']:['MISSING_EVIDENCE','MISSING_ASSUMPTION','INCONSISTENT_DATA'];
   check(validReasons.includes(o.reason),'invalid opinion reason');
@@ -140,11 +144,12 @@ function normalizeOpinion(o,c,actor){
   return {opinion:{...o,assumptionIds,evidenceIds,recipients},disposition,reason:disposition==='READY'?null:o.reason};
 }
 function inspectIndependent(state,owner){
-  check(exact(state,['schemaVersion','owner','council','submissions'])&&state.schemaVersion===1&&state.owner===owner,'invalid independent council');
-  const s=replay(state.council,owner),byEvent=new Map(),opinionIds=new Set();
+  check(exact(state,['schemaVersion','owner','council','propositions','submissions'])&&state.schemaVersion===1&&state.owner===owner,'invalid independent council');
+  const s=replay(state.council,owner),propositions=propositionsFor(state.propositions,s.c),byEvent=new Map(),opinionIds=new Set();
   for(const x of list(state.submissions,1024,x=>x)){
     check(exact(x,['eventId','actor','round','opinion'])&&id(x.eventId)&&id(x.actor)&&int(x.round,1,s.c.maxRounds)&&!byEvent.has(x.eventId),'invalid submission');
-    const n=normalizeOpinion(x.opinion,s.c,x.actor);
+    const n=normalizeOpinion(x.opinion,s.c,x.actor,propositions);
+    check(n.opinion.recipients.every(a=>a==='cto'||s.attendance.get(a)==='JOINED'),'recipient not attending');
     check(!opinionIds.has(n.opinion.id),'reused opinion ID');opinionIds.add(n.opinion.id);
     byEvent.set(x.eventId,{eventId:x.eventId,actor:x.actor,round:x.round,...n});
   }
@@ -163,10 +168,11 @@ function inspectIndependent(state,owner){
     }else if(e.action==='NEXT_ROUND')round++;
   }
   check(byEvent.size===0,'orphaned opinion');
-  return {s,ordered,revealed,opinionIds};
+  return {s,ordered,revealed,opinionIds,propositions};
 }
-export function createIndependentCouncil(owner,context,c,at){
-  return {schemaVersion:1,owner,council:createAgentCouncil(owner,context,c,at),submissions:[]};
+export function createIndependentCouncil(owner,context,c,at,propositions){
+  const council=createAgentCouncil(owner,context,c,at);
+  return {schemaVersion:1,owner,council,propositions:propositionsFor(propositions,council.config),submissions:[]};
 }
 export function changeIndependentCouncil(state,owner,context,command){
   const x=inspectIndependent(state,owner),s=x.s;
@@ -175,28 +181,29 @@ export function changeIndependentCouncil(state,owner,context,command){
   let base=e,submissions=x.ordered;
   if(e.action==='SUBMIT'){
     check(exact(e,['action','eventId','actor','at','opinion'])&&id(e.eventId)&&id(e.actor)&&time(e.at),'invalid submission event');
-    const n=normalizeOpinion(e.opinion,s.c,e.actor);
+    const n=normalizeOpinion(e.opinion,s.c,e.actor,x.propositions);
     check(!x.opinionIds.has(n.opinion.id),'reused opinion ID');
     check(n.opinion.recipients.every(a=>a==='cto'||s.attendance.get(a)==='JOINED'),'recipient not attending');
     base={action:'DISPOSITION',eventId:e.eventId,actor:e.actor,at:e.at,agendaId:n.opinion.agendaId,disposition:n.disposition,reason:n.reason};
     submissions=[...submissions,{eventId:e.eventId,actor:e.actor,round:s.round,opinion:n.opinion}];
   }else check(e.action!=='DISPOSITION','use sealed submission');
   const council=changeAgentCouncil(state.council,owner,context,{expectedRevision:command.expectedRevision,event:base});
-  const next={schemaVersion:1,owner,council,submissions};inspectIndependent(next,owner);return next;
+  const next={schemaVersion:1,owner,council,propositions:x.propositions,submissions};inspectIndependent(next,owner);return next;
 }
 export function readIndependentCouncil(state,owner,context,actor,at){
-  const {s,ordered,revealed}=inspectIndependent(state,owner);
+  const {s,ordered,revealed,propositions}=inspectIndependent(state,owner);
   const v=readAgentCouncil(state.council,owner,context,actor,at);
   const canReadPeers=!['CANCELLED','EXPIRED'].includes(v.phase)&&(actor==='cto'||v.ownAttendance==='JOINED');
   const opinions=ordered.filter(x=>x.actor===actor||canReadPeers&&revealed.has(x.round)&&x.opinion.recipients.includes(actor)).map(x=>{
     const {recipients,...o}=x.opinion;
     return {round:x.round,agentId:x.actor,...o, ...(x.actor===actor?{recipients:[...recipients]}:{}),assumptionIds:[...o.assumptionIds],evidenceIds:[...o.evidenceIds],revealed:revealed.has(x.round),provenance:'DECLARED_OPINION',referencesVerified:false};
   });
-  // Hide pre-reveal disposition aggregates and attendance-response correlations
-  // from the facilitator as well; phase progression still uses internal quorum.
+  // Hide disposition aggregates from the facilitator even after reveal;
+  // only explicitly addressed opinions are visible. Quorum is procedural.
   const agenda=v.agenda.map(a=>{
-    if(actor!=='cto'||revealed.has(s.round))return a;
-    const {counts,...rest}=a;return {...rest,counts:{joined:counts.joined,quorum:counts.quorum,responded:counts.responded}};
+    const propositionId=propositions.find(p=>p.agendaId===a.id).propositionId;
+    if(actor!=='cto')return {...a,propositionId};
+    const {counts,...rest}=a;return {...rest,propositionId,counts:{joined:counts.joined,quorum:counts.quorum,responded:counts.responded}};
   });
   return {...v,agenda,opinions,sealedRound:!revealed.has(s.round),logicalSeparation:true,cryptographicallySealed:false,modelIndependenceVerified:false,referencesVerified:false,opinionsGenerated:false,consensusEstablished:false};
 }
