@@ -20,7 +20,7 @@ const definitions={
 };
 function fixture(toolId='CASH_FLOW_PROJECTION'){
  const [intent,agent,scope,taskId,parameters,input]=definitions[toolId];
- const plan={planId:'p1',userId:user,sessionId:'s1',asOf:date,depth:'DEEP',objectives:[{id:'o1',intent,parameters}],limits:{maxTasks:32,maxParallel:3,maxDepth:8,maxEstimatedUnits:100}};
+ const plan={planId:'p1',userId:user,sessionId:'s1',asOf:date,depth:'DEEP',objectives:[{id:'o1',intent,parameters:Object.fromEntries(Object.entries(parameters).map(([k,v])=>[k,{...v}]))}],limits:{maxTasks:32,maxParallel:3,maxDepth:8,maxEstimatedUnits:100}};
  const ctx=changeAgentContext(createAgentContext(user,date),user,{action:'OPEN',expectedRevision:0,date,session:{id:'s1',mode:'DIRECT',agentIds:[agent],openedOn:date,validThrough:date}});
  const snapshot={userId:user,revision:5,classification:'SYNTHETIC_FIXTURE',input:input()};
  const q={toolId,taskId,userId:user,sessionId:'s1',asOf:date,expectedContextRevision:ctx.revision,expectedSnapshotRevision:5};
@@ -475,7 +475,7 @@ test('different ledger inputs are reported as scenario differences even at equal
  const v=compareQuant(f);assert.equal(v.status,'SCENARIO_DIFFERENCE');assert.equal(v.delta,10000);
  assert.deepEqual(v.changedInputFields,['accounts']);assert.equal(v.left.financialRevision,v.right.financialRevision);assert.equal(v.chosenResult,null);
 });
-test('different assumptions do not become agreement merely because the selected number is equal',()=>{
+test('different inputs do not become agreement merely because the selected number is equal',()=>{
  const f=quantitative('CASH_FLOW_PROJECTION',r=>{r.snapshot.input.includeGoalPlan=false;r.snapshot.input.reservations=[]});
  const v=compareQuant(f,'openingCents');assert.equal(v.delta,0);assert.equal(v.status,'SCENARIO_DIFFERENCE');assert.deepEqual(v.changedInputFields,['reservations']);
 });
