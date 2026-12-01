@@ -31,8 +31,8 @@ function session(x){
   return {id:x.id,mode:x.mode,agentIds,openedOn:x.openedOn,validThrough:x.validThrough};
 }
 function grant(x){
-  check(exact(x,['id','sessionId','agentId','purpose','kinds','grantedOn','validThrough'])&&id(x.id)&&id(x.sessionId)&&agent(x.agentId)&&purposes.includes(x.purpose)&&day(x.grantedOn)&&day(x.validThrough)&&days(x.grantedOn,x.validThrough)>=0&&days(x.grantedOn,x.validThrough)<=7,'invalid context grant');
-  return {id:x.id,sessionId:x.sessionId,agentId:x.agentId,purpose:x.purpose,kinds:enums(x.kinds,kinds),grantedOn:x.grantedOn,validThrough:x.validThrough};
+  check(exact(x,['id','sessionId','agentId','purpose','kinds','grantedOn','validThrough','memoryRevision'])&&id(x.id)&&id(x.sessionId)&&agent(x.agentId)&&purposes.includes(x.purpose)&&Number.isSafeInteger(x.memoryRevision)&&x.memoryRevision>=0&&day(x.grantedOn)&&day(x.validThrough)&&days(x.grantedOn,x.validThrough)>=0&&days(x.grantedOn,x.validThrough)<=7,'invalid context grant');
+  return {id:x.id,sessionId:x.sessionId,agentId:x.agentId,purpose:x.purpose,kinds:enums(x.kinds,kinds),grantedOn:x.grantedOn,validThrough:x.validThrough,memoryRevision:x.memoryRevision};
 }
 function validate(s,userId){
   check(id(userId)&&exact(s,['schemaVersion','userId','revision','lastChangedOn','sessions','grants','retiredSessionIds','retiredGrantIds'])&&s.schemaVersion===1&&s.userId===userId&&Number.isSafeInteger(s.revision)&&s.revision>=0&&day(s.lastChangedOn),'invalid context state or owner');
@@ -102,6 +102,9 @@ export function prepareAgentMemoryContext(state,userId,memoryEnvelope,request){
   const memory=readFinancialMemory(memoryEnvelope.memory,request.asOf);
   if(memory.revision!==request.expectedMemoryRevision)return result('STALE_MEMORY');
   if(memory.status!=='CONSENTED_CONTEXT')return result('MEMORY_OPT_OUT');
+  // V1 has no durable consent epoch. Bind the grant conservatively to the
+  // exact memory revision so edits, clearing and revoke/regrant require review.
+  if(g.memoryRevision!==memory.revision)return result('CONSENT_REVIEW_REQUIRED');
   const chosen=memory.active.filter(v=>requested.includes(v.id)&&g.kinds.includes(v.kind));
   // All or nothing prevents silent partial answers based on expired or denied facts.
   if(chosen.length!==requested.length)return result('REQUESTED_CONTEXT_UNAVAILABLE');
