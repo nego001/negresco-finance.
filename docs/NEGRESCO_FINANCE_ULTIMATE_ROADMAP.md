@@ -75,8 +75,8 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-02 | Contexto de conversa, memória individual/coletiva e privacidade |
 | AI-03 | Roteador, planejamento, múltiplas intenções e esclarecimento |
 | AI-04 | Ferramentas financeiras tipadas, evidências e autorização |
-| AI-05 | **NCIF Ultimate** — propostas de colaboração e inteligência estratégica consolidadas em [24 gates ordenados](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md); AI-05.1A/B/C, AI-05.2A/B/C e AI-05.3A/B/C implementados em laboratório, próximo AI-05.4A. Inclui investigação, negociação, conselhos, pareceres independentes, grafo argumentativo, estratégias concorrentes, contrafactuais, revisão e governança. |
-| AI-05 — evolução institucional | [Institutional Evolution Council](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md#16-institutional-evolution-council--objetivos-competências-e-melhoria-contínua): objetivos verificáveis de reunião, ações rastreáveis, propostas versionadas de regras, competências e avaliações; entregas internas AI-05.3C/5A, 6B, 7/7B e 8. Sem autoelevação ou alterações autônomas; próximo AI-05.4A. |
+| AI-05 | **NCIF Ultimate** — propostas de colaboração e inteligência estratégica consolidadas em [24 gates ordenados](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md); AI-05.1A/B/C, AI-05.2A/B/C, AI-05.3A/B/C e AI-05.4A implementados em laboratório, próximo AI-05.4B. Inclui investigação, negociação, conselhos, pareceres independentes, grafo argumentativo, estratégias concorrentes, contrafactuais, revisão e governança. |
+| AI-05 — evolução institucional | [Institutional Evolution Council](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md#16-institutional-evolution-council--objetivos-competências-e-melhoria-contínua): objetivos verificáveis de reunião, ações rastreáveis, propostas versionadas de regras, competências e avaliações; entregas internas AI-05.3C/5A, 6B, 7/7B e 8. Sem autoelevação ou alterações autônomas; próximo AI-05.4B. |
 | AI-06 | Guardião, validação de resultados e proteção adversarial |
 | AI-07 | Modelos de linguagem substituíveis, local/remoto autorizado, streaming e fallback |
 | AI-08 | Documentos, imagens, comprovantes e faturas |
