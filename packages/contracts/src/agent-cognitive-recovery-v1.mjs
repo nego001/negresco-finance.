@@ -3,6 +3,7 @@ import {join,resolve} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {scheduleCognitiveFixtureJobs} from './agent-cognitive-runtime-v1.mjs';
 import {acquireCognitiveLease,releaseCognitiveLease} from './agent-cognitive-lease-v1.mjs';
+import {withAuthenticatedCheckpointStore} from './agent-cognitive-authenticated-store-v1.mjs';
 // Trusted, private, local directory required. SHA-256 detects accidental changes,
 // not malicious rewriting. Crash-left locks require offline operator recovery.
 const check=(ok,msg)=>{if(!ok)throw new RangeError(msg)};
@@ -30,7 +31,9 @@ async function readCheckpoint(path,manifest){
  catch(e){if(e.code==='ENOENT')return null;throw e;}
  const envelope=JSON.parse(raw);
  check(exact(envelope,['payload','sha256'])&&hash(envelope.payload)===envelope.sha256,'checkpoint checksum mismatch');
- const p=envelope.payload;
+ return validatePayload(envelope.payload,manifest);
+}
+function validatePayload(p,manifest){
  check(exact(p,['schemaVersion','manifestHash','revision','rows'])&&p.schemaVersion===1&&p.manifestHash===hash(manifest)&&int(p.revision,0,64)&&Array.isArray(p.rows)&&p.rows.length===manifest.length,'checkpoint manifest mismatch');
  for(let i=0;i<p.rows.length;i++){
   const r=p.rows[i];check(exact(r,['jobId','status','attempts','result'])&&r.jobId===manifest[i].jobId&&int(r.attempts,0,2)&&['PENDING','IN_FLIGHT','COMPLETED','STOPPED','CANCELLED'].includes(r.status),'invalid checkpoint row');
@@ -51,7 +54,7 @@ async function saveCheckpoint(dir,path,payload){
   if(process.platform!=='win32'){const d=await open(dir,'r');try{await d.sync();}finally{await d.close();}}
  }finally{if(f)await f.close();await unlink(tmp).catch(e=>{if(e.code!=='ENOENT')throw e;});}
 }
-export async function runPersistentCognitiveFixtures(directory,jobs,policy,signal){
+async function runPersistent(directory,jobs,policy,signal,storage=null){
  check(typeof directory==='string'&&directory.length>0,'invalid checkpoint directory');
  check(exact(policy,['timeoutMs','maxJobsPerRun','resumeInterrupted'])&&int(policy.timeoutMs,1,10000)&&int(policy.maxJobsPerRun,1,8)&&typeof policy.resumeInterrupted==='boolean','invalid recovery policy');
  check(signal===undefined||signal instanceof AbortSignal,'invalid cancellation signal');
@@ -60,9 +63,13 @@ export async function runPersistentCognitiveFixtures(directory,jobs,policy,signa
  const path=join(dir,'checkpoint.json');
  const lease=await acquireCognitiveLease(dir);
  try{
-  let p=await readCheckpoint(path,manifest),resumed=p!==null,workersStarted=0,completedThisRun=0,processed=0;
-  if(!p){p={schemaVersion:1,manifestHash:hash(manifest),revision:0,rows:manifest.map(j=>({jobId:j.jobId,status:'PENDING',attempts:0,result:null}))};await saveCheckpoint(dir,path,p);}
-  const commit=async()=>{p.revision++;await saveCheckpoint(dir,path,p);};
+  if(!storage){try{await lstat(join(dir,'authenticated.mode'));throw new RangeError('authenticated store requires authentication');}catch(e){if(e.code!=='ENOENT')throw e;}}
+  const save=p=>storage?storage.save(p):saveCheckpoint(dir,path,p);
+  let p=storage?await storage.read():await readCheckpoint(path,manifest);
+  if(p!==null)p=validatePayload(p,manifest);
+  let resumed=p!==null,workersStarted=0,completedThisRun=0,processed=0;
+  if(!p){p={schemaVersion:1,manifestHash:hash(manifest),revision:0,rows:manifest.map(j=>({jobId:j.jobId,status:'PENDING',attempts:0,result:null}))};await save(p);}
+  const commit=async()=>{p.revision++;await save(p);};
   const queue=manifest.map((j,i)=>({j,i})).sort((a,b)=>b.j.priority-a.j.priority||a.i-b.i);
   for(const {j,i} of queue){
    if(signal?.aborted||processed>=policy.maxJobsPerRun)break;
@@ -84,7 +91,14 @@ export async function runPersistentCognitiveFixtures(directory,jobs,policy,signa
   }
   return {schemaVersion:1,resumed,revision:p.revision,rows:structuredClone(p.rows),workersStarted,completedThisRun,
    completeCount:p.rows.filter(r=>r.status==='COMPLETED').length,pendingCount:p.rows.filter(r=>['PENDING','IN_FLIGHT'].includes(r.status)).length,
-   persisted:true,fixtureOnly:true,exactlyOnceGuaranteed:false,checkpointAuthenticityVerified:false,powerLossDurabilityGuaranteed:false,
+   persisted:true,fixtureOnly:true,exactlyOnceGuaranteed:false,checkpointAuthenticityVerified:storage?.authenticated===true,trustedHead:storage?.head??null,trustedAnchorStorageVerified:false,keyCustodyVerified:false,powerLossDurabilityGuaranteed:false,
    externalExecutionAuthorized:false,financialRecommendationApproved:false,bankVerified:false};
  }finally{await releaseCognitiveLease(dir,lease.lockId);}
+}
+
+export async function runPersistentCognitiveFixtures(directory,jobs,policy,signal){
+ return runPersistent(directory,jobs,policy,signal);
+}
+export async function runAuthenticatedCognitiveFixtures(directory,jobs,policy,config,signal){
+ return withAuthenticatedCheckpointStore(directory,config,(dir,storage)=>runPersistent(dir,jobs,policy,signal,storage));
 }
