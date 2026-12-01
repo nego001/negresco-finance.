@@ -249,3 +249,69 @@ export function planEpistemicReconstruction(state,owner,previous,current,actor,a
     proposedCount:planned.size-preserved.length-terminal.length-blocked.length,
     fixtureOnly:true,authorizationGranted:false,scheduled:false,executed:false,persisted:false,bankVerified:false};
 }
+
+// AI-05.4F.2: replay-derived lifecycle against a separate current registry.
+// Explicit lineage is advisory, not proof of causation or production approval.
+// Old declarations remain immutable; new claims must have independently linked
+// current-generation fixture evidence and an exact, reconstructed premise graph.
+export function readEpistemicReconstructionLifecycle(state,owner,previous,current,fresh,lineage,actor,at){
+  const plan=planEpistemicReconstruction(state,owner,previous,current,actor,at);
+  const old=inspect(state,owner,previous,previous.observedAt);
+  const now=inspect(fresh,owner,current,at);
+  check(fresh.registryId!==state.registryId&&fresh.createdAt>previous.observedAt&&at<fresh.endsAt,'fresh registry required');
+  const view=readEpistemicRegistry(fresh,owner,current,actor,at);
+  const eligible=new Map([...plan.preserved,...plan.waves.flatMap(w=>w.items)].map(r=>[r.claimId,r]));
+  const links=new Map(),used=new Set();
+  for(const l of list(lineage,64,x=>x)){
+    check(exact(l,['priorClaimId','newClaimId'])&&id(l.priorClaimId)&&id(l.newClaimId)&&eligible.has(l.priorClaimId)&&!links.has(l.priorClaimId)&&!used.has(l.newClaimId),'invalid reconstruction lineage');
+    const a=old.rows.get(l.priorClaimId),b=now.rows.get(l.newClaimId);
+    check(b&&visible(b,actor)&&b.author===a.author&&same(b.claim.recipients,a.claim.recipients)&&!old.rows.has(l.newClaimId),'invalid replacement identity or audience');
+    check(['taskId','toolId','factKey','unit','asOf','endInclusive','selector'].every(k=>a.claim[k]===b.claim[k]),'replacement coordinates changed');
+    links.set(l.priorClaimId,l.newClaimId);used.add(l.newClaimId);
+  }
+  const preserved=new Set(plan.preserved.map(r=>r.claimId));
+  const review=new Map([...plan.terminal,...plan.blocked].map(r=>[r.claimId,r]));
+  const results=new Map(),verifiedLinks=new Set();
+  for(const [claimId,a] of old.rows){
+    if(!visible(a,actor))continue;
+    if(review.has(claimId)){
+      const r=review.get(claimId);
+      results.set(claimId,{claimId,status:r.status,reason:r.blockReason??r.reason,replacementId:null,usableAsReproducedClaim:false});
+      continue;
+    }
+    const replacementId=links.get(claimId)??null,isPreserved=preserved.has(claimId);
+    let status=isPreserved?'PRESERVED':'AWAITING_DECLARATION',reason=isPreserved?'CURRENT_PROOF_REPRODUCED':'NEW_DECLARATION_REQUIRED',comparison=null;
+    const blockedPremiseIds=a.claim.premiseIds.filter(p=>!verifiedLinks.has(p));
+    if(replacementId){
+      const b=now.rows.get(replacementId),v=view.claims.find(c=>c.id===replacementId);
+      const expected=a.claim.premiseIds.map(p=>links.get(p));
+      // A preserved premise must also be explicitly represented in the fresh
+      // journal before a replacement can depend on it.
+      const graphMatch=expected.every(p=>p!==undefined)&&same(b.claim.premiseIds,expected);
+      if(isPreserved&&(!same(a.claim.value,b.claim.value)||a.claim.kind!==b.claim.kind)){
+        if(isPreserved)reason='PRESERVED_REPLACEMENT_MISMATCH';
+      }else if(blockedPremiseIds.length||!graphMatch){
+        if(!isPreserved)status='AWAITING_PREMISES';
+        reason='RECONSTRUCTED_PREMISES_REQUIRED';
+      }else if(!v.usableAsReproducedClaim){
+        if(!isPreserved)status='AWAITING_EVIDENCE';
+        reason=v.status;
+      }else{
+        verifiedLinks.add(claimId);
+        if(!isPreserved){
+          status='RECONSTRUCTED_SUPPORT';reason='CURRENT_REPLACEMENT_REPRODUCED';
+          comparison=a.claim.value===null?'PREVIOUS_VALUE_UNKNOWN':a.claim.value===b.claim.value?'VALUE_UNCHANGED':'VALUE_CHANGED';
+        }
+      }
+    }
+    results.set(claimId,{claimId,status,reason,replacementId,comparison,blockedPremiseIds:isPreserved?[]:blockedPremiseIds,
+      replacementVerified:verifiedLinks.has(claimId),usableAsReproducedClaim:isPreserved||status==='RECONSTRUCTED_SUPPORT'});
+  }
+  const claims=[...results.values()],pending=claims.filter(c=>['AWAITING_DECLARATION','AWAITING_PREMISES','AWAITING_EVIDENCE'].includes(c.status)).length;
+  const reviewRequired=claims.filter(c=>c.status==='REVIEW_REQUIRED').length;
+  return {schemaVersion:1,registryId:state.registryId,currentRegistryId:fresh.registryId,actor,fromGeneration:plan.fromGeneration,toGeneration:plan.toGeneration,
+    financialRevision:plan.financialRevision,observedAt:at,claims,pendingCount:pending,reviewRequiredCount:reviewRequired,
+    reconstructedCount:claims.filter(c=>c.status==='RECONSTRUCTED_SUPPORT').length,
+    status:reviewRequired?'REVIEW_REQUIRED':pending?'RECONSTRUCTION_OPEN':'ADVISORY_REVIEW_COMPLETE',
+    fixtureOnly:true,authorizationGranted:false,financialRecommendationApproved:false,causalityEstablished:false,independentAlgorithm:false,bankVerified:false,persisted:false,executed:false};
+}

@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -763,4 +763,57 @@ test('reconstruction exposes only current verified premise references in advisor
  const item=v.waves[1].items.find(i=>i.claimId==='mixed');
  assert.deepEqual(item.preservedPremiseIds,['independent']);assert.deepEqual(item.prerequisiteClaimIds,['claim1']);
  assert.equal(Object.hasOwn(item,'value'),false);assert.equal(Object.hasOwn(item,'currentEvidenceId'),false);
+});
+
+function lifecycleFixture(mutate=b=>{b.bindings[0].snapshot.input.accounts[0].openingCents=20000}){
+ const prior=transitionFixture(),b=nextKnowledge(prior,mutate);
+ const fresh={...prior,b,registry:createEpistemicRegistry(user,b,{registryId:'knowledge2',maxDurationMs:1000},b.observedAt)};
+ return {prior,fresh,lineage:[]};
+}
+function replacement(f,priorClaimId,newClaimId,patch={},evidenceId=null){
+ declare(f.fresh,{id:newClaimId,...patch});
+ if(evidenceId)elink(f.fresh,newClaimId,evidenceId);
+ f.lineage.push({priorClaimId,newClaimId});
+}
+const lc=(f,actor='cto')=>readEpistemicReconstructionLifecycle(f.prior.registry,user,f.prior.b,f.fresh.b,f.fresh.registry,f.lineage,actor,f.fresh.b.observedAt);
+test('lifecycle opens only affected claims and preserves independent knowledge',()=>{
+ const f=lifecycleFixture(),v=lc(f);
+ assert.equal(v.status,'RECONSTRUCTION_OPEN');assert.equal(v.pendingCount,2);
+ assert.deepEqual(v.claims.map(c=>c.status),['AWAITING_DECLARATION','PRESERVED','AWAITING_DECLARATION']);
+});
+test('lifecycle requires a linked current proof before accepting new declaration',()=>{
+ const f=lifecycleFixture();replacement(f,'claim1','new1',{value:15000});
+ assert.equal(lc(f).claims[0].status,'AWAITING_EVIDENCE');
+ elink(f.fresh,'new1','nextProof0');
+ assert.equal(lc(f).claims[0].status,'RECONSTRUCTED_SUPPORT');assert.equal(lc(f).claims[0].comparison,'VALUE_CHANGED');
+});
+test('lifecycle reconstructs dependencies only through explicit current lineage',()=>{
+ const f=lifecycleFixture();replacement(f,'claim1','new1',{value:15000},'nextProof0');
+ replacement(f,'derived','new2',{taskId:'o2:cash',premiseIds:['new1']},'nextProof1');
+ const v=lc(f);
+ assert.equal(v.status,'ADVISORY_REVIEW_COMPLETE');assert.equal(v.reconstructedCount,2);assert.equal(v.pendingCount,0);
+ assert.equal(v.claims[2].comparison,'VALUE_UNCHANGED');assert.equal(v.financialRecommendationApproved,false);assert.equal(v.executed,false);
+});
+test('lifecycle rejects missing premise lineage despite a matching numerical claim',()=>{
+ const f=lifecycleFixture();replacement(f,'derived','new2',{taskId:'o2:cash'},'nextProof1');
+ assert.equal(lc(f).claims[2].status,'AWAITING_PREMISES');assert.equal(lc(f).claims[2].usableAsReproducedClaim,false);
+});
+test('lifecycle rejects duplicate replacement mappings and changed coordinates or audience',()=>{
+ const f=lifecycleFixture();replacement(f,'claim1','new1',{value:15000},'nextProof0');
+ f.lineage.push({priorClaimId:'derived',newClaimId:'new1'});assert.throws(()=>lc(f),RangeError);f.lineage.pop();
+ replacement(f,'derived','new2',{taskId:'o2:cash',recipients:[]},'nextProof1');
+ assert.throws(()=>lc(f),RangeError);
+ const g=lifecycleFixture();replacement(g,'claim1','new1',{taskId:'o2:cash'},'nextProof1');assert.throws(()=>lc(g),RangeError);
+});
+test('lifecycle detects corrupted current proof and cannot complete with historical evidence',()=>{
+ const f=lifecycleFixture();replacement(f,'claim1','new1',{value:15000},'nextProof0');
+ f.fresh.b.evidence[0].result.facts[0].value=999;
+ assert.equal(lc(f).claims[0].status,'AWAITING_EVIDENCE');
+ assert.equal(lc(f).claims[0].usableAsReproducedClaim,false);
+});
+test('lifecycle excludes private replacement and rejects stale registry',()=>{
+ const f=lifecycleFixture();replacement(f,'claim1','new1',{value:15000},'nextProof0');
+ assert.throws(()=>lc(f,'auditor'),RangeError);
+ assert.throws(()=>readEpistemicReconstructionLifecycle(f.prior.registry,user,f.prior.b,f.fresh.b,f.prior.registry,[], 'cto',f.fresh.b.observedAt),RangeError);
+ const before=JSON.stringify(f),v=lc(f);v.claims[0].replacementId='fake';assert.equal(JSON.stringify(f),before);
 });
