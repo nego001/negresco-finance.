@@ -53,6 +53,27 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | INT-15 | Modos personalizados | Jovem Aprendiz, estudante, CLT, autônomo, desempregado, endividado, familiar, sobrevivência, conquista, personalizado; regras configuráveis, não estereótipos |
 | INT-16 | Simulação contrafactual e saúde financeira | Simular decisão passada sem culpa, comparar projeções, mostrar métricas transparentes e componentes de saúde financeira; não substituir análise individual por nota ou corte universal |
 
+### Fase 3.AI — Negresco Multi-Agent Intelligence System (NMAIS)
+
+**Expansão solicitada pelo usuário: equipe de IAs e chatbot avançado, com Academy integrada.** Executar após INT-12.2/INT-13.2 e antes de INT-14, preservando os gates transversais. A especificação detalhada, nomes documentados e alternativas, catálogo de especialistas, personalidades, governança, permissões e critérios de aceite estão em [AI_MULTIAGENT_FUTURE_VISION.md](AI_MULTIAGENT_FUTURE_VISION.md#fase-3ai--negresco-multi-agent-intelligence-system-nmais). Objetivo de 17 especialistas; 16 funções discutidas, última identidade em aberto. Não renomear agentes existentes sem aprovação. Nenhuma funcionalidade é considerada entregue por estar no roadmap.
+
+| ID | Entrega planejada |
+| --- | --- |
+| AI-01 | Registro de agentes, personalidades, hierarquia e permissões |
+| AI-02 | Contexto de conversa, memória individual/coletiva e privacidade |
+| AI-03 | Roteador, planejamento, múltiplas intenções e esclarecimento |
+| AI-04 | Ferramentas financeiras tipadas, evidências e autorização |
+| AI-05 | Comunicação interna, reuniões, debate, discordância e revisão cruzada |
+| AI-06 | Guardião, validação de resultados e proteção adversarial |
+| AI-07 | Modelos de linguagem substituíveis, local/remoto autorizado, streaming e fallback |
+| AI-08 | Documentos, imagens, comprovantes e faturas |
+| AI-09 | Pesquisa com fontes, ofertas, compras, jogos e assinaturas |
+| AI-10 | Chat individual/coletivo avançado, voz, modos de esforço e apresentação |
+| AI-11 | Professor financeiro, Academy adaptativa, provas e projetos |
+| AI-12 | Homologação de precisão, segurança, privacidade, qualidade, custo e desempenho |
+
+Os agentes podem discordar inclusive do CTO, mas não contornar controles de segurança. Proatividade, alertas e monitoramento exigem consentimento, infraestrutura disponível, frequência controlada e deduplicação. Nenhum modelo recebe autoridade sobre dinheiro, permissões ou credenciais. A Fase 5.V permanece responsável pela identidade visual definitiva, incluindo avatares e layout do chat. Não confundir os módulos experimentais com um produto integrado. Não gerar APK de instalação sem pedido explícito.
+
 ### Critérios específicos — fatura alta e utilização de crédito
 
 - Fatura alta significa incompatibilidade com renda líquida disponível, essenciais, dívidas, metas, reservas e datas, não apenas um valor absoluto ou percentual fixo. Mostrar comprometimento da renda quando conhecido, margem restante, histórico comparável (incluindo meses incompletos), causas da variação, menor saldo projetado e risco de cada vencimento. Sem contar despesas já incluídas na fatura novamente. Não classificar como seguro se faltarem dados materiais.
@@ -74,4 +95,4 @@ Desenvolver identidade própria do Negresco Finance antes de liberar a interface
 
 ## Execução e controle de escopo
 
-A sequência permanece Fase 1 → Fase 2 → Fase 3 → Fase 4 → Fase 5. É permitido prototipar cálculos puros e testes sintéticos em isolamento, nunca liberar acesso a dados reais antes dos gates. Cada entrega exige contrato funcional, implementação, testes positivos/negativos, evidência de execução, documentação, revisão de privacidade e integração pertinente. Reutilizar módulos existentes após inventário para evitar duplicação. Atualizar este backlog com estados comprovados em cada revisão; requisitos sem evidência permanecem planejados. Nenhuma promessa de prazo ou funcionalidade entregue por constar neste documento.
+A sequência permanece Fase 1 → Fase 2 → Fase 3 (INT-01 a INT-13, expansão 3.AI AI-01 a AI-12, depois INT-14 a INT-16) → Fase 4 → Fase 5. É permitido prototipar cálculos puros e testes sintéticos em isolamento, nunca liberar acesso a dados reais antes dos gates. Cada entrega exige contrato funcional, implementação, testes positivos/negativos, evidência de execução, documentação, revisão de privacidade e integração pertinente. Reutilizar módulos existentes após inventário para evitar duplicação. Atualizar este backlog com estados comprovados em cada revisão; requisitos sem evidência permanecem planejados. Nenhuma promessa de prazo ou funcionalidade entregue por constar neste documento.
