@@ -50,6 +50,7 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | INT-12 | Explainable AI / consultor | Perguntas naturais, resultados calculados pelo núcleo, origem e data dos dados, alternativas, limitações, sem recomendação categórica com dados insuficientes; compatível com CTO/Negresco/Guardião |
 | INT-13 | Financial Coach / Academy | Aulas práticas tipo Duolingo: orçamento, cartão, juros, metas, reserva, dívidas, patrimônio, introdução a investimentos, autonomia; exercícios e feedback sem premiar gastos ou crédito |
 | INT-14 | Alertas inteligentes | Fatura alta por capacidade real e tendência, vencimento antes de receita, meta ameaçada, risco após contrato, economia possível; evidências e ações, deduplicação, preferência e frequência controláveis |
+| INT-14.N | Notificações individuais dos agentes | Nome e foto/avatar do emissor quando suportado, vínculo com conversa/evento, preferências e privacidade na tela bloqueada; entrega local/push conforme infraestrutura autorizada |
 | INT-15 | Modos personalizados | Jovem Aprendiz, estudante, CLT, autônomo, desempregado, endividado, familiar, sobrevivência, conquista, personalizado; regras configuráveis, não estereótipos |
 | INT-16 | Simulação contrafactual e saúde financeira | Simular decisão passada sem culpa, comparar projeções, mostrar métricas transparentes e componentes de saúde financeira; não substituir análise individual por nota ou corte universal |
 
@@ -61,6 +62,7 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | --- | --- |
 | AI-01 | Registro de agentes, personalidades, hierarquia e permissões |
 | AI-01.P | Negresco Personality Studio: identidade, traços, comunicação, preferências por agente e políticas de precedência |
+| AI-01.P.1 | Identidade feminina/masculina/neutra/customizada, expressão coerente, voz compatível e preservação dos traços personalizados |
 | AI-02 | Contexto de conversa, memória individual/coletiva e privacidade |
 | AI-03 | Roteador, planejamento, múltiplas intenções e esclarecimento |
 | AI-04 | Ferramentas financeiras tipadas, evidências e autorização |
@@ -71,6 +73,8 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-09 | Pesquisa com fontes, ofertas, compras, jogos e assinaturas |
 | AI-10 | Chat individual/coletivo avançado, voz, modos de esforço e apresentação |
 | AI-10.P | Central de personalização: presets, controles graduais, prévia, voz suportada, aparência e restauração |
+| AI-10.P.1 | Integração da identidade, voz e expressão escolhidas nas conversas individuais e coletivas |
+| AI-10.N | Nome, foto/avatar e cargo do agente emissor em cada mensagem e notificação; autoria verificável e navegação autenticada |
 | AI-11 | Professor financeiro, Academy adaptativa, provas e projetos |
 | AI-12 | Homologação de precisão, segurança, privacidade, qualidade, custo e desempenho |
 
