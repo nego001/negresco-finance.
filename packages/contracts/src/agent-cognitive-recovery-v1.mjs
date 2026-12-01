@@ -2,6 +2,7 @@ import {open,readFile,rename,unlink,mkdir,lstat} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {scheduleCognitiveFixtureJobs} from './agent-cognitive-runtime-v1.mjs';
+import {acquireCognitiveLease,releaseCognitiveLease} from './agent-cognitive-lease-v1.mjs';
 // Trusted, private, local directory required. SHA-256 detects accidental changes,
 // not malicious rewriting. Crash-left locks require offline operator recovery.
 const check=(ok,msg)=>{if(!ok)throw new RangeError(msg)};
@@ -56,11 +57,9 @@ export async function runPersistentCognitiveFixtures(directory,jobs,policy,signa
  check(signal===undefined||signal instanceof AbortSignal,'invalid cancellation signal');
  const manifest=normalize(jobs),dir=resolve(directory);
  await mkdir(dir,{recursive:true,mode:0o700});check((await lstat(dir)).isDirectory(),'private directory required');
- const lock=join(dir,'runtime.lock'),path=join(dir,'checkpoint.json');
- // Exclusive lock: never automatically remove another process's lock.
- const lease=await open(lock,'wx',0o600);
+ const path=join(dir,'checkpoint.json');
+ const lease=await acquireCognitiveLease(dir);
  try{
-  await lease.writeFile(JSON.stringify({pid:process.pid,lockId:randomUUID()}));await lease.sync();
   let p=await readCheckpoint(path,manifest),resumed=p!==null,workersStarted=0,completedThisRun=0,processed=0;
   if(!p){p={schemaVersion:1,manifestHash:hash(manifest),revision:0,rows:manifest.map(j=>({jobId:j.jobId,status:'PENDING',attempts:0,result:null}))};await saveCheckpoint(dir,path,p);}
   const commit=async()=>{p.revision++;await saveCheckpoint(dir,path,p);};
@@ -87,5 +86,5 @@ export async function runPersistentCognitiveFixtures(directory,jobs,policy,signa
    completeCount:p.rows.filter(r=>r.status==='COMPLETED').length,pendingCount:p.rows.filter(r=>['PENDING','IN_FLIGHT'].includes(r.status)).length,
    persisted:true,fixtureOnly:true,exactlyOnceGuaranteed:false,checkpointAuthenticityVerified:false,powerLossDurabilityGuaranteed:false,
    externalExecutionAuthorized:false,financialRecommendationApproved:false,bankVerified:false};
- }finally{await lease.close();await unlink(lock);}
+ }finally{await releaseCognitiveLease(dir,lease.lockId);}
 }

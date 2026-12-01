@@ -84,3 +84,19 @@ test('crash lab rejects competing process while real child holds exclusive lock'
  const v=await runPersistentCognitiveFixtures(d,jobs,{...policy,resumeInterrupted:true});
  assert.equal(v.completeCount,2);assert.equal(v.rows[0].attempts,2);
 });
+test('lease recovery verifies real child exit and preserves checkpoint across explicit recovery', {timeout:40000,skip:process.platform!=='linux'},async t=>{
+ const {inspectCognitiveLease,recoverAbandonedCognitiveLease}=await import('../packages/contracts/src/agent-cognitive-lease-v1.mjs');
+ const d=await temp(t),c=await pausedChild(t,d,'AFTER_RENAME',4),before=await checkpoint(d);
+ const active=await inspectCognitiveLease(d);
+ assert.equal(active.status,'ACTIVE');assert.equal(active.pid,c.child.pid);
+ await assert.rejects(recoverAbandonedCognitiveLease(d,active.lockId),RangeError);
+ await confirmKilled(c);
+ const dead=await inspectCognitiveLease(d);assert.equal(dead.status,'OWNER_EXITED');assert.equal(dead.lockId,active.lockId);
+ const receipt=await recoverAbandonedCognitiveLease(d,active.lockId);
+ assert.equal(receipt.status,'ABANDONED_LEASE_REMOVED');assert.equal(receipt.ownershipTransferred,false);
+ const record=JSON.parse(await readFile(join(d,'lease-recovery-'+receipt.eventId+'.json'),'utf8'));
+ assert.equal(record.action,'RECOVERY_INTENT');assert.equal(record.priorLockId,active.lockId);
+ await assert.rejects(recoverAbandonedCognitiveLease(d,active.lockId),RangeError);
+ const v=await runPersistentCognitiveFixtures(d,jobs,{...policy,resumeInterrupted:true});
+ assert.equal(v.workersStarted,1);assert.equal(v.completeCount,2);assert.deepEqual(v.rows[0],before.rows[0]);
+});
