@@ -25,7 +25,7 @@ const goal=['goals','goalReservationLinks'];
 const integrated=[...card,'commitments','subscriptions','subscriptionLinks','subscriptionCardAssignments','subscriptionCardLinks'];
 const defs={
   ...advancedFinancialDefinitions(),
-  CASH_FLOW_PROJECTION:{agent:'finance',scope:'budget.analyze',engine:'financial-advanced-cash-flow-v1',intents:['CASH_FLOW'],
+  CASH_FLOW_PROJECTION:{agent:'finance',scope:'budget.analyze',engine:'financial-advanced-cash-flow-v1',intents:['CASH_FLOW','GOAL_PLAN'],
     required:[...base,...integrated,'cashFlowDays','forecastDecisions','includeGoalPlan'],optional:['categories','profile',...goal,'goalPlanMonths','monthlyGoalBudgetCents'],
     run:projectAdvancedCashFlow,fields:[['openingCents','BRL_CENTS'],['closingCents','BRL_CENTS'],['minimumUnreservedCents','BRL_CENTS'],['firstUnreservedDeficitDate','DATE'],['unresolvedCount','COUNT']],
     limitations:['SCENARIO_ONLY','FUTURE_RECEIPTS_NOT_GUARANTEED','AFFORDABILITY_NOT_ASSESSED']},
