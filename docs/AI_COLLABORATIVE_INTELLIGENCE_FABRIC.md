@@ -1,6 +1,6 @@
 # AI-05 — Negresco Collaborative Intelligence Fabric — Ultimate (NCIF)
 
-Status: especificação consolidada em 01/12/2026 por solicitação do usuário. As duas propostas (colaboração avançada e inteligência estratégica coletiva) são um único programa de desenvolvimento com 24 gates. AI-05.1A, AI-05.1B e AI-05.1C têm implementação experimental e testes selecionados aprovados; não representam integração de produção. Depende de AI-01–04, AI-06/07 e gates de autenticação, armazenamento e integração. Não autoriza APK, merge, acesso bancário, novas permissões, envio externo ou ações financeiras.
+Status: especificação consolidada em 01/12/2026 por solicitação do usuário. As duas propostas (colaboração avançada e inteligência estratégica coletiva) são um único programa de desenvolvimento com 24 gates. AI-05.1A, AI-05.1B, AI-05.1C e AI-05.2A têm implementação experimental e testes selecionados aprovados; não representam integração de produção. Depende de AI-01–04, AI-06/07 e gates de autenticação, armazenamento e integração. Não autoriza APK, merge, acesso bancário, novas permissões, envio externo ou ações financeiras.
 
 ## 1. Modelo de colaboração
 Os 17 personagens conservam seus IDs, cargos, personalidade, identidade e escopos. Nilo recebe objetivos e apresenta resultados; Dante coordena tarefas e revisões, mas não impõe conclusões. Raul atua sobre segurança e privacidade, Otávio sobre evidências financeiras; nenhum deles pode ignorar política determinística. Especialistas com capacidades planejadas não recebem escopos novos pela comunicação. A perspectiva de cada agente é uma avaliação técnica, não emoção, consciência ou pessoa independente.
@@ -78,14 +78,14 @@ A interface futura (AI-10 e Fase 5.V) deve preservar identidade e foto/avatar do
 
 ## 14. Sequência única de desenvolvimento — 24 gates
 
-Ordem de trabalho consolidada abaixo. Os oito gates adicionais estão intercalados aos dezesseis originais por dependência, mantendo IDs estáveis. Próxima implementação: **AI-05.2A**. Não reiniciar etapas já implementadas; regressões são obrigatórias nos gates afetados.
+Ordem de trabalho consolidada abaixo. Os oito gates adicionais estão intercalados aos dezesseis originais por dependência, mantendo IDs estáveis. Próxima implementação: **AI-05.2B**. Não reiniciar etapas já implementadas; regressões são obrigatórias nos gates afetados.
 
 | Etapa | Escopo | Critério de aceite | Estado |
 |---|---|---|---|
 | AI-05.1A | Envelopes, canais direcionais, causalidade e visibilidade | Isolamento, destinatário, sessão, expiração, duplicidade, limites | Implementado em laboratório; regressão selecionada aprovada |
 | AI-05.1B | Protocolo de referências e resolução de evidência | Negar acesso sem consentimento, conferir cadeia e versão | Implementado em laboratório; regressão selecionada aprovada |
 | AI-05.1C | Entrega, ACK, dedupe, filas e controle de fluxo | Perda lógica, ordenação, limites concorrentes, cancelamento; persistência futura | Implementado em laboratório; regressão selecionada aprovada |
-| AI-05.2A | Solicitação e negociação de tarefas | Aceite/recusa, capacidade pendente, ciclos e orçamento | Planejado |
+| AI-05.2A | Solicitação e negociação de tarefas | Aceite/recusa, capacidade pendente, dependências transitivas e orçamento | Implementado em laboratório; regressão selecionada aprovada |
 | AI-05.2B | Coordenação adaptativa e replanejamento | Dependências, revogação, falha parcial, evidências invalidadas | Planejado |
 | AI-05.2C | Gestão de casos investigativos | Hipóteses concorrentes, lacunas, encerramento/reabertura, acesso mínimo | Planejado |
 | AI-05.3A | Sessões de conselho e pautas | Fases, participantes, prazo, quórum e abstenção | Planejado |
@@ -111,9 +111,10 @@ Ordem de trabalho consolidada abaixo. Os oito gates adicionais estão intercalad
 
 - AI-05.1A: commit `6b9aab7eff0ced0e6ac195f4093554363689aacd`; protocolo de sinais direcionados, 12/12 novos testes, 45/45 testes selecionados com regressão.
 - AI-05.1B: commit `fcf17dc8e31676f9423db9ce8db51b543ed34437`; projeção seletiva de evidências para revisores Dante/Otávio, 8/8 novos testes, 54/54 testes selecionados com regressão.
-- 416 testes acumulados escritos no projeto, não uma execução integral de 416 testes. CI oficial não confirmada. Protocolo local, atores/consentimento declarados, fixtures sintéticas; nenhuma entrega real, autenticação confiável ou modelo real.
+- 430 testes acumulados escritos no projeto, não uma execução integral de 430 testes. CI oficial não confirmada. Protocolo local, atores/consentimento declarados, fixtures sintéticas; nenhuma entrega real, autenticação confiável ou modelo real.
 - AI-05.1C: commit `117c67cb92b0dd87efa9fa95f5faedd54dfad1f8`; entrega lógica por destinatário, ACK declarado vinculado a tentativa, idempotência de eventos, tentativas limitadas, FIFO por destinatário, backpressure, cancelamento, expiração e revogação; 13/13 novos testes e 58/58 selecionados com regressão JS isolada. Sem CI confirmada, rede, armazenamento durável, relógio confiável ou concorrência distribuída. Cancelamento da entrega não retrata o sinal de origem nem revoga evidências; a retração/revogação tem seus contratos próprios.
-- AI-05.2A: próxima implementação, negociação de tarefas (proposta, aceite, recusa, contraproposta, escopo e orçamento) com limites e rastreabilidade; não executar ferramentas por mensagem.
+- AI-05.2A: commit `b33b5ee5bd6326ad5bceae53b86fd6bb6b4dbb30`; negociação bilateral, contrapropostas, aceite/recusa, retirada, prazos, reservas de esforço, limite por especialista e acordos transitivos de dependências. 14/14 novos testes, 59/59 selecionados com regressão JS isolada; CI oficial não confirmada. Acordos são consultivos; sem envio de mensagens ou despacho, sem alteração de escopo/DAG. Pedidos de divisão ou dados adicionais são motivos declarados, não execução automática.
+- AI-05.2B: próxima implementação; vincular negociação ao orquestrador, revisar geração e contexto, controlar replanejamento, dependências e invalidação de evidências sem concessão de autoridade.
 
 ### Regras de passagem
 
@@ -121,7 +122,7 @@ Cada gate exige comportamento demonstrado com dados sintéticos, testes de casos
 
 ## 15. Realismo expressivo dos especialistas
 
-Integrar [Dynamic Personality & Expression Engine — Ultimate](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md) à colaboração sem aumentar ou renumerar os 24 gates: AI-05.3B preserva pareceres independentes e apresentação individual; AI-05.6C adapta tom a eventos autorizados, formalidade, impasse e contexto; AI-05.7B mede consistência, diversidade de estilo e invariância das decisões. Pré-requisitos transversais AI-01.P.2A–C devem estar disponíveis antes dos testes de integração. A expressão de outro agente não é evidência, não transfere estado automaticamente, não suprime discordância e não altera cálculos ou permissões. Sem fingir emoções reais ou atividade ausente. AI-05.1C concluída em laboratório; próxima AI-05.2A.
+Integrar [Dynamic Personality & Expression Engine — Ultimate](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md) à colaboração sem aumentar ou renumerar os 24 gates: AI-05.3B preserva pareceres independentes e apresentação individual; AI-05.6C adapta tom a eventos autorizados, formalidade, impasse e contexto; AI-05.7B mede consistência, diversidade de estilo e invariância das decisões. Pré-requisitos transversais AI-01.P.2A–C devem estar disponíveis antes dos testes de integração. A expressão de outro agente não é evidência, não transfere estado automaticamente, não suprime discordância e não altera cálculos ou permissões. Sem fingir emoções reais ou atividade ausente. AI-05.1C concluída em laboratório; próxima AI-05.2B.
 
 A expansão [Virtual Character Life Simulation](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md#7-virtual-character-life-simulation--vida-cotidiana-ficcional) permite acontecimentos cotidianos fictícios opcionais no perfil dos agentes. AI-05.3B/AI-05.6C/AI-05.7B devem preservar a separação entre encenação social e trabalho registrado, impedir vazamento de narrativa para evidências e verificar invariância de resultados. Requer AI-01.P.3A–D e integração AI-10.P.3A–B, sem renumerar os 24 gates ou interromper a sequência NCIF.
 
