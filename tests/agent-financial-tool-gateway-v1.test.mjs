@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution,readLongitudinalEpistemicMemory,readAdaptiveEpistemicLearning,readMetacognitiveIntelligence} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution,readLongitudinalEpistemicMemory,readAdaptiveEpistemicLearning,readMetacognitiveIntelligence,readAdaptiveCognitiveStrategy} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -1170,4 +1170,56 @@ test('metacognition returns detached findings and does not mutate supplied round
  const m=memoryFixture(),before=JSON.stringify(m),v=metacognition(m);
  v.claims[0].findings.push('fake');v.claims[0].competingClaimIds.push('fake');
  assert.equal(JSON.stringify(m),before);assert.deepEqual(metacognition(m).claims[0].competingClaimIds,['additional']);
+});
+
+const strategy=(m,attempts=[],policy={maxPerClaim:3,maxTotal:8},actor='cto')=>readAdaptiveCognitiveStrategy(m.x.f.prior.registry,user,m.x.f.prior.b,m.rounds,m.groups,m.x.f.lineage,attempts,policy,actor,m.rounds.at(-1).bundle.observedAt);
+function strategyAttempt(m,patch={}){
+ const r=m.rounds.at(-1);
+ return {attemptId:'attempt1',claimId:'claim1',agentId:'finance',strategy:'RECONCILE_COMPETING_DECLARATIONS',registryId:r.registry.registryId,registryRevision:r.registry.revision,generation:2,at:r.bundle.observedAt,outcome:'NO_PROGRESS',...patch};
+}
+test('cognitive strategy prioritizes competing declarations and defers dependent claims',()=>{
+ const m=memoryFixture(),v=strategy(m);
+ assert.deepEqual(v.claims.map(c=>c.status),['STRATEGY_PROPOSED','NO_REINVESTIGATION_REQUIRED','WAIT_FOR_PREMISES']);
+ assert.equal(v.claims[0].selectedStrategy,'RECONCILE_COMPETING_DECLARATIONS');
+ assert.equal(v.proposedCount,1);assert.equal(v.claims[0].eligibleForAdvisoryUse,false);
+});
+test('cognitive strategy selects scoped peer alternative after reported lack of progress',()=>{
+ const m=memoryFixture(),v=strategy(m,[strategyAttempt(m)]);
+ assert.equal(v.claims[0].selectedStrategy,'REQUEST_SCOPED_PEER_REVIEW');
+ assert.deepEqual(v.claims[0].eligiblePeerIds,['cto']);assert.equal(v.claims[0].dispatched,false);
+ assert.equal(v.attemptExecutionVerified,false);assert.equal(v.authorizationGranted,false);
+});
+test('cognitive strategy stops while reported input is pending',()=>{
+ const m=memoryFixture(),v=strategy(m,[strategyAttempt(m,{outcome:'AWAITING_INPUT'})]);
+ assert.equal(v.claims[0].status,'WAIT_FOR_REPORTED_INPUT');assert.equal(v.proposedCount,0);
+ assert.throws(()=>strategy(m,[strategyAttempt(m,{outcome:'AWAITING_INPUT'}),strategyAttempt(m,{attemptId:'second',strategy:'REQUEST_SCOPED_PEER_REVIEW'})]),RangeError);
+});
+test('cognitive strategy stops after finite alternatives or configured attempt budget',()=>{
+ const m=memoryFixture(),a=strategyAttempt(m),b=strategyAttempt(m,{attemptId:'second',strategy:'REQUEST_SCOPED_PEER_REVIEW'});
+ assert.equal(strategy(m,[a,b]).claims[0].status,'STOP_NO_SAFE_ALTERNATIVE');
+ assert.equal(strategy(m,[a],{maxPerClaim:1,maxTotal:8}).claims[0].status,'STOP_BUDGET_EXHAUSTED');
+ assert.equal(strategy(m,[a],{maxPerClaim:3,maxTotal:1}).claims[0].status,'STOP_BUDGET_EXHAUSTED');
+});
+test('cognitive strategy rejects repeated out-of-scope stale or forged attempt coordinates',()=>{
+ const m=memoryFixture(),a=strategyAttempt(m);
+ for(const patch of [{agentId:'cto'},{claimId:'derived'},{claimId:'independent'},{registryRevision:0},{generation:1},{strategy:'EXECUTE_PAYMENT'},{outcome:'VERIFIED_SUCCESS'},{at:0}]){
+  assert.throws(()=>strategy(m,[{...a,...patch}]),RangeError);
+ }
+ assert.throws(()=>strategy(m,[a,{...a,attemptId:'second'}]),RangeError);
+ assert.throws(()=>strategy(m,[],{maxPerClaim:4,maxTotal:8}),RangeError);
+});
+test('cognitive strategy prioritizes unresolved objections before other investigations',()=>{
+ const m=memoryFixture();m.groups=[];
+ const v=strategy(m);assert.equal(v.claims[0].selectedStrategy,'RESOLVE_OBJECTIONS');assert.equal(v.claims[2].status,'WAIT_FOR_PREMISES');
+ assert.equal(v.financialRecommendationApproved,false);
+});
+test('cognitive strategy does not propose investigation for already eligible knowledge',()=>{
+ const m=memoryFixture({kind:'UNKNOWN',value:null}),v=strategy(m);
+ assert.equal(v.proposedCount,0);assert.ok(v.claims.every(c=>c.status==='NO_REINVESTIGATION_REQUIRED'));
+ assert.equal(v.executed,false);assert.throws(()=>strategy(m,[strategyAttempt(m)]),RangeError);
+});
+test('cognitive strategy returns detached attempt metadata and rejects outsider access',()=>{
+ const m=memoryFixture(),a=strategyAttempt(m),before=JSON.stringify({m,a}),v=strategy(m,[a]);
+ v.claims[0].reportedAttempts[0].outcome='fake';v.claims[0].eligiblePeerIds.push('fake');
+ assert.equal(JSON.stringify({m,a}),before);assert.throws(()=>strategy(m,[],{maxPerClaim:3,maxTotal:8},'auditor'),RangeError);
 });

@@ -662,3 +662,44 @@ export function readMetacognitiveIntelligence(state,owner,previous,rounds,linkGr
     fixtureOnly:true,historyCompletenessVerified:false,identityVerified:false,learnedModelUpdated:false,independentAlgorithm:false,
     authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,executed:false,persisted:false};
 }
+
+// AI-05.4F.10: deterministic, bounded strategy proposals for a fixed snapshot.
+// Attempts are caller-reported observations, not verified execution receipts.
+// A strategy change never grants advisory eligibility or agent authority.
+export function readAdaptiveCognitiveStrategy(state,owner,previous,rounds,linkGroups,lineage,attempts,policy,actor,at){
+  const audit=readMetacognitiveIntelligence(state,owner,previous,rounds,linkGroups,lineage,actor,at);
+  const latest=rounds.at(-1),registry=latest.registry;
+  check(exact(policy,['maxPerClaim','maxTotal'])&&Number.isSafeInteger(policy.maxPerClaim)&&policy.maxPerClaim>=1&&policy.maxPerClaim<=3&&Number.isSafeInteger(policy.maxTotal)&&policy.maxTotal>=1&&policy.maxTotal<=8,'invalid strategy budget');
+  const priority=['RESOLVE_OBJECTIONS','RECONCILE_COMPETING_DECLARATIONS','REPRODUCE_OR_REINVESTIGATE','REQUEST_SCOPED_PEER_REVIEW'];
+  const choices=c=>priority.filter(s=>c.actions.includes(s)&&(s!=='REQUEST_SCOPED_PEER_REVIEW'||c.eligiblePeerIds.length>0));
+  const byId=new Map(audit.claims.map(c=>[c.claimId,c])),history=new Map(),ids=new Set();
+  let count=0,lastAt=registry.events.at(-1)?.at??registry.createdAt;
+  for(const e of list(attempts,8,x=>x)){
+    check(exact(e,['attemptId','claimId','agentId','strategy','registryId','registryRevision','generation','at','outcome'])&&id(e.attemptId)&&!ids.has(e.attemptId)&&id(e.claimId)&&id(e.agentId)&&e.registryId===registry.registryId&&e.registryRevision===registry.revision&&e.generation===audit.generation&&time(e.at)&&e.at>=lastAt&&e.at<=at&&['NO_PROGRESS','AWAITING_INPUT'].includes(e.outcome),'invalid or stale reported attempt');
+    const c=byId.get(e.claimId),h=history.get(e.claimId)??[];
+    check(c?.status==='SELF_AUDIT_BLOCKED'&&c.agentId===e.agentId&&c.blockedPremiseIds.length===0&&choices(c).includes(e.strategy),'strategy outside current investigation scope');
+    check(h.length<policy.maxPerClaim&&count<policy.maxTotal&&!h.some(v=>v.strategy===e.strategy||v.outcome==='AWAITING_INPUT'),'strategy repeated, awaiting input, or budget exhausted');
+    h.push({attemptId:e.attemptId,strategy:e.strategy,outcome:e.outcome,at:e.at});history.set(e.claimId,h);
+    ids.add(e.attemptId);count++;lastAt=e.at;
+  }
+  let remaining=policy.maxTotal-count;
+  const claims=audit.claims.map(c=>{
+    const tried=history.get(c.claimId)??[],candidates=choices(c);
+    const available=candidates.filter(s=>!tried.some(t=>t.strategy===s));
+    let status='STOP_NO_SAFE_ALTERNATIVE',selectedStrategy=null;
+    if(c.status==='TERMINAL')status='STOP_TERMINAL';
+    else if(c.eligibleForAdvisoryUse)status='NO_REINVESTIGATION_REQUIRED';
+    else if(c.blockedPremiseIds.length)status='WAIT_FOR_PREMISES';
+    else if(tried.some(t=>t.outcome==='AWAITING_INPUT'))status='WAIT_FOR_REPORTED_INPUT';
+    else if(tried.length>=policy.maxPerClaim||remaining===0)status='STOP_BUDGET_EXHAUSTED';
+    else if(available.length){status='STRATEGY_PROPOSED';selectedStrategy=available[0];remaining--;}
+    return {claimId:c.claimId,agentId:c.agentId,status,selectedStrategy,availableStrategies:available,reportedAttempts:tried,
+      blockedPremiseIds:[...c.blockedPremiseIds],eligiblePeerIds:selectedStrategy==='REQUEST_SCOPED_PEER_REVIEW'?[...c.eligiblePeerIds]:[],
+      eligibleForAdvisoryUse:c.eligibleForAdvisoryUse,executionAuthorized:false,dispatched:false};
+  });
+  return {schemaVersion:1,registryId:registry.registryId,registryRevision:registry.revision,actor,generation:audit.generation,financialRevision:audit.financialRevision,observedAt:at,
+    claims,reportedAttemptCount:count,proposedCount:claims.filter(c=>c.status==='STRATEGY_PROPOSED').length,
+    unallocatedProposalBudget:remaining,budget:{maxPerClaim:policy.maxPerClaim,maxTotal:policy.maxTotal},
+    fixtureOnly:true,attemptExecutionVerified:false,historyCompletenessVerified:false,identityVerified:false,learnedModelUpdated:false,
+    authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,executed:false,persisted:false};
+}
