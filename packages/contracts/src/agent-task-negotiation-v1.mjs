@@ -123,7 +123,10 @@ export function readTaskNegotiation(state,owner,context,actor,at){
   check(state.members.includes(actor),'reader outside session');
   const coordinator=actor==='cto';
   const rows=s.rows.filter(r=>coordinator||r.agentId===actor);
-  const candidates=coordinator?s.rows.filter(r=>r.status==='ACCEPTED'&&r.dependencies.every(d=>s.rows.find(x=>x.taskId===d)?.status==='ACCEPTED')).map(r=>r.taskId):[];
+  // Planner supplies a topological DAG; every ancestor must retain agreement.
+  const agreed=new Set();
+  for(const r of s.rows)if(r.status==='ACCEPTED'&&r.dependencies.every(d=>agreed.has(d)))agreed.add(r.taskId);
+  const candidates=coordinator?[...agreed]:[];
   return {schemaVersion:1,planId:s.plan.planId,sessionId:s.plan.sessionId,revision:state.revision,actor,asOf:at,status:at>=s.endsAt?'EXPIRED':s.plan.status,
     tasks:rows.map(({dependencies,...r})=>({...r,dependencyCount:dependencies.length})),negotiatedCandidateIds:candidates,
     reservedUnits:rows.filter(reserving).reduce((n,r)=>n+r.units,0),maxUnits:coordinator?s.p.maxUnits:null,
