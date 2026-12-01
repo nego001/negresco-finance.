@@ -198,3 +198,7 @@ Por solicitação de 01/12/2026, a personalidade dos 17 especialistas terá vari
 ### AI-01.P.3 / AI-10.P.3 — Vida cotidiana ficcional dos agentes
 
 Requisito adicional de 01/12/2026: [Virtual Character Life Simulation](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md#7-virtual-character-life-simulation--vida-cotidiana-ficcional) permite simular despertar, rotina, hobbies, contratempos e relacionamentos entre personagens fictícios, com continuidade causal e efeito gradual na expressão. Modo opcional identificado como ficção, sem vida ou sentimentos reais, sem atividades inventadas no painel profissional e sem impacto em cálculos, decisões ou permissões. Preservar AI-05.1C como próximo gate.
+
+### AI-01.P.4 / AI-10.P.4 — Mundo social ficcional
+
+Ampliação de 01/12/2026: [Virtual Social World](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md#8-virtual-social-world--relações-e-dificuldades-humanas-ficcionais) inclui relações entre os próprios 17 especialistas adultos fictícios, amizades, romances recíprocos opcionais, dificuldades cotidianas, conflitos, reparação, afastamento e continuidade. Separação estrita de evidências, trabalho e permissões; sem vínculos românticos com usuário ou mecanismos de dependência. A etapa atual AI-05.1C permanece.
