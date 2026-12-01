@@ -6,6 +6,7 @@ import {projectAdvancedCashFlow} from './financial-advanced-cash-flow-v1.mjs';
 import {reconcileCards} from './financial-cards-v1.mjs';
 import {reconcileGoals} from './financial-goals-v1.mjs';
 import {auditFinancialRecords} from './financial-audit-v1.mjs';
+import {advancedFinancialDefinitions} from './agent-financial-advanced-tools-v1.mjs';
 
 // AI-04.1 — local calculation gateway for synthetic fixtures only.
 // A declared grant/session is not authenticated authority. No data fetching,
@@ -23,6 +24,7 @@ const card=['cards','cardPurchases','cardPayments','settlements'];
 const goal=['goals','goalReservationLinks'];
 const integrated=[...card,'commitments','subscriptions','subscriptionLinks','subscriptionCardAssignments','subscriptionCardLinks'];
 const defs={
+  ...advancedFinancialDefinitions(),
   CASH_FLOW_PROJECTION:{agent:'finance',scope:'budget.analyze',engine:'financial-advanced-cash-flow-v1',intents:['CASH_FLOW'],
     required:[...base,...integrated,'cashFlowDays','forecastDecisions','includeGoalPlan'],optional:['categories','profile',...goal,'goalPlanMonths','monthlyGoalBudgetCents'],
     run:projectAdvancedCashFlow,fields:[['openingCents','BRL_CENTS'],['closingCents','BRL_CENTS'],['minimumUnreservedCents','BRL_CENTS'],['firstUnreservedDeficitDate','DATE'],['unresolvedCount','COUNT']],
@@ -88,6 +90,8 @@ function calculateFixture(planRequest,contextState,snapshot,request,access,depen
     const input=copy(snapshot.input);
     check(plain(input)&&d.required.every(k=>own(input,k))&&Object.keys(input).every(k=>d.required.includes(k)||d.optional.includes(k))&&input.asOf===q.asOf,'invalid engine input');
     for(const key of [...base,...integrated,...goal,'forecastDecisions','categories'])if(own(input,key)&&!['asOf','openingDate'].includes(key))check(Array.isArray(input[key]),'invalid input collection');
+    const parameters=p.request.objectives.find(o=>o.id===t.objectiveId).parameters;
+    if(d.bind)d.bind(input,parameters);
     const r=d.run(input);
     let selected=r,selector=null;
     if(q.toolId==='CARD_REVIEW'){
@@ -95,10 +99,12 @@ function calculateFixture(planRequest,contextState,snapshot,request,access,depen
       selected=r.cards.find(c=>c.id===cardId);check(selected,'card not found');selector=cardId;
     }
     const facts=d.fields.map(([key,unit])=>{
-      const value=selected[key];
-      check(value===null||unit==='DATE'&&day(value)||unit!=='DATE'&&Number.isSafeInteger(value),'invalid engine output');
+      const value=key.split('.').reduce((o,k)=>o?.[k],selected);
       return {key,value,unit,sourceField:selector===null?key:'cards[id='+selector+'].'+key};
     });
+    if(d.extraFacts)facts.push(...d.extraFacts(r,parameters));
+    check(facts.length<=32&&new Set(facts.map(f=>f.key)).size===facts.length,'invalid fact count');
+    for(const {value,unit} of facts)check(value===null||unit==='DATE'&&day(value)||unit==='IDENTIFIER'&&id(value)||unit==='BOOLEAN'&&typeof value==='boolean'||unit==='BRL_CENTS'&&Number.isSafeInteger(value)||unit==='COUNT'&&rev(value),'invalid engine output');
     return result('CALCULATED',facts,{engine:d.engine,engineVersion:1,snapshotRevision:snapshot.revision,contextRevision:ctx.revision,selector,asOf:r.asOf,endInclusive:r.endInclusive??null},
       ['DECLARED_SYNTHETIC_DATA_ONLY','COMPLETENESS_NOT_ESTABLISHED',...d.limitations]);
   }catch(e){if(e instanceof RangeError)return result('INVALID_FIXTURE',[],null,['REVIEW_REQUIRED_INPUTS']);return result('ENGINE_ERROR',[],null,['ENGINE_REVIEW_REQUIRED']);}
