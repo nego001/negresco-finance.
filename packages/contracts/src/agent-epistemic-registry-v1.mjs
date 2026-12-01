@@ -315,3 +315,51 @@ export function readEpistemicReconstructionLifecycle(state,owner,previous,curren
     status:reviewRequired?'REVIEW_REQUIRED':pending?'RECONSTRUCTION_OPEN':'ADVISORY_REVIEW_COMPLETE',
     fixtureOnly:true,authorizationGranted:false,financialRecommendationApproved:false,causalityEstablished:false,independentAlgorithm:false,bankVerified:false,persisted:false,executed:false};
 }
+
+// AI-05.4F.3: collective advisory revalidation of reconstructed claims.
+// Requires one explicit response from every authorized nonauthor recipient.
+// No vote proves source authenticity, independent calculation, or identity.
+// Host must supply a complete, protected, audience-scoped review journal.
+export function readCollectiveKnowledgeRevalidation(state,owner,previous,current,fresh,lineage,reviews,actor,at){
+  const lifecycle=readEpistemicReconstructionLifecycle(state,owner,previous,current,fresh,lineage,actor,at);
+  const old=inspect(state,owner,previous,previous.observedAt),now=inspect(fresh,owner,current,at);
+  const rows=new Map(lifecycle.claims.map(c=>[c.claimId,c])),votes=new Map(),ids=new Set();
+  for(const v of list(reviews,1024,x=>x)){
+    check(exact(v,['eventId','claimId','replacementId','reviewer','decision','reason','at','registryId','registryRevision','generation','evidenceId','reviewedValue'])&&id(v.eventId)&&!ids.has(v.eventId)&&id(v.claimId)&&id(v.replacementId)&&id(v.reviewer)&&time(v.at)&&v.at>=now.lastAt&&v.at<=at&&v.registryId===fresh.registryId&&v.registryRevision===fresh.revision&&v.generation===lifecycle.toGeneration,'invalid or stale review');
+    const l=rows.get(v.claimId),a=old.rows.get(v.claimId),b=now.rows.get(v.replacementId);
+    check(l&&a&&b&&l.status!=='PRESERVED'&&l.replacementId===v.replacementId&&visible(a,actor)&&visible(b,actor)&&b.claim.recipients.includes(v.reviewer)&&v.reviewer!==b.author&&b.evidenceId!==null&&v.evidenceId===b.evidenceId&&same(v.reviewedValue,b.claim.value),'review outside assigned audience or evidence');
+    check(v.decision==='ACCEPT'?v.reason==='RECALCULATION_REVIEWED':
+      v.decision==='CONTEST'?['SOURCE_AUTHENTICITY','ASSUMPTION_DISPUTE','INSUFFICIENT_SUPPORT','SCOPE_MISMATCH'].includes(v.reason):
+      v.decision==='ABSTAIN'&&v.reason==='REVIEW_INCOMPLETE','invalid review decision');
+    if(!votes.has(v.claimId))votes.set(v.claimId,new Map());
+    const group=votes.get(v.claimId);check(!group.has(v.reviewer),'duplicate reviewer response');
+    group.set(v.reviewer,{reviewer:v.reviewer,decision:v.decision,reason:v.reason});ids.add(v.eventId);
+  }
+  const evaluated=new Map();
+  for(const l of lifecycle.claims){
+    const a=old.rows.get(l.claimId),group=votes.get(l.claimId)??new Map();
+    const required=[...a.claim.recipients].sort(),missing=required.filter(r=>!group.has(r));
+    let status=l.status,reason=l.reason;
+    const contested=[...group.values()].filter(v=>v.decision==='CONTEST');
+    const blockedPremiseIds=a.claim.premiseIds.filter(p=>!['PRESERVED','COLLECTIVELY_REVALIDATED'].includes(evaluated.get(p)?.status));
+    if(l.status==='RECONSTRUCTED_SUPPORT'){
+      if(contested.length){status='CONTESTED';reason='UNRESOLVED_PEER_OBJECTION';}
+      else if(blockedPremiseIds.length){status='PEER_PREMISE_PENDING';reason='COLLECTIVE_PREMISE_REVIEW_REQUIRED';}
+      else if(!required.length){status='REVIEW_REQUIRED';reason='NO_ELIGIBLE_PEER';}
+      else if(missing.length||[...group.values()].some(v=>v.decision==='ABSTAIN')){status='AWAITING_PEER_REVIEW';reason='UNANIMOUS_EXPLICIT_REVIEW_REQUIRED';}
+      else{status='COLLECTIVELY_REVALIDATED';reason='ALL_ELIGIBLE_PEERS_ACCEPTED_REPRODUCED_SUPPORT';}
+    }
+    evaluated.set(l.claimId,{claimId:l.claimId,replacementId:l.replacementId,status,reason,
+      requiredReviewers:l.replacementId?required:[],missingReviewers:l.replacementId?missing:[],
+      responses:[...group.values()],blockedPremiseIds:status==='PRESERVED'?[]:blockedPremiseIds,
+      eligibleForAdvisoryUse:status==='PRESERVED'||status==='COLLECTIVELY_REVALIDATED'});
+  }
+  const claims=[...evaluated.values()],revalidatedCount=claims.filter(c=>c.status==='COLLECTIVELY_REVALIDATED').length;
+  const contestedCount=claims.filter(c=>c.status==='CONTESTED').length;
+  const pendingCount=claims.filter(c=>['AWAITING_PEER_REVIEW','PEER_PREMISE_PENDING','AWAITING_DECLARATION','AWAITING_PREMISES','AWAITING_EVIDENCE'].includes(c.status)).length;
+  const reviewRequiredCount=claims.filter(c=>c.status==='REVIEW_REQUIRED').length;
+  return {schemaVersion:1,registryId:state.registryId,currentRegistryId:fresh.registryId,registryRevision:fresh.revision,actor,
+    generation:lifecycle.toGeneration,financialRevision:lifecycle.financialRevision,observedAt:at,claims,revalidatedCount,contestedCount,pendingCount,reviewRequiredCount,
+    status:contestedCount?'REINVESTIGATION_REQUIRED':reviewRequiredCount?'REVIEW_REQUIRED':pendingCount?'COLLECTIVE_REVIEW_OPEN':revalidatedCount?'COLLECTIVE_ADVISORY_REVIEW_COMPLETE':'NO_RECONSTRUCTION_REVALIDATED',
+    fixtureOnly:true,identityVerified:false,authorizationGranted:false,financialRecommendationApproved:false,independentAlgorithm:false,bankVerified:false,persisted:false,executed:false};
+}

@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -816,4 +816,57 @@ test('lifecycle excludes private replacement and rejects stale registry',()=>{
  assert.throws(()=>lc(f,'auditor'),RangeError);
  assert.throws(()=>readEpistemicReconstructionLifecycle(f.prior.registry,user,f.prior.b,f.fresh.b,f.prior.registry,[], 'cto',f.fresh.b.observedAt),RangeError);
  const before=JSON.stringify(f),v=lc(f);v.claims[0].replacementId='fake';assert.equal(JSON.stringify(f),before);
+});
+
+function collectiveFixture(){
+ const f=lifecycleFixture();
+ replacement(f,'claim1','new1',{value:15000},'nextProof0');
+ replacement(f,'derived','new2',{taskId:'o2:cash',premiseIds:['new1']},'nextProof1');
+ return f;
+}
+function peerReview(f,claimId,patch={}){
+ const replacementId=f.lineage.find(l=>l.priorClaimId===claimId).newClaimId;
+ const row=readEpistemicRegistry(f.fresh.registry,user,f.fresh.b,'cto',f.fresh.b.observedAt).claims.find(c=>c.id===replacementId);
+ return {eventId:'review-'+claimId,claimId,replacementId,reviewer:'cto',decision:'ACCEPT',reason:'RECALCULATION_REVIEWED',at:f.fresh.b.observedAt,
+ registryId:f.fresh.registry.registryId,registryRevision:f.fresh.registry.revision,generation:2,evidenceId:row.source.evidenceId,reviewedValue:row.value,...patch};
+}
+const collective=(f,reviews=[],actor='cto')=>readCollectiveKnowledgeRevalidation(f.prior.registry,user,f.prior.b,f.fresh.b,f.fresh.registry,f.lineage,reviews,actor,f.fresh.b.observedAt);
+test('collective review requires explicit peer response even after successful reconstruction',()=>{
+ const f=collectiveFixture(),v=collective(f);
+ assert.equal(v.status,'COLLECTIVE_REVIEW_OPEN');assert.deepEqual(v.claims.map(c=>c.status),['AWAITING_PEER_REVIEW','PRESERVED','PEER_PREMISE_PENDING']);
+ assert.equal(v.claims[0].eligibleForAdvisoryUse,false);
+});
+test('collective review accepts reconstructed support only with all eligible peers and reviewed premises',()=>{
+ const f=collectiveFixture(),v=collective(f,[peerReview(f,'claim1'),peerReview(f,'derived')]);
+ assert.equal(v.status,'COLLECTIVE_ADVISORY_REVIEW_COMPLETE');assert.equal(v.revalidatedCount,2);
+ assert.equal(v.financialRecommendationApproved,false);assert.equal(v.independentAlgorithm,false);assert.equal(v.identityVerified,false);
+});
+test('collective objection reopens a claim and blocks downstream acceptance',()=>{
+ const f=collectiveFixture(),v=collective(f,[peerReview(f,'claim1',{decision:'CONTEST',reason:'ASSUMPTION_DISPUTE'}),peerReview(f,'derived')]);
+ assert.equal(v.status,'REINVESTIGATION_REQUIRED');assert.equal(v.contestedCount,1);
+ assert.equal(v.claims[2].status,'PEER_PREMISE_PENDING');assert.equal(v.claims[2].eligibleForAdvisoryUse,false);
+});
+test('collective abstention never counts as acceptance',()=>{
+ const f=collectiveFixture(),v=collective(f,[peerReview(f,'claim1',{decision:'ABSTAIN',reason:'REVIEW_INCOMPLETE'})]);
+ assert.equal(v.claims[0].status,'AWAITING_PEER_REVIEW');assert.equal(v.revalidatedCount,0);
+});
+test('collective rejects self review, duplicate response and altered review coordinates',()=>{
+ const f=collectiveFixture(),v=peerReview(f,'claim1');
+ for(const patch of [{reviewer:'finance'},{reviewer:'auditor'},{generation:1},{registryRevision:0},{reviewedValue:999},{evidenceId:'left-proof'},{reason:'UNVERIFIED'},{at:0}]){
+  assert.throws(()=>collective(f,[{...v,...patch}]),RangeError);
+ }
+ assert.throws(()=>collective(f,[v,{...v,eventId:'duplicate'}]),RangeError);
+});
+test('collective review does not override fresh proof corruption',()=>{
+ const f=collectiveFixture(),votes=[peerReview(f,'claim1'),peerReview(f,'derived')];
+ f.fresh.b.evidence[0].result.facts[0].value=999;
+ const v=collective(f,votes);assert.equal(v.revalidatedCount,0);assert.equal(v.claims[0].eligibleForAdvisoryUse,false);
+});
+test('collective reviews expire on registry revision change and return detached response metadata',()=>{
+ const f=collectiveFixture(),v=peerReview(f,'claim1'),before=JSON.stringify({f,v});
+ const out=collective(f,[v]);out.claims[0].responses[0].reason='fake';
+ assert.equal(JSON.stringify({f,v}),before);
+ declare(f.fresh,{id:'extra'});
+ assert.throws(()=>collective(f,[v]),RangeError);
+ assert.throws(()=>collective(f,[],'auditor'),RangeError);
 });
