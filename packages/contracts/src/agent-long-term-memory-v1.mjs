@@ -114,6 +114,15 @@ export function reviewLongTermMemory(state,userId,asOf){
   return {revision:s.revision,consent:s.consent,records:s.records.map(r=>view(r,asOf)),persisted:false,authorizationGranted:false};
 }
 export function retrieveLongTermContext(state,userId,contextState,request){
+  return retrieveSelected(state,userId,contextState,request,null);
+}
+// Key selection happens before truncation, so recent episodes cannot crowd out
+// a required current fact. The original retrieval contract remains unchanged.
+export function retrieveLongTermContextByKeys(state,userId,contextState,request,keys){
+  const selected=choices(keys,x=>typeof x==='string'&&own(specs,x),Object.keys(specs).length);
+  return retrieveSelected(state,userId,contextState,request,selected);
+}
+function retrieveSelected(state,userId,contextState,request,selected){
   const s=validate(state,userId);
   check(exact(request,['sessionId','agentId','purpose','asOf','topics','limit','expectedMemoryRevision','expectedContextRevision'])&&id(request.sessionId)&&getAgentProfile(request.agentId)?.visible===true&&purposes.includes(request.purpose)&&day(request.asOf)&&request.asOf>=s.lastChangedOn&&Number.isSafeInteger(request.expectedMemoryRevision)&&Number.isSafeInteger(request.expectedContextRevision)&&Number.isInteger(request.limit)&&request.limit>=1&&request.limit<=20,'invalid retrieval request');
   const wanted=distinct(dense(request.topics,3,x=>{check(topics.includes(x),'unknown topic');return x;}));check(wanted.length>0,'empty topics');
@@ -125,7 +134,7 @@ export function retrieveLongTermContext(state,userId,contextState,request){
   if(!ctx.sessions.some(x=>x.id===request.sessionId&&x.status==='ACTIVE'&&x.agentIds.includes(request.agentId)))return result('SESSION_INELIGIBLE');
   // Record-level consent is explicit, persistent and independent of V1 financial
   // memory grants. A team session alone is never a sharing authorization.
-  const eligible=s.records.filter(r=>r.status==='ACTIVE'&&r.validThrough>=request.asOf&&r.agentIds.includes(request.agentId)&&r.purposes.includes(request.purpose)&&wanted.includes(topicOf(r)));
+  const eligible=s.records.filter(r=>r.status==='ACTIVE'&&r.validThrough>=request.asOf&&r.agentIds.includes(request.agentId)&&r.purposes.includes(request.purpose)&&wanted.includes(topicOf(r))&&(!selected||selected.includes(r.key)));
   eligible.sort((a,b)=>wanted.indexOf(topicOf(a))-wanted.indexOf(topicOf(b))||cmp(b.observedOn,a.observedOn)||b.version-a.version||cmp(a.id,b.id));
   return result(eligible.length?'ELIGIBLE_LOCAL_CONTEXT':'NO_ELIGIBLE_CONTEXT',eligible.slice(0,request.limit).map(r=>{const {agentIds,purposes,...minimal}=view(r,request.asOf);return minimal;}));
 }
