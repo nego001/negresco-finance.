@@ -89,3 +89,12 @@ test('replay rejects malformed history and returned views are detached',()=>{
  assert.deepEqual(view(s),view(s));assert.throws(()=>view({...s,events:[{...s.events[0],actor:'finance'}]}),RangeError);
  assert.throws(()=>view({...s,events:[...s.events,...s.events],revision:2}),RangeError);
 });
+
+test('transitive prerequisite agreements are required even when immediate prerequisite accepted',()=>{
+ const q={...req,objectives:[{id:'o1',intent:'GOAL_PLAN',parameters:{goalId:{value:'study',confirmed:true},targetDate:{value:'2027-06-01',confirmed:true}}}]};
+ let s=offer(make({},q),'o1:goals','g1');s=accept(s,'goals','o1:goals','g1');
+ s=offer(s,'o1:audit','a1',2);s=accept(s,'auditor','o1:audit','a1');
+ assert.deepEqual(view(s).negotiatedCandidateIds,[]);
+ s=offer(s,'o1:cash','c1');s=accept(s,'finance','o1:cash','c1');
+ assert.deepEqual(view(s).negotiatedCandidateIds,['o1:cash','o1:goals','o1:audit']);
+});
