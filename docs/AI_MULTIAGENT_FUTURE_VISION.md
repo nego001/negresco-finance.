@@ -194,3 +194,7 @@ A implementação inicial permanece offline, com fixtures sintéticas. A etapa d
 ### AI-01.P.2 / AI-10.P.2 — Expressão dinâmica e realismo contextual
 
 Por solicitação de 01/12/2026, a personalidade dos 17 especialistas terá variação contextual e temporal de humor, energia, serenidade, entusiasmo, foco e expressividade, com personalização global/individual, continuidade consentida, modo estável e recuperação de tom. Especificação e critérios: [Dynamic Personality & Expression Engine — Ultimate](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md). Simulação expressiva não implica emoção real; fatos, recomendações fundamentadas, permissões, segurança e autonomia do usuário não mudam. Integração coletiva em AI-05.3B/AI-05.6C e benchmark AI-05.7B. Preservar próximo gate AI-05.1C.
+
+### AI-01.P.3 / AI-10.P.3 — Vida cotidiana ficcional dos agentes
+
+Requisito adicional de 01/12/2026: [Virtual Character Life Simulation](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md#7-virtual-character-life-simulation--vida-cotidiana-ficcional) permite simular despertar, rotina, hobbies, contratempos e relacionamentos entre personagens fictícios, com continuidade causal e efeito gradual na expressão. Modo opcional identificado como ficção, sem vida ou sentimentos reais, sem atividades inventadas no painel profissional e sem impacto em cálculos, decisões ou permissões. Preservar AI-05.1C como próximo gate.
