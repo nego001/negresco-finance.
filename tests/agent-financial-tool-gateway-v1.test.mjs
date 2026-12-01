@@ -8,6 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -513,4 +514,92 @@ test('revoked session and stale financial source prevent comparison',()=>{
 test('comparison does not mutate evidence and returns detached numeric projections',()=>{
  const f=quantitative(),before=JSON.stringify(f),v=compareQuant(f);v.left.value=999;v.changedInputFields.push('fake');
  assert.equal(JSON.stringify(f),before);assert.equal(compareQuant(f).left.value,5000);
+});
+
+function epistemic(){
+ const f=quantitative();
+ f.registry=createEpistemicRegistry(user,f.b,{registryId:'knowledge1',maxDurationMs:1000},f.b.observedAt);
+ return f;
+}
+function atomic(f,patch={}){
+ const p=f.b.evidence[0],source=p.result.source;
+ return {id:'claim1',kind:'ASSERTION',taskId:p.taskId,toolId:p.result.toolId,factKey:'closingCents',unit:'BRL_CENTS',value:5000,asOf:p.binding.asOf,endInclusive:source.endInclusive,selector:source.selector,validThrough:1000,premiseIds:[],recipients:['cto'],...patch};
+}
+function ee(f,action,fields={},actor='finance',at=f.b.observedAt+1){
+ const bundle={...f.b,observedAt:at};
+ const next=changeEpistemicRegistry(f.registry,user,bundle,{expectedRevision:f.registry.revision,event:{action,eventId:'k'+f.registry.revision,actor,at,...fields}});
+ f.registry=next;f.b=bundle;return next;
+}
+const declare=(f,patch={},actor='finance')=>ee(f,'DECLARE',{claim:atomic(f,patch)},actor);
+const elink=(f,claimId='claim1',evidenceId='left-proof')=>ee(f,'LINK',{claimId,evidenceId});
+const er=(f,actor='cto',at=f.b.observedAt)=>readEpistemicRegistry(f.registry,user,{...f.b,observedAt:at},actor,at);
+test('declared claim is not a reproduced fact until its exact source is linked',()=>{
+ const f=epistemic();declare(f);assert.equal(er(f).claims[0].status,'DECLARED_ASSERTION');
+ assert.equal(er(f).claims[0].usableAsReproducedClaim,false);elink(f);
+ const c=er(f).claims[0];assert.equal(c.status,'REPRODUCED_SUPPORT');assert.equal(c.usableAsReproducedClaim,true);
+ assert.equal(c.source.sourceField,'closingCents');assert.equal(c.source.financialRevision,5);assert.deepEqual(c.support,['left-proof']);
+ assert.equal(er(f).independentAlgorithm,false);assert.equal(er(f).bankVerified,false);
+});
+test('reproduced contradiction preserves the declared value and source without choosing a new value',()=>{
+ const f=epistemic();declare(f,{value:7200});elink(f);
+ const c=er(f).claims[0];assert.equal(c.value,7200);assert.equal(c.status,'REPRODUCED_CONTRADICTION');assert.deepEqual(c.contradiction,['left-proof']);assert.equal(c.usableAsReproducedClaim,false);
+});
+test('unknown, hypothesis and assumption are distinct from zero or confirmed facts',()=>{
+ const f=epistemic();declare(f,{kind:'UNKNOWN',value:null});
+ declare(f,{id:'h',kind:'HYPOTHESIS',value:0});declare(f,{id:'a',kind:'ASSUMPTION'});
+ assert.deepEqual(er(f).claims.map(c=>c.status),['UNKNOWN','DECLARED_HYPOTHESIS','DECLARED_ASSUMPTION']);
+ assert.throws(()=>elink(f),RangeError);assert.equal(er(f).claims[0].value,null);
+});
+test('null engine result remains unknown even when a valid evidence link exists',()=>{
+ const f=epistemic();declare(f,{factKey:'firstUnreservedDeficitDate',unit:'DATE',value:date});elink(f);
+ assert.equal(er(f).claims[0].status,'SOURCE_VALUE_UNKNOWN');assert.equal(er(f).claims[0].usableAsReproducedClaim,false);
+});
+test('incompatible units, source coordinates and foreign task references reject links',()=>{
+ for(const patch of [{unit:'COUNT'},{endInclusive:null},{selector:'other'},{factKey:'not-a-fact'}]){
+  const f=epistemic();declare(f,patch);assert.throws(()=>elink(f),RangeError);
+ }
+ const f=epistemic();declare(f);assert.throws(()=>elink(f,'claim1','right-proof'),RangeError);
+});
+test('only task specialist may declare, link or retract their claims',()=>{
+ const f=epistemic();assert.throws(()=>declare(f,{},'cto'),RangeError);declare(f);
+ assert.throws(()=>ee(f,'LINK',{claimId:'claim1',evidenceId:'left-proof'},'cto'),RangeError);
+ assert.throws(()=>ee(f,'RETRACT',{claimId:'claim1',reason:'ERROR'},'cto'),RangeError);
+ elink(f);ee(f,'RETRACT',{claimId:'claim1',reason:'ERROR'});
+ assert.equal(er(f).claims[0].status,'RETRACTED');assert.equal(er(f).claims[0].usableAsReproducedClaim,false);
+});
+test('premises must be earlier and visible to every recipient',()=>{
+ const f=epistemic();declare(f,{recipients:[]});assert.deepEqual(er(f).claims,[]);
+ assert.throws(()=>declare(f,{id:'child',premiseIds:['claim1']}),RangeError);
+ assert.throws(()=>declare(f,{id:'child',premiseIds:['child'],recipients:[]}),RangeError);
+ declare(f,{id:'child',premiseIds:['claim1'],recipients:[]});
+ assert.equal(er(f,'finance').claims.length,2);assert.deepEqual(er(f,'finance').claims[1].unsupportedPremiseIds,['claim1']);
+});
+test('reproduced child cannot be treated as usable if declared premise lacks support',()=>{
+ const f=epistemic();declare(f,{kind:'ASSUMPTION'});declare(f,{id:'child',premiseIds:['claim1']});elink(f,'child');
+ assert.equal(er(f).claims[1].status,'REPRODUCED_SUPPORT');assert.equal(er(f).claims[1].usableAsReproducedClaim,false);
+ elink(f);assert.equal(er(f).claims[1].usableAsReproducedClaim,true);
+});
+test('declaration disagreements require identical task and semantic coordinates',()=>{
+ const f=epistemic();declare(f);declare(f,{id:'c2',value:8000});declare(f,{id:'c3',taskId:'o2:cash',value:8000});
+ declare(f,{id:'c4',factKey:'openingCents',value:10000});declare(f,{id:'unknown',kind:'UNKNOWN',value:null});
+ assert.deepEqual(er(f).disagreements,[{leftId:'claim1',rightId:'c2',type:'DECLARED_VALUE_DISAGREEMENT'}]);
+});
+test('tampering, claim expiry and stale source revisions prevent usable claims',()=>{
+ const f=epistemic();declare(f,{validThrough:200});elink(f);
+ assert.equal(er(f,'cto',200).claims[0].status,'EXPIRED');
+ f.b.evidence[0].result.facts[0].value=999;
+ assert.equal(er(f).claims[0].status,'SOURCE_UNAVAILABLE');
+ f.b.currentVersions.financial=6;assert.throws(()=>er(f),RangeError);
+});
+test('invalid data, duplicate IDs and revoked context fail closed',()=>{
+ const f=epistemic();for(const patch of [{value:1.5},{kind:'UNKNOWN',value:0},{unit:'COUNT',value:-1},{asOf:'2027-01-21'},{recipients:['goals']},{validThrough:100000},{toolId:'CARD_REVIEW'}])assert.throws(()=>declare(f,patch),RangeError);
+ declare(f);assert.throws(()=>declare(f),RangeError);
+ assert.throws(()=>er(f,'goals'),RangeError);
+ f.b.contextState=changeAgentContext(f.b.contextState,user,{action:'CLOSE',expectedRevision:1,date,sessionId:'s1'});assert.throws(()=>er(f),RangeError);
+});
+test('journal replay and detached views prevent malformed or accidental mutation',()=>{
+ const f=epistemic();declare(f);elink(f);const v=er(f);v.claims[0].premiseIds.push('fake');v.claims[0].source.engine='fake';
+ assert.deepEqual(er(f).claims[0].premiseIds,[]);assert.equal(er(f).claims[0].source.engine,'financial-cash-flow-v1');
+ assert.throws(()=>readEpistemicRegistry({...f.registry,events:[{...f.registry.events[0],actor:'cto'},f.registry.events[1]]},user,f.b,'cto',f.b.observedAt),RangeError);
+ assert.throws(()=>changeEpistemicRegistry(f.registry,user,f.b,{expectedRevision:0,event:{action:'RETRACT',eventId:'stale',actor:'finance',at:f.b.observedAt,claimId:'claim1',reason:'ERROR'}}),RangeError);
 });
