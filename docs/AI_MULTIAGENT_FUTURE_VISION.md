@@ -77,7 +77,7 @@ Com conexão **futura e consentida** a provedores autorizados, sincronizar event
 
 ### Identidades, departamentos e catálogo
 
-Preservar os sete nomes da seção original como referência histórica, sem tratar seus nomes de apresentação como definitivos. O usuário confirmou a imagem de referência da equipe: Nilo, Dante, Helena, Valentina, Yasmin, Isabela, Beatriz e Enzo aparecem nos cartões visíveis; Caio, Lívia e Raul aparecem no exemplo de chat coletivo. Esses onze nomes passam a ser referências confirmadas de apresentação, preservando IDs e permissões internas. A imagem informa 17 especialistas, mas está recortada à direita: Cecília, Arthur, Gabriel, Clara e Bianca permanecem nomes discutidos anteriormente e não confirmados nesta imagem; o 17º nome/cargo continua em aberto. Não inventar partes fora do recorte. O catálogo abaixo reúne funções discutidas, não um elenco integralmente homologado.
+Preservar os sete nomes da seção original como referência histórica. O usuário confirmou onze nomes de apresentação na primeira referência visual e solicitou expressamente registrar os seis especialistas da segunda imagem conceitual: Cecília, Arthur, Gabriel, Clara, Bianca e Otávio. A composição planejada de 17 agentes fica completa, com Nilo como assistente principal, Dante como CTO e Raul como Guardião. A identidade de apresentação não altera IDs internos, cargos nem permissões; personalização individual e global continua disponível. As imagens são referências conceituais, não assets de produção homologados.
 
 | Função | Nome histórico / referência de apresentação | Responsabilidade |
 | --- | --- | --- |
@@ -93,12 +93,28 @@ Preservar os sete nomes da seção original como referência histórica, sem tra
 | Open Finance | Isabela (confirmado na imagem) | Dados autorizados, reconciliação e consentimento |
 | Cartões | Beatriz (confirmado na imagem) | Faturas, parcelas, custo e limite de referência |
 | Pix e pagamentos | Enzo (confirmado na imagem) | Preparação e consulta de status, sem execução autônoma |
-| Investimentos | Arthur (proposto) | Educação, risco, liquidez e informações verificáveis |
-| Crédito e dívidas | Gabriel (proposto) | Encargos, renegociação e cenários |
-| Documentos | Clara (proposto) | Extração, conferência e revisão de documentos |
-| Contas e vencimentos | Bianca (proposto) | Compromissos, calendário e alertas |
+| Investimentos | Arthur (registrado) | Educação, risco, liquidez e informações verificáveis |
+| Crédito e dívidas | Gabriel (registrado) | Encargos, renegociação e cenários |
+| Documentos | Clara (registrado) | Extração, conferência e revisão de documentos |
+| Contas e vencimentos | Bianca (registrado) | Compromissos, calendário e alertas |
+| Auditoria financeira | Otávio (registrado) | Revisão de inconsistências, possíveis duplicidades e divergências, sem correção automática ou acusação sem evidência |
 
-A Financial Academy terá a função transversal de professor financeiro: não fixar um 17º nome sem aprovação. Mapear IDs legados (cto, negresco, guardian, finance, open-finance, pix, investments, cards, goals, auditor, operations) sem mudar permissões implicitamente; especialidades adicionais exigem contrato e revisão próprios.
+A Financial Academy terá a função transversal de professor financeiro, sem exigir um 18º agente. Otávio ocupa a função de auditoria financeira e deve reutilizar o identificador legado auditor após revisão de compatibilidade. Mapear IDs legados (cto, negresco, guardian, finance, open-finance, pix, investments, cards, goals, auditor, operations) sem mudar permissões implicitamente; especialidades adicionais exigem contrato e revisão próprios.
+
+### Seis especialistas complementares — referência registrada
+
+A pedido do usuário, registrar os personagens criados na segunda imagem, completando o catálogo. As frases e as cores são referências iniciais personalizáveis; a personalidade não altera regras financeiras ou autorização.
+
+| Nome | Cargo | Referência de expressão | Frase característica |
+| --- | --- | --- | --- |
+| Cecília | Assinaturas | Organizada, criteriosa e comunicativa; ciano | Assinatura sob controle é economia de verdade. |
+| Arthur | Investimentos | Analítico, didático e prudente; verde | Investir bem começa entendendo o risco. |
+| Gabriel | Crédito e dívidas | Direto, pragmático e respeitoso; roxo | Dívida organizada pesa menos. |
+| Clara | Documentos financeiros | Detalhista, metódica e clara; amarelo | Documento claro, decisão segura. |
+| Bianca | Contas e vencimentos | Organizada, proativa e objetiva; rosa | Conta em dia, mente tranquila. |
+| Otávio | Auditoria financeira | Investigativo, rigoroso e imparcial; ciano | Revisar evita prejuízo. |
+
+Otávio analisa a integridade dos registros financeiros; Raul responde pela segurança, privacidade e controle de acesso. Ambos podem cooperar e discordar, mas não ampliar permissões nem efetuar correções ou movimentações autônomas. As descrições de personalidade são propostas iniciais ajustáveis, não inferências sobre gênero ou aparência.
 
 ### Referência visual confirmada pelo usuário
 
