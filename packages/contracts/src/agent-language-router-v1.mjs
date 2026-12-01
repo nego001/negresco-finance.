@@ -73,7 +73,27 @@ export function interpretAgentRequest(question,priorIntents=[]){
   if(ambiguous.has(text))return result('CLARIFY',[],'AMBIGUOUS_REQUEST');
   const single=matchClause(text);
   // A whole-clause match wins over conjunction splitting (contas e vencimentos).
-  const parts=single?[single]:text.split(/\s+(?:e tambem|alem disso|e)\s+|\s*[;?]\s*/).map(matchClause);
+  // Bounded segmentation: preserve internal conjunctions while requiring every
+  // clause to match. Never discard an unknown clause or resolve multiple parses.
+  let parts=single?[single]:null;
+  if(!parts){
+    const separators=[...text.matchAll(/\s+(?:e tambem|alem disso|e)\s+|\s*[;?]\s*/g)];
+    if(separators.length>12)return result('CLARIFY',[],'OBJECTIVE_LIMIT');
+    const parses=[];
+    function scan(start,priorParts){
+      if(parses.length>1||priorParts.length>=5)return;
+      const tail=matchClause(text.slice(start).trim());
+      if(tail)parses.push([...priorParts,tail]);
+      for(const m of separators){
+        if(m.index<start)continue;
+        const part=matchClause(text.slice(start,m.index).trim());
+        if(part)scan(m.index+m[0].length,[...priorParts,part]);
+      }
+    }
+    scan(0,[]);
+    if(parses.length>1)return result('CLARIFY',[],'AMBIGUOUS_SEGMENTATION');
+    parts=parses[0]??[];
+  }
   if(parts.length>4)return result('CLARIFY',[],'OBJECTIVE_LIMIT');
   if(parts.some(x=>x?.invalid))return result('CLARIFY',[],'INVALID_AMOUNT_OR_DATE');
   if(!parts.length||parts.some(x=>!x))return result(/\d|r\$/.test(text)?'CLARIFY':'UNSUPPORTED',[],/\d|r\$/.test(text)?'STRUCTURED_INPUT_REQUIRED':'UNRECOGNIZED_CLAUSE');
