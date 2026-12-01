@@ -82,30 +82,30 @@ Ordem de trabalho consolidada abaixo. Os oito gates adicionais estão intercalad
 
 | Etapa | Escopo | Critério de aceite | Estado |
 |---|---|---|---|
-| AI-05.1A | Envelopes, canais direcionais, causalidade e visibilidade | Isolamento, destinatário, sessão, expiração, duplicidade, limites  Implementado em laboratório; regressão selecionada aprovada |
-| AI-05.1B | Protocolo de referências e resolução de evidência | Negar acesso sem consentimento, conferir cadeia e versão  Implementado em laboratório; regressão selecionada aprovada |
-| AI-05.1C | Entrega, ACK, dedupe, filas e controle de fluxo | Perda, reordenação, concorrência, cancelamento; persistência futura  Planejado |
-| AI-05.2A | Solicitação e negociação de tarefas | Aceite/recusa, capacidade pendente, ciclos e orçamento  Planejado |
-| AI-05.2B | Coordenação adaptativa e replanejamento | Dependências, revogação, falha parcial, evidências invalidadas  Planejado |
-| AI-05.2C | Gestão de casos investigativos | Hipóteses concorrentes, lacunas, encerramento/reabertura, acesso mínimo  Planejado |
-| AI-05.3A | Sessões de conselho e pautas | Fases, participantes, prazo, quórum e abstenção  Planejado |
-| AI-05.3B | Pareceres independentes e revelação | Sem leitura prematura, identidade correta e isolamento  Planejado |
-| AI-05.3C | Formação adaptativa de conselhos | Cobertura de competências, abstenção, limite de custo e rodadas  Planejado |
-| AI-05.4A | Grafo de argumentos e objeções | Contradições, causalidade, fontes, retratação  Planejado |
-| AI-05.4B | Reconciliação de divergências quantitativas | Unidades, horizontes, premissas, conflito não resolvido  Planejado |
-| AI-05.4C | Revisão adversarial e opiniões minoritárias | Contestação de superiores, sem consenso forçado  Planejado |
-| AI-05.4D | Registro epistemológico de afirmações | Unidade, data, fonte, dependência, suporte e contradições comparáveis  Planejado |
-| AI-05.4E | Invalidação seletiva e revisão de conclusões | Mudança de fonte, cascata, reabertura e ausência de fatos órfãos  Planejado |
-| AI-05.5A | Síntese fundamentada e ata | Autoria, lacunas, dissenso, proveniência e limitações  Planejado |
-| AI-05.5B | Comparação de alternativas e decisão humana | Cenários e confirmações vinculadas, nenhuma execução financeira  Planejado |
-| AI-05.5C | Laboratório de estratégias e fronteira de Pareto | Dominância, empate, incompletude e comparação de cenários equivalentes  Planejado |
-| AI-05.5D | Contrafactual, sensibilidade e robustez | Mudanças isoladas, recálculo, reversão de ranking, nenhum efeito financeiro  Planejado |
-| AI-05.6A | Limites, resiliência e cancelamento global | Fan-out, timeout, orçamento, falhas concorrentes  Planejado |
-| AI-05.6B | Auditoria e privacidade da colaboração | Redação, retenção, acesso, revogação e trilha verificável  Planejado |
-| AI-05.6C | Controle adaptativo de deliberação | Estagnação, impasse, limites, cancelamento e dissenso preservado  Planejado |
-| AI-05.7 | Laboratório integrado com motores reais | Cenários multiagente, regressão, ataques simulados; modelos reais dependem AI-07  Planejado |
-| AI-05.7B | Benchmark colaborativo e falhas adversariais | Casos sintéticos reproduzíveis, comparação com análise individual, métricas sem alegar superioridade não medida  Planejado |
-| AI-05.8 | Gate de integração e especificação de UX | Contratos documentados, limites explícitos, handoff AI-06/AI-10/Fase 5.V  Planejado |
+| AI-05.1A | Envelopes, canais direcionais, causalidade e visibilidade | Isolamento, destinatário, sessão, expiração, duplicidade, limites | Implementado em laboratório; regressão selecionada aprovada |
+| AI-05.1B | Protocolo de referências e resolução de evidência | Negar acesso sem consentimento, conferir cadeia e versão | Implementado em laboratório; regressão selecionada aprovada |
+| AI-05.1C | Entrega, ACK, dedupe, filas e controle de fluxo | Perda, reordenação, concorrência, cancelamento; persistência futura | Planejado |
+| AI-05.2A | Solicitação e negociação de tarefas | Aceite/recusa, capacidade pendente, ciclos e orçamento | Planejado |
+| AI-05.2B | Coordenação adaptativa e replanejamento | Dependências, revogação, falha parcial, evidências invalidadas | Planejado |
+| AI-05.2C | Gestão de casos investigativos | Hipóteses concorrentes, lacunas, encerramento/reabertura, acesso mínimo | Planejado |
+| AI-05.3A | Sessões de conselho e pautas | Fases, participantes, prazo, quórum e abstenção | Planejado |
+| AI-05.3B | Pareceres independentes e revelação | Sem leitura prematura, identidade correta e isolamento | Planejado |
+| AI-05.3C | Formação adaptativa de conselhos | Cobertura de competências, abstenção, limite de custo e rodadas | Planejado |
+| AI-05.4A | Grafo de argumentos e objeções | Contradições, causalidade, fontes, retratação | Planejado |
+| AI-05.4B | Reconciliação de divergências quantitativas | Unidades, horizontes, premissas, conflito não resolvido | Planejado |
+| AI-05.4C | Revisão adversarial e opiniões minoritárias | Contestação de superiores, sem consenso forçado | Planejado |
+| AI-05.4D | Registro epistemológico de afirmações | Unidade, data, fonte, dependência, suporte e contradições comparáveis | Planejado |
+| AI-05.4E | Invalidação seletiva e revisão de conclusões | Mudança de fonte, cascata, reabertura e ausência de fatos órfãos | Planejado |
+| AI-05.5A | Síntese fundamentada e ata | Autoria, lacunas, dissenso, proveniência e limitações | Planejado |
+| AI-05.5B | Comparação de alternativas e decisão humana | Cenários e confirmações vinculadas, nenhuma execução financeira | Planejado |
+| AI-05.5C | Laboratório de estratégias e fronteira de Pareto | Dominância, empate, incompletude e comparação de cenários equivalentes | Planejado |
+| AI-05.5D | Contrafactual, sensibilidade e robustez | Mudanças isoladas, recálculo, reversão de ranking, nenhum efeito financeiro | Planejado |
+| AI-05.6A | Limites, resiliência e cancelamento global | Fan-out, timeout, orçamento, falhas concorrentes | Planejado |
+| AI-05.6B | Auditoria e privacidade da colaboração | Redação, retenção, acesso, revogação e trilha verificável | Planejado |
+| AI-05.6C | Controle adaptativo de deliberação | Estagnação, impasse, limites, cancelamento e dissenso preservado | Planejado |
+| AI-05.7 | Laboratório integrado com motores reais | Cenários multiagente, regressão, ataques simulados; modelos reais dependem AI-07 | Planejado |
+| AI-05.7B | Benchmark colaborativo e falhas adversariais | Casos sintéticos reproduzíveis, comparação com análise individual, métricas sem alegar superioridade não medida | Planejado |
+| AI-05.8 | Gate de integração e especificação de UX | Contratos documentados, limites explícitos, handoff AI-06/AI-10/Fase 5.V | Planejado |
 
 ### Registro de progresso (01/12/2026)
 
@@ -117,3 +117,7 @@ Ordem de trabalho consolidada abaixo. Os oito gates adicionais estão intercalad
 ### Regras de passagem
 
 Cada gate exige comportamento demonstrado com dados sintéticos, testes de casos positivos/negativos, regressão dos contratos dependentes, registro de commit, limitações e critérios de aceite. Não confundir passagem em execução JS isolada com CI oficial, homologação Android ou teste de produção. Nenhum gate concede permissões novas, autoriza dados reais, acesso externo ou transações financeiras. Integração de modelos e provedor permanece AI-07; Guardião AI-06; integrações reais Fase 4; UX e design final AI-10/Fase 5.V. Não gerar APK, merge ou release sem solicitação explícita. Quando o usuário pedir continuidade, retomar o primeiro gate pendente da sequência, salvo nova orientação explícita.
+
+## 15. Realismo expressivo dos especialistas
+
+Integrar [Dynamic Personality & Expression Engine — Ultimate](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md) à colaboração sem aumentar ou renumerar os 24 gates: AI-05.3B preserva pareceres independentes e apresentação individual; AI-05.6C adapta tom a eventos autorizados, formalidade, impasse e contexto; AI-05.7B mede consistência, diversidade de estilo e invariância das decisões. Pré-requisitos transversais AI-01.P.2A–C devem estar disponíveis antes dos testes de integração. A expressão de outro agente não é evidência, não transfere estado automaticamente, não suprime discordância e não altera cálculos ou permissões. Sem fingir emoções reais ou atividade ausente. AI-05.1C permanece próxima.
