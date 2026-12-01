@@ -52,7 +52,7 @@ export function assembleAgentContext(states,userId,request){
   const payload={records:[],hypotheses:[]};
   const result=(status,gaps=[],sourceStatus={longTerm:'NOT_READ',financial:'NOT_REQUESTED'},omitted=0)=>({
     schemaVersion:1,userId,request:q,status,purpose:p.purpose,payload,sourceStatus,gaps,omitted,
-    budget:{records:payload.records.length,bytes:bytes(payload),maxRecords:q.maxRecords,maxBytes:q.maxBytes,tokenCount:null},
+    budget:{records:payload.records.length,bytes:bytes(payload),maxRecords:q.maxRecords,maxBytes:q.maxBytes,tokenCount:null,optionalCandidateLimit:20},
     authorizationGranted:false,externalSharing:false,persisted:false,executed:false});
   const ctx=readAgentContext(states.context,userId,q.asOf);
   if(ctx.revision!==q.expectedContextRevision)return result('STALE_CONTEXT');
@@ -95,6 +95,17 @@ export function assembleAgentContext(states,userId,request){
   // Optional retrieval is bounded to twenty candidates; not an exhaustive memory inventory.
   return result(gaps.length||omitted?'PARTIAL_CONTEXT':payload.records.length||payload.hypotheses.length?'READY_CONTEXT':'NO_CONTEXT',gaps,sources,omitted);
 }
+// Reject accessors, hidden properties and custom serialization. Compare only
+// ordinary data against the regenerated packet, not an attacker-controlled toJSON.
+function sameData(a,b){
+  if(a===b)return true;
+  if(b===null||typeof b!=='object'||a===null||typeof a!=='object')return false;
+  if(Array.isArray(b)){
+    if(!Array.isArray(a)||a.length!==b.length||Reflect.ownKeys(a).length!==b.length+1)return false;
+    return b.every((v,i)=>data(a,String(i))&&sameData(a[i],v));
+  }
+  return exact(a,Object.keys(b))&&Object.keys(b).every(k=>sameData(a[k],b[k]));
+}
 export function revalidateAgentContextPacket(states,userId,request,packet,asOf){
   check(date(asOf),'invalid dispatch date');
   const q=normalizeRequest(request);
@@ -103,13 +114,13 @@ export function revalidateAgentContextPacket(states,userId,request,packet,asOf){
   const fresh=assembleAgentContext(states,userId,q);
   if(!['READY_CONTEXT','PARTIAL_CONTEXT','NO_CONTEXT'].includes(fresh.status))return deny(fresh.status);
   // Compare the complete regenerated snapshot; no caller-supplied hash or signature is trusted.
-  if(!plain(packet)||JSON.stringify(packet)!==JSON.stringify(fresh))return deny('PACKET_CHANGED_REASSEMBLE');
+  if(!sameData(packet,fresh))return deny('PACKET_CHANGED_REASSEMBLE');
   return {eligible:true,reason:'CURRENT_LOCAL_PACKET',authorizationGranted:false,executed:false};
 }
 export function preflightContextDelegation(states,userId,request,packet,asOf,task,access){
   const q=normalizeRequest(request);
   const deny=reason=>({eligible:false,reason,authorizationGranted:false,executed:false});
-  if(!task||task.userId!==userId||task.targetAgent!==q.agentId)return deny('DELEGATION_BINDING_MISMATCH');
+  if(!task||task.userId!==userId||task.targetAgent!==q.agentId||task.sessionId!==q.sessionId||task.purpose!==q.intent)return deny('DELEGATION_BINDING_MISMATCH');
   const checked=revalidateAgentContextPacket(states,userId,q,packet,asOf);
   if(!checked.eligible)return checked;
   if(packet.status==='PARTIAL_CONTEXT')return deny('CONTEXT_REVIEW_REQUIRED');
