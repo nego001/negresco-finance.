@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAgentContext,changeAgentContext} from '../packages/contracts/src/agent-context-v1.mjs';
 import {runFinancialToolFixture as run,describeFinancialTools as describe,createFinancialEvidenceFixture as createEvidence,verifyFinancialEvidenceFixture as verifyEvidence} from '../packages/contracts/src/agent-financial-tool-gateway-v1.mjs';
-import {createOrchestration,changeOrchestration} from '../packages/contracts/src/agent-orchestrator-v1.mjs';
+import {createOrchestration,changeOrchestration,readOrchestration as readOrchestrationForTest} from '../packages/contracts/src/agent-orchestrator-v1.mjs';
 import {createAgentChannel,appendAgentSignal} from '../packages/contracts/src/agent-communication-v1.mjs';
 import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contracts/src/agent-evidence-exchange-v1.mjs';
+import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -245,4 +246,116 @@ test('projection is detached and cannot mutate source evidence or permission',()
  const f=exchangeFixture(),before=JSON.stringify(f),p=exchange(f);
  p.projection.facts[0].value=1;p.projection.limitations.push('fake');
  assert.equal(JSON.stringify(f),before);assert.equal(exchange(f).projection.facts[0].value,5000);
+});
+
+const coordT0=Date.parse(date+'T00:00:00Z');
+const negPolicy={maxRounds:3,maxOpen:4,maxPerAgent:2,maxUnits:15,maxDurationMs:10000};
+function coordinated(){
+ const b=evidenceFixture();
+ const ctx=changeAgentContext(createAgentContext(user,date),user,{action:'OPEN',expectedRevision:0,date,session:{id:'s1',mode:'TEAM',agentIds:['cto','finance','auditor'],openedOn:date,validThrough:date}});
+ const state=createCoordinatedRun(b.orchestration.initialRequest,ctx,versions,runtimePolicy,negPolicy,coordT0);
+ return {state,ctx,v:{...versions},proofs:{bindings:b.bindings,evidence:[]}};
+}
+function cc(f,action,actor,event,offset=f.state.revision*10+1,extra={}){
+ return {action,actor,expectedRevision:f.state.revision,event:{eventId:'c'+f.state.revision,at:coordT0+offset,...event},...extra};
+}
+function ca(f,cmd){f.state=changeCoordinatedRun(f.state,user,f.ctx,f.v,cmd,f.proofs);return f.state}
+const cv=(f,offset=f.state.lastAt-coordT0)=>readCoordinatedRun(f.state,user,f.ctx,f.v,coordT0+offset,f.proofs);
+function agree(f,taskId='o1:cash',agent='finance',units=3,due=5000){
+ const offerId='offer'+f.state.revision;
+ ca(f,cc(f,'NEGOTIATE','cto',{action:'OFFER',actor:'cto',taskId,offerId,units,dueAt:coordT0+due}));
+ ca(f,cc(f,'NEGOTIATE',agent,{action:'ACCEPT',actor:agent,taskId,offerId}));
+}
+function cs(f,taskId='o1:cash',attemptId='attempt1',offset){
+ return ca(f,cc(f,'ORCHESTRATE','cto',{action:'START',taskId,attemptId,versions:f.v},offset));
+}
+function cp(f,taskId='o1:cash',evidenceId='cash-coord'){
+ const p=createEvidence({owner:user,orchestration:f.state.orchestration,contextState:f.ctx,currentVersions:f.v,observedAt:f.state.lastAt,...f.proofs},{taskId,evidenceId});
+ assert.equal(p.status,'EVIDENCE_CREATED');f.proofs.evidence.push(p.evidence);return p.evidence;
+}
+function cr(f,taskId='o1:cash',agent='finance',attemptId='attempt1',evidenceId='cash-coord'){
+ return ca(f,cc(f,'ORCHESTRATE',agent,{action:'REPORT',taskId,attemptId,outcome:'SUCCESS',evidenceId,failure:null,versions:f.v}));
+}
+function replan(f,request=f.state.negotiation.request){
+ return ca(f,cc(f,'REPLAN','cto',{action:'REPLAN',request,versions:f.v},undefined,{negotiationPolicy:negPolicy}));
+}
+test('coordinated run requires an agreement before a logical start',()=>{
+ const f=coordinated();assert.deepEqual(cv(f).logicalStartCandidates,[]);
+ assert.throws(()=>cs(f),RangeError);agree(f);
+ assert.deepEqual(cv(f).logicalStartCandidates,['o1:cash']);cs(f);
+ assert.equal(cv(f).tasks[0].orchestrationStatus,'ACTIVE_ATTEMPT');assert.equal(cv(f).dispatched,false);
+});
+test('declined and expired agreements cannot advance even if raw planner task is ready',()=>{
+ const f=coordinated();ca(f,cc(f,'NEGOTIATE','cto',{action:'OFFER',actor:'cto',taskId:'o1:cash',offerId:'decline',units:3,dueAt:coordT0+5000}));
+ ca(f,cc(f,'NEGOTIATE','finance',{action:'DECLINE',actor:'finance',taskId:'o1:cash',offerId:'decline',reason:'CAPACITY'}));
+ assert.deepEqual(cv(f).logicalStartCandidates,[]);assert.throws(()=>cs(f),RangeError);
+ const g=coordinated();agree(g,'o1:cash','finance',3,100);
+ assert.deepEqual(cv(g,100).logicalStartCandidates,[]);assert.throws(()=>cs(g,'o1:cash','late',100),RangeError);
+});
+test('success report is atomic and requires reproduced financial evidence and correct actor',()=>{
+ const f=coordinated();agree(f);cs(f);const before=JSON.stringify(f.state);
+ assert.throws(()=>cr(f),RangeError);assert.equal(JSON.stringify(f.state),before);
+ cp(f);assert.throws(()=>cr(f,'o1:cash','auditor'),RangeError);
+ f.proofs.evidence[0].result.facts[0].value=999;assert.throws(()=>cr(f),RangeError);
+ f.proofs.evidence=[];cp(f);cr(f);
+ assert.deepEqual(cv(f).reproducedTaskIds,['o1:cash']);
+ assert.equal(cv(f).tasks[0].recalculationMatched,true);
+});
+test('dependent audit requires transitive agreement and a reproduced cash result',()=>{
+ const f=coordinated();agree(f,'o1:audit','auditor',2);agree(f);assert.throws(()=>cs(f,'o1:audit','audit-attempt'),RangeError);
+ cs(f);cp(f);cr(f);assert.deepEqual(cv(f).logicalStartCandidates,['o1:audit']);
+ f.proofs.evidence[0].result.facts[0].value=999;
+ assert.deepEqual(cv(f).logicalStartCandidates,[]);assert.throws(()=>cs(f,'o1:audit','audit-attempt'),RangeError);
+ f.proofs.evidence[0].result.facts[0].value=10000;
+ cs(f,'o1:audit','audit-attempt');cp(f,'o1:audit','audit-coord');cr(f,'o1:audit','auditor','audit-attempt','audit-coord');
+ assert.deepEqual(cv(f).reproducedTaskIds,['o1:cash','o1:audit']);
+});
+test('retry consumes negotiated effort rather than unlimited accepted capacity',()=>{
+ const f=coordinated();agree(f);cs(f);
+ ca(f,cc(f,'ORCHESTRATE','finance',{action:'REPORT',taskId:'o1:cash',attemptId:'attempt1',outcome:'FAILURE',evidenceId:null,failure:'TRANSIENT',versions:f.v}));
+ assert.deepEqual(cv(f).logicalStartCandidates,[]);assert.throws(()=>cs(f,'o1:cash','attempt2'),RangeError);
+ const g=coordinated();agree(g,'o1:cash','finance',6);cs(g);
+ ca(g,cc(g,'ORCHESTRATE','finance',{action:'REPORT',taskId:'o1:cash',attemptId:'attempt1',outcome:'FAILURE',evidenceId:null,failure:'TRANSIENT',versions:g.v}));
+ assert.deepEqual(cv(g).logicalStartCandidates,['o1:cash']);cs(g,'o1:cash','attempt2');assert.equal(cv(g).usedEstimatedUnits,6);
+});
+test('replan resets agreements and evidence but preserves consumed effort',()=>{
+ const f=coordinated();agree(f);cs(f);cp(f);cr(f);
+ const old=f.state.negotiation;replan(f);
+ assert.equal(cv(f).generation,2);assert.equal(cv(f).usedEstimatedUnits,3);assert.deepEqual(cv(f).reproducedTaskIds,[]);assert.deepEqual(cv(f).logicalStartCandidates,[]);
+ assert.throws(()=>readCoordinatedRun({...f.state,negotiation:old},user,f.ctx,f.v,f.state.lastAt,f.proofs),RangeError);
+ agree(f);cs(f,'o1:cash','attempt2');
+ assert.throws(()=>cr(f,'o1:cash','finance','attempt2'),RangeError);
+});
+test('changed versions require fresh negotiation and reject stale reports',()=>{
+ const f=coordinated();agree(f);cs(f);f.v.financial=6;
+ assert.throws(()=>cv(f),RangeError);assert.throws(()=>cr(f),RangeError);
+ replan(f);assert.equal(cv(f).generation,2);assert.deepEqual(cv(f).logicalStartCandidates,[]);
+ assert.throws(()=>cs(f),RangeError);
+});
+test('financial revision cannot roll back through a null intermediate generation',()=>{
+ const f=coordinated();f.v.financial=null;replan(f);agree(f);assert.deepEqual(cv(f).logicalStartCandidates,[]);
+ f.v.financial=4;assert.throws(()=>replan(f),RangeError);
+});
+test('revocation stops coordination and allows logical cancellation without reading evidence',()=>{
+ const f=coordinated();agree(f);cs(f);
+ f.ctx=changeAgentContext(f.ctx,user,{action:'CLOSE',expectedRevision:1,date,sessionId:'s1'});f.v.context=2;
+ assert.throws(()=>cv(f),RangeError);assert.throws(()=>replan(f),RangeError);
+ ca(f,cc(f,'ORCHESTRATE','cto',{action:'CANCEL',reason:'SESSION_REVOKED'}));
+ assert.equal(readOrchestrationForTest(f.state.orchestration,user,f.state.lastAt).status,'CANCELLED');
+});
+test('pause prevents starts and resume restores only eligible negotiated candidates',()=>{
+ const f=coordinated();agree(f);ca(f,cc(f,'ORCHESTRATE','cto',{action:'PAUSE',reason:'USER_PAUSED'}));
+ assert.deepEqual(cv(f).logicalStartCandidates,[]);assert.throws(()=>cs(f),RangeError);
+ ca(f,cc(f,'ORCHESTRATE','cto',{action:'RESUME',versions:f.v}));assert.deepEqual(cv(f).logicalStartCandidates,['o1:cash']);
+});
+test('coordinator may explicitly reduce review depth after refusal but must renegotiate',()=>{
+ const f=coordinated();agree(f);const next={...f.state.negotiation.request,depth:'STANDARD'};
+ replan(f,next);assert.equal(cv(f).tasks.length,1);assert.deepEqual(cv(f).logicalStartCandidates,[]);
+ assert.throws(()=>cs(f),RangeError);agree(f);assert.deepEqual(cv(f).logicalStartCandidates,['o1:cash']);
+});
+test('stale coordination commands, same-time replan and foreign actors are refused',()=>{
+ const f=coordinated();const old=cc(f,'NEGOTIATE','cto',{action:'OFFER',actor:'cto',taskId:'o1:cash',offerId:'x',units:3,dueAt:coordT0+5000});
+ ca(f,old);assert.throws(()=>ca(f,old),RangeError);
+ assert.throws(()=>ca(f,cc(f,'REPLAN','cto',{action:'REPLAN',request:f.state.negotiation.request,versions:f.v},f.state.lastAt-coordT0,{negotiationPolicy:negPolicy})),RangeError);
+ assert.throws(()=>ca(f,cc(f,'ORCHESTRATE','auditor',{action:'CANCEL',reason:'USER_CANCELLED'})),RangeError);
 });
