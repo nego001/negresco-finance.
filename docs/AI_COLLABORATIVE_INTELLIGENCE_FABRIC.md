@@ -55,3 +55,45 @@ Modelar ameaça de agente comprometido, remetente forjado, dados cruzados entre 
 | AI-05.8 | Gate de integração e especificação de UX | Contratos documentados, limites explícitos, handoff AI-06/AI-10/Fase 5.V |
 
 Não avançar por quantidade de classes ou testes; cada gate deve demonstrar comportamento real do contrato com dados sintéticos, regressão e limitações documentadas. Testes de produção, CI e ambiente físico exigem evidência própria.
+
+## 10. NCIF Advanced — investigação e inteligência estratégica coletiva
+
+Expansão adicional solicitada em 01/12/2026. Não substituir os 16 gates anteriores; adicionar oito gates especializados, totalizando 24. Ordem: AI-05.1B permanece próxima; extensões entram após os respectivos pré-requisitos e antes do fechamento AI-05.8. Não confundir arquitetura especificada com capacidades implantadas.
+
+### A. Investigação baseada em casos
+- Caso financeiro com pergunta verificável, limites, versão de contexto, critérios de encerramento, hipóteses concorrentes e responsáveis. Separar "há evidência de" de "não há dados suficientes". Lacunas viram solicitações pontuais ao usuário, nunca preenchimento inventado.
+- Registro de perguntas abertas e testáveis, experimentos reproduzíveis, resultados negativos, fontes rejeitadas, premissas e trilha de revisão. Um caso pode ser reaberto mediante dado novo, revogação ou mudança material. Não fazer vigilância contínua sem consentimento e infraestrutura.
+- Conselho dimensionado pela complexidade, selecionar competências complementares, declarar indisponibilidade e conflito de escopo. Time pequeno por padrão; convocar outros somente com finalidade e consentimento. Especialistas podem pedir revisão de uma premissa sem conhecer dados privados de outros participantes.
+
+### B. Laboratório de estratégias concorrentes
+- Cada equipe propõe plano A/B/C com objetivos, restrições, pré-condições, dependências, consequências e critérios para desistir. Separar estratégias realmente calculadas de hipóteses ainda não testadas.
+- Comparação multiobjetivo com vetores de custo total nominal, liquidez mínima, prazo, cobertura de reserva, exposição a dívida e adequação à necessidade declarada. Não normalizar dimensões incompatíveis como se fossem iguais. Fronteira de Pareto apenas entre cenários comparáveis e completos; cenários incompletos ficam explicitamente fora da classificação.
+- Preferências e pesos fornecidos pelo usuário, nunca inventados pelo agente. Testar sensibilidade a pesos e premissas, registrar empates e reversões de ranking. Minimizar arrependimento sob cenários declarados (não probabilidade real); não apresentar otimização universal nem promessa de retorno.
+- Modo contrafactual: duplicar cenário em memória isolada, mudar um conjunto de premissas explicitamente, recomputar motores INT sem alterar o livro financeiro. Relacionar cada diferença à alteração causal no modelo, não inferir causalidade no mundo real. Modo reversível, sem compras, PIX ou investimentos.
+
+### C. Inteligência epistemológica
+- Registro de afirmações atômicas com unidade, data-base, horizonte, denominador, fonte, premissa, versão e contexto. Tipos distintos: cálculo, declaração, observação externa, hipótese, opinião e preferência. Conflitos só comparáveis se dimensões e premissas coincidirem.
+- Propagação de invalidação por grafo de dependências: revogação, vencimento, mudança de fonte ou retratação desqualificam conclusões derivadas. Recalcular apenas nós afetados quando seguro; caso contrário invalidar plano inteiro.
+- "Confiança" é classificação de suporte à evidência, não porcentagem inventada. Calibração estatística somente com conjunto de avaliação independente, verdade de referência e métricas documentadas. Abstenção explícita; não confundir falta de risco detectado com segurança.
+- Desacordo produtivo: opiniões minoritárias visíveis, objeções com referências e critérios de resolução, possibilidade de réplica e retratação. Detectar falsa unanimidade e correlação de fontes; múltiplas respostas do mesmo modelo não provam independência. Seleção de provedores diversos depende AI-07 e consentimento, sem exportação automática de dados.
+
+### D. Conselho adaptativo e governança operacional
+- Pautas com prioridade, prazo, orçamento de esforço e modo de investigação. Reduzir rodadas quando não há evidência nova; abrir rodada extra se houver conflito material. Impasse termina com alternativas e lacunas, nunca votação forçada.
+- Revisão cega inicial em contrato, seguida de revelação, contraditório e síntese. Não chamar de sigilo criptográfico. Auditoria independente de cálculo só quando existir implementação de referência distinta e testes próprios.
+- Escalonamento de risco: congelar proposta afetada e encaminhar a Raul/Otávio quando política ou evidência falhar. Nenhum agente altera política, credenciais ou permissões. Usuário pode interromper a reunião e revogar acesso, sem penalidade.
+- Registro de decisões: proposta, alternativas descartadas, condições de revisão e confirmação humana vinculada. Comparar posteriormente o cenário com dados efetivamente declarados, sem punir o usuário por eventos imprevisíveis nem treinar modelos com dados privados sem opção separada.
+- Central de controle futura: sala de estratégia, linha do tempo de eventos, mapa de dependências, painel de hipóteses, divergências, resultados comparáveis e ata. Mostrar trabalho registrado, não pensamentos privados, emoções reais ou atividade fictícia.
+
+### E. Gates adicionais
+| Gate | Entrega | Aceite mínimo |
+|---|---|---|
+| AI-05.2C | Gestão de casos investigativos | Hipóteses concorrentes, lacunas, encerramento/reabertura, acesso mínimo |
+| AI-05.3C | Formação adaptativa de conselhos | Cobertura de competências, abstenção, limite de custo e rodadas |
+| AI-05.4D | Registro epistemológico de afirmações | Unidade, data, fonte, dependência, suporte e contradições comparáveis |
+| AI-05.4E | Invalidação seletiva e revisão de conclusões | Mudança de fonte, cascata, reabertura e ausência de fatos órfãos |
+| AI-05.5C | Laboratório de estratégias e fronteira de Pareto | Dominância, empate, incompletude e comparação de cenários equivalentes |
+| AI-05.5D | Contrafactual, sensibilidade e robustez | Mudanças isoladas, recálculo, reversão de ranking, nenhum efeito financeiro |
+| AI-05.6C | Controle adaptativo de deliberação | Estagnação, impasse, limites, cancelamento e dissenso preservado |
+| AI-05.7B | Benchmark colaborativo e falhas adversariais | Casos sintéticos reproduzíveis, comparação com análise individual, métricas sem alegar superioridade não medida |
+
+Todos os gates conservam a separação entre dados, evidência, política, execução e apresentação. Qualidade deve ser demonstrada por testes relevantes, não por nomes sofisticados. Sem APK, sem autorização de produção e sem modelos externos até os gates correspondentes.
