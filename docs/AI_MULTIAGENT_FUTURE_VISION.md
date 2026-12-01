@@ -77,9 +77,9 @@ Com conexão **futura e consentida** a provedores autorizados, sincronizar event
 
 ### Identidades, departamentos e catálogo
 
-Preservar os sete nomes documentados na seção original. A conversa posterior apresentou nomes alternativos (Nilo, Dante, Helena, Lívia, Raul, Caio e Cecília); são propostas de apresentação para os mesmos cargos, não renomeações aprovadas. O objetivo de uma equipe de 17 especialistas fica registrado como alvo de produto, com identidades definitivas sujeitas a revisão. Não inventar o nome ou o cargo faltante. O catálogo abaixo descreve 16 funções discutidas; a 17ª permanece em aberto.
+Preservar os sete nomes da seção original como referência histórica, sem tratar seus nomes de apresentação como definitivos. O usuário confirmou a imagem de referência da equipe: Nilo, Dante, Helena, Valentina, Yasmin, Isabela, Beatriz e Enzo aparecem nos cartões visíveis; Caio, Lívia e Raul aparecem no exemplo de chat coletivo. Esses onze nomes passam a ser referências confirmadas de apresentação, preservando IDs e permissões internas. A imagem informa 17 especialistas, mas está recortada à direita: Cecília, Arthur, Gabriel, Clara e Bianca permanecem nomes discutidos anteriormente e não confirmados nesta imagem; o 17º nome/cargo continua em aberto. Não inventar partes fora do recorte. O catálogo abaixo reúne funções discutidas, não um elenco integralmente homologado.
 
-| Função | Nome documentado / alternativa proposta | Responsabilidade |
+| Função | Nome histórico / referência de apresentação | Responsabilidade |
 | --- | --- | --- |
 | Assistente principal | Negresco / Nilo | Diálogo natural, síntese, encaminhamento |
 | CTO | Negão / Dante | Orquestração técnica, revisão de resultados e falhas |
@@ -88,17 +88,21 @@ Preservar os sete nomes documentados na seção original. A conversa posterior a
 | Guardião | Flávio / Raul | Segurança, privacidade, fraude e revisão |
 | Especialista gamer | Igor / Caio | Jogos, DLCs, compatibilidade e ofertas |
 | Assinaturas | Michelle / Cecília | Recorrências, renovações, comparação de planos |
-| Compras | Valentina (proposto) | Preço total, necessidade e alternativas |
-| Ofertas | Yasmin (proposto) | Preços históricos, cupons e fontes |
-| Open Finance | Isabela (proposto) | Dados autorizados, reconciliação e consentimento |
-| Cartões | Beatriz (proposto) | Faturas, parcelas, custo e limite de referência |
-| Pix e pagamentos | Enzo (proposto) | Preparação e consulta de status, sem execução autônoma |
+| Compras | Valentina (confirmado na imagem) | Preço total, necessidade e alternativas |
+| Ofertas | Yasmin (confirmado na imagem) | Preços históricos, cupons e fontes |
+| Open Finance | Isabela (confirmado na imagem) | Dados autorizados, reconciliação e consentimento |
+| Cartões | Beatriz (confirmado na imagem) | Faturas, parcelas, custo e limite de referência |
+| Pix e pagamentos | Enzo (confirmado na imagem) | Preparação e consulta de status, sem execução autônoma |
 | Investimentos | Arthur (proposto) | Educação, risco, liquidez e informações verificáveis |
 | Crédito e dívidas | Gabriel (proposto) | Encargos, renegociação e cenários |
 | Documentos | Clara (proposto) | Extração, conferência e revisão de documentos |
 | Contas e vencimentos | Bianca (proposto) | Compromissos, calendário e alertas |
 
 A Financial Academy terá a função transversal de professor financeiro: não fixar um 17º nome sem aprovação. Mapear IDs legados (cto, negresco, guardian, finance, open-finance, pix, investments, cards, goals, auditor, operations) sem mudar permissões implicitamente; especialidades adicionais exigem contrato e revisão próprios.
+
+### Referência visual confirmada pelo usuário
+
+A captura apresentada confirma o conceito de equipe com retratos individuais, cartões com nome, cargo, atribuições, ícones e frases próprias; chat coletivo com avatar, nome, horário e fala de cada agente; painel de progresso mostrando tarefas dos especialistas em andamento. Nilo é o contato principal, Dante é CTO e Helena é diretora financeira. Usar a direção visual como referência para AI-10.N e Fase 5.V, sem interpretar o recorte como design final aprovado ou importar retratos como assets de produção. O painel de progresso deve representar atividades reais e estados verificáveis, não simular trabalho inexistente nem expor raciocínio privado. Aplicar identidade personalizada e notificações conforme Personality Studio.
 
 ### Comportamento individual e coletivo
 
