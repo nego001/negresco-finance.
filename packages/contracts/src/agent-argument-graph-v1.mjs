@@ -132,9 +132,9 @@ function replayReview(x,g){
   // Every active graph objection edge enters review automatically. No chair
   // discretion to omit an objection. Historical inactive edges remain in graph.
   for(const n of g.nodes){
-    if(n.kind!=='OBJECTION'||n.status!=='ACTIVE')continue;
+    if(n.status!=='ACTIVE')continue;
     for(const l of n.links){
-      if(!['CONTRADICTS','LIMITS'].includes(l.relation))continue;
+      if(l.relation!=='CONTRADICTS'&&!(n.kind==='OBJECTION'&&l.relation==='LIMITS'))continue;
       const target=g.nodes.find(t=>t.id===l.targetId);
       if(target?.status!=='ACTIVE')continue;
       const challengeId='graph:'+n.id+':'+l.relation+':'+target.id;
@@ -171,7 +171,7 @@ function replayReview(x,g){
         check(e.actor===r.respondent&&['OPEN','DISPUTED'].includes(r.status)&&r.replies.length<3&&['EXPLANATION','COUNTER_REFERENCE','CONCESSION','NEED_DATA'].includes(e.responseKind)&&id(e.referenceId),'invalid response');
         r.replies.push({actor:e.actor,responseKind:e.responseKind,referenceId:e.referenceId,at:e.at});r.status='REPLY_RECORDED';
       }else if(e.action==='ACCEPT_REPLY'){
-        check(e.actor===r.challenger&&r.status==='REPLY_RECORDED'&&r.replies.at(-1).responseKind!=='NEED_DATA','only challenger may accept a substantive reply');
+        check(e.actor===r.challenger&&r.challenger!==r.respondent&&r.status==='REPLY_RECORDED'&&r.replies.at(-1).responseKind!=='NEED_DATA','only challenger may accept a substantive reply');
         r.status='REPLY_ACCEPTED_DECLARED';
       }else if(e.action==='DISPUTE_REPLY'){
         check(e.actor===r.challenger&&r.status==='REPLY_RECORDED'&&challengeReasons.includes(e.reason),'only challenger may dispute reply');
@@ -228,7 +228,7 @@ export function readAdversarialReview(state,owner,graph,council,context,actor,at
   const counts=['SUPPORT','OPPOSE','CONDITIONAL','ALTERNATIVE'].map(position=>({position,count:substantive.filter(a=>a.position===position).length}));
   const minority=counts.filter(c=>c.count>0&&c.count*2<substantive.length).map(c=>c.position);
   const sharedPositionSummary=positions.length<x.assignedCount?'PARTIAL_SHARED_VIEW':!substantive.length?'NO_SUBSTANTIVE_POSITION':counts.filter(c=>c.count>0).length>1?'DECLARED_DIVERGENCE':positions.length!==substantive.length?'NON_POSITION_PRESENT':'SINGLE_DECLARED_POSITION';
-  return {schemaVersion:1,reviewId:x.reviewId,graphId:g.graphId,round:g.round,propositionId:g.propositionId,actor,revision:x.revision,positions,minorityPositions:positions.filter(a=>minority.includes(a.position)),sharedPositionSummary,
+  return {schemaVersion:1,reviewId:x.reviewId,graphId:g.graphId,round:g.round,propositionId:g.propositionId,actor,revision:x.revision,positions,minorityPositions:positions.filter(a=>minority.includes(a.position)),minorityScope:'SHARED_SUBSTANTIVE_POSITIONS_ONLY',sharedPositionSummary,
     challenges:rows.map(r=>copy(r)),unresolvedChallengeIds:unresolved.map(r=>r.challengeId),reviewStatus:unresolved.length?'UNRESOLVED_OBJECTIONS':'NO_OPEN_RECORDED_CHALLENGES',
     fixtureOnly:true,identityVerified:false,referencesVerified:false,resolutionVerified:false,consensusEstablished:false,decisionAuthorized:false,authorizationGranted:false,executed:false,persisted:false};
 }
