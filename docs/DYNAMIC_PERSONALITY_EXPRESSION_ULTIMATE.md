@@ -44,7 +44,7 @@ Prévia, restaurar padrão, congelar estilo para uma conversa, reduzir intensida
 
 ## 6. Gates de desenvolvimento
 
-Os 24 gates do NCIF permanecem intactos. A próxima implementação continua AI-05.1C. Incorporar os contratos expressivos em trilha transversal, após os pré-requisitos necessários, sem reabrir AI-01.P/P.1 já implementados.
+Os 24 gates do NCIF permanecem intactos. AI-05.1C implementada em laboratório; a próxima implementação é AI-05.2A. Incorporar os contratos expressivos em trilha transversal, após os pré-requisitos necessários, sem reabrir AI-01.P/P.1 já implementados.
 
 | Gate | Entrega | Aceite |
 |---|---|---|
@@ -92,7 +92,7 @@ Ampliação solicitada em 01/12/2026: permitir que um especialista apareça de m
 | AI-10.P.3A | Modo Vida Ficcional no chat individual/coletivo | Controles, indicação acessível, interrupção imediata, consistência de autoria |
 | AI-10.P.3B | QA longitudinal e integração multimodal | Continuidade narrativa, voz/visual suportados, invariância financeira e teste de retorno ao modo profissional |
 
-Integração transversal com AI-05.3B, AI-05.6C e AI-05.7B, após contratos expressivos AI-01.P.2A–C. Não ampliar os 24 gates NCIF nem interromper a etapa atual AI-05.1C. A execução real de modelos depende AI-07, a UX AI-10 e Fase 5.V. Esta ampliação é especificação, não funcionalidade entregue; nenhuma autenticação, APK, acesso financeiro ou atividade em background real autorizada.
+Integração transversal com AI-05.3B, AI-05.6C e AI-05.7B, após contratos expressivos AI-01.P.2A–C. Não ampliar os 24 gates NCIF nem interromper a sequência NCIF. A execução real de modelos depende AI-07, a UX AI-10 e Fase 5.V. Esta ampliação é especificação, não funcionalidade entregue; nenhuma autenticação, APK, acesso financeiro ou atividade em background real autorizada.
 
 ## 8. Virtual Social World — relações e dificuldades humanas ficcionais
 
@@ -141,4 +141,4 @@ Painel futuro: mapa de relações, linha do tempo de cenas, acontecimentos compa
 | AI-10.P.4A | Social World Studio e cenas individuais/coletivas | Controles, indicação ficcional, pausa, edição, acessibilidade, retorno profissional |
 | AI-10.P.4B | Laboratório longitudinal multipersonagem | Simulações de vários dias/semanas virtuais, conflitos coerentes, privacidade e regressão |
 
-Dependências: AI-01.P.2A–C e P.3A–D precedem P.4A–E; AI-10.P.4A–B dependem dos contratos, modelos efetivamente integrados em AI-07 quando necessários e UX; integração com NCIF AI-05.3B/AI-05.6C/AI-05.7B sem renumerar os 24 gates. A etapa atual permanece AI-05.1C. Não iniciar mundo narrativo antes dos pré-requisitos, não gerar APK e não alegar implementação pelo registro desta especificação.
+Dependências: AI-01.P.2A–C e P.3A–D precedem P.4A–E; AI-10.P.4A–B dependem dos contratos, modelos efetivamente integrados em AI-07 quando necessários e UX; integração com NCIF AI-05.3B/AI-05.6C/AI-05.7B sem renumerar os 24 gates. AI-05.1C implementada em laboratório; próxima AI-05.2A. Não iniciar mundo narrativo antes dos pré-requisitos, não gerar APK e não alegar implementação pelo registro desta especificação.
