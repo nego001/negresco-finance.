@@ -24,7 +24,7 @@ const weights={HIGH:4,NORMAL:2,LOW:1};
 function list(a,max,fn){check(Array.isArray(a)&&a.length<=max&&Reflect.ownKeys(a).length===a.length+1,'invalid list');const out=[];for(let i=0;i<a.length;i++){check(data(a,String(i)),'invalid slot');out.push(fn(a[i]));}return out;}
 function unique(a,key){check(new Set(a.map(key)).size===a.length,'duplicate identifier');return a;}
 function objective(o){
-  check(exact(o,['id','propositionId','kind','topic','priority','requiredScopes','minReviewers','metric','baseline','target','direction','baselineRef','evaluationSetId','deliverableId'])&&[o.id,o.propositionId,o.baselineRef,o.evaluationSetId,o.deliverableId].every(id)&&kinds.includes(o.kind)&&topics.includes(o.topic)&&own(weights,o.priority)&&int(o.minReviewers,1,16)&&metrics.includes(o.metric)&&['INCREASE','DECREASE'].includes(o.direction),'invalid objective');
+  check(exact(o,['id','propositionId','kind','topic','priority','requiredScopes','minReviewers','metric','baseline','target','direction','baselineRef','evaluationSetId','deliverableId'])&&[o.id,o.propositionId,o.baselineRef,o.evaluationSetId,o.deliverableId].every(id)&&kinds.includes(o.kind)&&topics.includes(o.topic)&&typeof o.priority==='string'&&own(weights,o.priority)&&int(o.minReviewers,1,16)&&metrics.includes(o.metric)&&['INCREASE','DECREASE'].includes(o.direction),'invalid objective');
   const max=o.metric.endsWith('_BPS')?10000:1000000;
   check(int(o.baseline,0,max)&&int(o.target,0,max)&&(o.direction==='INCREASE'?o.target>o.baseline:o.target<o.baseline),'invalid baseline or target');
   const requiredScopes=unique(list(o.requiredScopes,8,x=>{check(scopes.includes(x),'scope outside review allowlist');return x;}),x=>x).sort(cmp);
@@ -85,8 +85,13 @@ export function proposeAdaptiveCouncil(owner,context,request,at){
     return {objectiveId:o.id,agentIds:agents,coverage,reviewerGap:Math.max(0,o.minReviewers-agents.length)};
   });
   const ready=best?.complete===true;
+  const blockingReasons=[];
+  if(!best)blockingReasons.push('FACILITATOR_BUDGET_EXCEEDED');
+  if(selected.length<2)blockingReasons.push('GLOBAL_REVIEWER_QUORUM');
+  if(assignments.some(a=>a.reviewerGap>0))blockingReasons.push('OBJECTIVE_REVIEWER_QUORUM');
+  if(assignments.some(a=>a.coverage.some(c=>c.reason!==null)))blockingReasons.push('SCOPE_COVERAGE_GAP');
   const config=ready?{councilId:q.councilId,sessionId:q.sessionId,contextRevision:q.contextRevision,mode:q.mode,participants:['cto',...selected],agenda:q.objectives.map((o,i)=>({id:o.id,topic:o.topic,priority:o.priority,agentIds:assignments[i].agentIds,quorum:o.minReviewers})),quorum:2,maxRounds:l.maxRounds,maxDurationMs:l.maxDurationMs}:null;
-  return {schemaVersion:1,status:ready?'FORMATION_PROPOSED':'BLOCKED',missionId:q.missionId,primaryObjectiveId:q.primaryObjectiveId,selected,assignments,estimatedEffortUnits:best?best.units*l.maxRounds:null,examinedSubsets:examined,globalReviewerGap:Math.max(0,2-selected.length),councilConfig:config,
+  return {schemaVersion:1,status:ready?'FORMATION_PROPOSED':'BLOCKED',missionId:q.missionId,primaryObjectiveId:q.primaryObjectiveId,selected,assignments,blockingReasons,estimatedEffortUnits:best?best.units*l.maxRounds:null,examinedSubsets:examined,globalReviewerGap:Math.max(0,2-selected.length),councilConfig:config,
     objectives:q.objectives.map(o=>({...o,requiredScopes:[...o.requiredScopes],status:'PROPOSED',baselineVerified:false,targetAchieved:false,assignedAgentIds:[...assignments.find(a=>a.objectiveId===o.id).agentIds]})),
     fixtureOnly:true,identityVerified:false,availabilityVerified:false,scopeIsRuntimeCapability:false,authorizationGranted:false,executed:false,persisted:false};
 }
