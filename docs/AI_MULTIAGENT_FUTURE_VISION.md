@@ -190,3 +190,7 @@ Implementação incremental: AI-01.P define esquema tipado, limites dos valores,
 Experiência conversacional semelhante à de um assistente generalista, especializada em finanças. Não prometer equivalência a ChatGPT: qualidade depende do modelo, ferramentas, fontes e testes. Modos de esforço são políticas de orçamento de execução e profundidade, não nomes de modelos garantidos. Modo Private deve bloquear saída de dados para provedores externos. Voz, pesquisa web, documentos, notificações e integrações dependem de capacidades reais e consentimento, não apenas de telas de demonstração.
 
 A implementação inicial permanece offline, com fixtures sintéticas. A etapa de identidade visual Fase 5.V continua separada e inclui posteriormente avatares e apresentação dos agentes, mediante aprovação do usuário. Nenhum APK de instalação até solicitação explícita.
+
+### AI-01.P.2 / AI-10.P.2 — Expressão dinâmica e realismo contextual
+
+Por solicitação de 01/12/2026, a personalidade dos 17 especialistas terá variação contextual e temporal de humor, energia, serenidade, entusiasmo, foco e expressividade, com personalização global/individual, continuidade consentida, modo estável e recuperação de tom. Especificação e critérios: [Dynamic Personality & Expression Engine — Ultimate](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md). Simulação expressiva não implica emoção real; fatos, recomendações fundamentadas, permissões, segurança e autonomia do usuário não mudam. Integração coletiva em AI-05.3B/AI-05.6C e benchmark AI-05.7B. Preservar próximo gate AI-05.1C.
