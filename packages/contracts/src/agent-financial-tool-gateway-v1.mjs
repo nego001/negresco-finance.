@@ -1,6 +1,7 @@
 import {buildCognitivePlan} from './agent-cognitive-planner-v1.mjs';
 import {evaluateAgentCatalogDelegation} from './agent-catalog-v1.mjs';
 import {readAgentContext} from './agent-context-v1.mjs';
+import {readOrchestration} from './agent-orchestrator-v1.mjs';
 import {projectAdvancedCashFlow} from './financial-advanced-cash-flow-v1.mjs';
 import {reconcileCards} from './financial-cards-v1.mjs';
 import {reconcileGoals} from './financial-goals-v1.mjs';
@@ -60,6 +61,9 @@ export function describeFinancialTools(){
   return Object.entries(defs).map(([toolId,d])=>({toolId,agentId:d.agent,scope:d.scope,engine:d.engine,intents:[...d.intents],requiredFields:[...d.required],optionalFields:[...d.optional],readOnly:true,productionEnabled:false}));
 }
 export function runFinancialToolFixture(planRequest,contextState,snapshot,request,access){
+  return calculateFixture(planRequest,contextState,snapshot,request,access,false);
+}
+function calculateFixture(planRequest,contextState,snapshot,request,access,dependenciesVerified){
   check(exact(request,['toolId','taskId','userId','sessionId','asOf','expectedContextRevision','expectedSnapshotRevision'])&&typeof request.toolId==='string'&&typeof request.taskId==='string'&&id(request.userId)&&id(request.sessionId)&&day(request.asOf)&&rev(request.expectedContextRevision)&&rev(request.expectedSnapshotRevision),'invalid tool request');
   const q=request;
   const result=(status,facts=[],source=null,limitations=[])=>({schemaVersion:1,status,toolId:q.toolId,taskId:q.taskId,userId:q.userId,sessionId:q.sessionId,asOf:q.asOf,source,facts,limitations,
@@ -71,7 +75,7 @@ export function runFinancialToolFixture(planRequest,contextState,snapshot,reques
   const t=p.tasks.find(t=>t.id===q.taskId);
   if(!t||t.agentId!==d.agent||t.scope!==d.scope||!d.intents.includes(t.intent)||t.status!=='PLANNED_LEGACY_SCOPE')return result('TASK_TOOL_MISMATCH');
   // No dependent task execution before AI-04.2 binds independently verified results.
-  if(t.dependencies.length)return result('DEPENDENCY_VERIFICATION_REQUIRED');
+  if(t.dependencies.length&&!dependenciesVerified)return result('DEPENDENCY_VERIFICATION_REQUIRED');
   const ctx=readAgentContext(contextState,q.userId,q.asOf);
   if(ctx.revision!==q.expectedContextRevision)return result('STALE_CONTEXT');
   if(!ctx.sessions.some(s=>s.id===q.sessionId&&s.status==='ACTIVE'&&s.agentIds.includes(d.agent)))return result('SESSION_INELIGIBLE');
@@ -98,4 +102,84 @@ export function runFinancialToolFixture(planRequest,contextState,snapshot,reques
     return result('CALCULATED',facts,{engine:d.engine,engineVersion:1,snapshotRevision:snapshot.revision,contextRevision:ctx.revision,selector,asOf:r.asOf,endInclusive:r.endInclusive??null},
       ['DECLARED_SYNTHETIC_DATA_ONLY','COMPLETENESS_NOT_ESTABLISHED',...d.limitations]);
   }catch(e){if(e instanceof RangeError)return result('INVALID_FIXTURE',[],null,['REVIEW_REQUIRED_INPUTS']);return result('ENGINE_ERROR',[],null,['ENGINE_REVIEW_REQUIRED']);}
+}
+
+// AI-04.2 — evidence replay against the same deterministic engines. A match
+// establishes reproducibility, not independent algorithm validation, a signed
+// receipt, trusted authorization, or authenticity of the caller's snapshots.
+function sameData(a,b){
+  if(a===b)return true;
+  if(b===null||typeof b!=='object'||a===null||typeof a!=='object')return false;
+  if(Array.isArray(b)){
+    return Array.isArray(a)&&a.length===b.length&&Reflect.ownKeys(a).length===b.length+1&&b.every((v,i)=>data(a,String(i))&&sameData(a[i],v));
+  }
+  return exact(a,Object.keys(b))&&Object.keys(b).every(k=>sameData(a[k],b[k]));
+}
+function indexed(rows,key,fields){
+  check(Array.isArray(rows)&&rows.length<=32&&Reflect.ownKeys(rows).length===rows.length+1,'invalid evidence list');
+  const map=new Map();
+  for(let i=0;i<rows.length;i++){
+    check(data(rows,String(i))&&exact(rows[i],fields),'invalid evidence row');
+    const row=rows[i],k=row[key];
+    check(typeof k==='string'&&k.length<=130&&!map.has(k),'duplicate or invalid task reference');
+    map.set(k,row);
+  }
+  return map;
+}
+function evidenceOperation(bundle,target,mode){
+  check(exact(bundle,['owner','orchestration','contextState','currentVersions','observedAt','bindings','evidence'])&&id(bundle.owner)&&rev(bundle.observedAt)&&exact(bundle.currentVersions,['context','longTerm','financial'])&&rev(bundle.currentVersions.context)&&rev(bundle.currentVersions.longTerm)&&rev(bundle.currentVersions.financial),'invalid verification bundle');
+  check(exact(target,['taskId','evidenceId'])&&typeof target.taskId==='string'&&id(target.evidenceId),'invalid evidence target');
+  const deny=reason=>({status:'REJECTED',reason,evidence:null,verified:false,calculationPerformed:false,authorizationGranted:false,executed:false});
+  try{
+    const view=readOrchestration(bundle.orchestration,bundle.owner,bundle.observedAt);
+    if(['CANCELLED','EXPIRED'].includes(view.status))return deny('RUN_TERMINAL');
+    if(!sameData(bundle.currentVersions,view.versions))return deny('STALE_RUN_VERSIONS');
+    let q=bundle.orchestration.initialRequest;
+    for(const e of bundle.orchestration.events)if(e.action==='REPLAN')q=e.request;
+    const plan=buildCognitivePlan(q);
+    const ctx=readAgentContext(bundle.contextState,bundle.owner,plan.asOf);
+    if(ctx.revision!==view.versions.context)return deny('STALE_CONTEXT');
+    const inputs=indexed(bundle.bindings,'taskId',['taskId','snapshot','request','access']);
+    const proofs=indexed(bundle.evidence,'taskId',['taskId','binding','result']);
+    const evidenceIds=new Set();
+    for(const proof of proofs.values()){
+      check(plain(proof.binding)&&data(proof.binding,'evidenceId')&&id(proof.binding.evidenceId)&&!evidenceIds.has(proof.binding.evidenceId),'duplicate evidence id');
+      evidenceIds.add(proof.binding.evidenceId);
+    }
+    if(mode==='CREATE'&&evidenceIds.has(target.evidenceId))return deny('EVIDENCE_ID_REUSED');
+    if(mode==='CREATE'&&bundle.orchestration.events.some(e=>e.action==='REPORT'&&e.evidenceId===target.evidenceId))return deny('EVIDENCE_ID_REUSED');
+    const memo=new Map();
+    function recalculate(taskId,evidenceId,creating=false){
+      if(!creating&&memo.has(taskId))return memo.get(taskId);
+      const task=plan.tasks.find(t=>t.id===taskId),state=view.tasks.find(t=>t.id===taskId),input=inputs.get(taskId);
+      if(!task||!state||!input)return null;
+      if(creating?state.status!=='ACTIVE_ATTEMPT':state.status!=='REPORTED_SUCCESS'||state.evidenceId!==evidenceId)return null;
+      if(!id(state.attemptId)||!id(evidenceId))return null;
+      const dependencyIds=[];
+      for(const dep of task.dependencies){
+        const d=view.tasks.find(t=>t.id===dep);
+        if(!d||!recalculate(dep,d.evidenceId))return null;
+        dependencyIds.push(d.evidenceId);
+      }
+      const req=input.request;
+      if(!plain(req)||!data(req,'taskId')||req.taskId!==taskId||!data(req,'expectedSnapshotRevision')||req.expectedSnapshotRevision!==view.versions.financial||!data(req,'expectedContextRevision')||req.expectedContextRevision!==view.versions.context)return null;
+      const calculated=calculateFixture(q,bundle.contextState,input.snapshot,req,input.access,task.dependencies.length>0);
+      if(calculated.status!=='CALCULATED')return null;
+      const proof={taskId,binding:{evidenceId,owner:bundle.owner,planId:plan.planId,sessionId:plan.sessionId,generation:view.generation,attemptId:state.attemptId,agentId:task.agentId,scope:task.scope,intent:task.intent,asOf:plan.asOf,versions:{...view.versions},dependencyEvidenceIds:dependencyIds},result:calculated};
+      if(!creating){
+        if(!sameData(proofs.get(taskId),proof))return null;
+        memo.set(taskId,proof);
+      }
+      return proof;
+    }
+    const proof=recalculate(target.taskId,target.evidenceId,mode==='CREATE');
+    if(!proof)return deny('EVIDENCE_OR_DEPENDENCY_REJECTED');
+    return {status:mode==='CREATE'?'EVIDENCE_CREATED':'RECALCULATION_MATCH',reason:null,evidence:proof,verified:mode==='VERIFY',calculationPerformed:true,authorizationGranted:false,executed:false,verificationMethod:'SAME_ENGINE_RECALCULATION',independentAlgorithm:false,bankVerified:false,persisted:false};
+  }catch(e){if(e instanceof RangeError)return deny('INVALID_VERIFICATION_INPUT');throw e;}
+}
+export function createFinancialEvidenceFixture(bundle,target){
+  return evidenceOperation(bundle,target,'CREATE');
+}
+export function verifyFinancialEvidenceFixture(bundle,target){
+  return evidenceOperation(bundle,target,'VERIFY');
 }
