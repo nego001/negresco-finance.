@@ -126,3 +126,79 @@ export function readEpistemicRegistry(state,owner,b,actor,at){
   return {schemaVersion:1,registryId:state.registryId,actor,revision:state.revision,status:at>=state.endsAt?'EXPIRED':'OPEN',claims:rows,disagreements,
     fixtureOnly:true,identityVerified:false,authorizationGranted:false,independentAlgorithm:false,causalityEstablished:false,bankVerified:false,executed:false,persisted:false};
 }
+
+
+// AI-05.4E: read-only transition audit for one adjacent orchestration generation.
+// No historical proof is promoted to a current proof; both are replayed.
+// The caller must supply protected historical/current bundles; this is not a
+// production authorization, trusted timestamp, or immutable snapshot store.
+function activeRequest(b){
+  let q=b.orchestration.initialRequest;
+  for(const e of b.orchestration.events)if(e.action==='REPLAN')q=e.request;
+  return q;
+}
+function continuedRun(a,b,at){
+  const x=a.orchestration,y=b.orchestration;
+  return ['schemaVersion','owner','initialRequest','initialVersions','policy','createdAt'].every(k=>same(x[k],y[k]))&&
+    y.events.length>x.events.length&&x.events.every((e,i)=>same(y.events[i],e))&&
+    y.events.slice(x.events.length).every(e=>e.at>=a.observedAt&&e.at<=at);
+}
+export function readEpistemicTransition(state,owner,previous,current,actor,at){
+  const old=inspect(state,owner,previous,previous.observedAt),next=source(owner,current,at);
+  const a=old.x.binding,b=next.binding;
+  check(next.members.includes(actor)&&same(old.x.members,next.members),'transition audience changed');
+  check(at>previous.observedAt&&at<state.endsAt&&a.planId===b.planId&&a.sessionId===b.sessionId&&
+    b.generation===a.generation+1&&continuedRun(previous,current,at),'invalid generation transition');
+  check(a.asOf===b.asOf&&a.versions.context===b.versions.context&&a.versions.longTerm===b.versions.longTerm&&
+    b.versions.financial>=a.versions.financial&&same(previous.contextState,current.contextState),'nonfinancial source changed');
+  const oldRequest=activeRequest(previous),newRequest=activeRequest(current);
+  const oldView=readOrchestration(previous.orchestration,owner,previous.observedAt);
+  const newView=readOrchestration(current.orchestration,owner,at);
+  const oldMemo=new Map(),newMemo=new Map(),taskMemo=new Map(),evaluated=new Map();
+  // Whole tool input and recursive execution dependencies, not just the
+  // selected numeric fact: equal output can conceal changed assumptions.
+  function projection(taskId){
+    if(taskMemo.has(taskId))return taskMemo.get(taskId);
+    const p=old.x.tasks.find(t=>t.id===taskId),q=next.tasks.find(t=>t.id===taskId);
+    const l=oldView.tasks.find(t=>t.id===taskId),r=newView.tasks.find(t=>t.id===taskId);
+    let reason='CURRENT_EVIDENCE_UNAVAILABLE';
+    if(!p||!q||!same(p,q)||!same(oldRequest.objectives.find(o=>o.id===p.objectiveId),newRequest.objectives.find(o=>o.id===q.objectiveId)))reason='TASK_CHANGED';
+    else if(l?.evidenceId&&r?.evidenceId){
+      const v=verifyFinancialEvidenceFixture(previous,{taskId,evidenceId:l.evidenceId});
+      const w=verifyFinancialEvidenceFixture(current,{taskId,evidenceId:r.evidenceId});
+      if(v.status!=='RECALCULATION_MATCH')reason='PREVIOUS_EVIDENCE_UNAVAILABLE';
+      else if(w.status==='RECALCULATION_MATCH'){
+        const left=previous.bindings.find(t=>t.taskId===taskId),right=current.bindings.find(t=>t.taskId===taskId);
+        if(v.evidence.result.toolId!==w.evidence.result.toolId||!same(left.snapshot.input,right.snapshot.input))reason='SOURCE_CHANGED';
+        else if(!q.dependencies.every(d=>projection(d)==='UNCHANGED'))reason='TASK_DEPENDENCY_CHANGED';
+        else reason='UNCHANGED';
+      }
+    }
+    taskMemo.set(taskId,reason);return reason;
+  }
+  const rows=[];
+  for(const r of old.rows.values()){
+    const c=r.claim,prior=evaluate(r,previous,previous.observedAt,oldMemo);
+    let status='REOPEN_REQUIRED',reason=prior.status,currentEvidenceId=null;
+    const blockedPremiseIds=c.premiseIds.filter(p=>evaluated.get(p)?.status!=='PRESERVED');
+    if(r.retracted){status='RETRACTED';reason='RETRACTED';}
+    else if(at>=c.validThrough){status='EXPIRED';reason='EXPIRED';}
+    else if(prior.status==='REPRODUCED_SUPPORT'){
+      reason=projection(c.taskId);
+      if(reason==='UNCHANGED'){
+        const candidate=newView.tasks.find(t=>t.id===c.taskId)?.evidenceId;
+        const verified=evaluate({...r,evidenceId:candidate},current,at,newMemo);
+        if(verified.status!=='REPRODUCED_SUPPORT')reason='CURRENT_CLAIM_NOT_SUPPORTED';
+        else if(blockedPremiseIds.length)reason='CLAIM_DEPENDENCY_CHANGED';
+        else{status='PRESERVED';reason='CURRENT_PROOF_REPRODUCED';currentEvidenceId=candidate;}
+      }
+    }
+    const row={claimId:c.id,status,reason,blockedPremiseIds,currentEvidenceId,usableAsReproducedClaim:status==='PRESERVED'};
+    evaluated.set(c.id,row);
+    if(visible(r,actor))rows.push(row);
+  }
+  return {schemaVersion:1,registryId:state.registryId,actor,fromGeneration:a.generation,toGeneration:b.generation,
+    financialRevision:b.versions.financial,claims:rows,preservedCount:rows.filter(r=>r.status==='PRESERVED').length,
+    reopenCount:rows.filter(r=>r.status==='REOPEN_REQUIRED').length,
+    fixtureOnly:true,authorizationGranted:false,independentAlgorithm:false,bankVerified:false,persisted:false,executed:false};
+}
