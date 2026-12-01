@@ -54,18 +54,18 @@ function toolAvailable(task){
   return describeFinancialTools().some(t=>t.agentId===task.agentId&&t.scope===task.scope&&t.intents.includes(task.intent));
 }
 function proofBundle(proofs,owner,orchestration,context,v,at){
-  check(exact(proofs,['bindings','evidence']),'invalid evidence input');
+  check(exact(proofs,['bindings','evidence'])&&['bindings','evidence'].every(k=>Array.isArray(proofs[k])&&proofs[k].length<=32&&Reflect.ownKeys(proofs[k]).length===proofs[k].length+1&&Array.from({length:proofs[k].length},(_,i)=>data(proofs[k],String(i))).every(Boolean)),'invalid evidence input');
   return {owner,orchestration,contextState:context,currentVersions:v,observedAt:at,bindings:proofs.bindings,evidence:proofs.evidence};
 }
 function reproduced(bundle,task){
-  return task?.status==='REPORTED_SUCCESS'&&verifyFinancialEvidenceFixture(bundle,{taskId:task.id,evidenceId:task.evidenceId}).status==='RECALCULATION_MATCH';
+  return bundle.currentVersions.financial!==null&&task?.status==='REPORTED_SUCCESS'&&verifyFinancialEvidenceFixture(bundle,{taskId:task.id,evidenceId:task.evidenceId}).status==='RECALCULATION_MATCH';
 }
 function agreement(n,t){
   return n.negotiatedCandidateIds.includes(t.id)?n.tasks.find(r=>r.taskId===t.id):null;
 }
 function eligibleStart(x,n,t,bundle){
   const spec=x.plan.tasks.find(r=>r.id===t.id),a=agreement(n,t);
-  return !!a&&toolAvailable(spec)&&['READY','RETRY_PENDING'].includes(t.status)&&
+  return bundle.currentVersions.financial!==null&&!!a&&toolAvailable(spec)&&['READY','RETRY_PENDING'].includes(t.status)&&
     (t.attempts+1)*spec.estimatedUnits<=a.units&&x.o.usedEstimatedUnits+spec.estimatedUnits<=x.o.maxLifetimeUnits&&
     spec.dependencies.every(d=>reproduced(bundle,x.o.tasks.find(r=>r.id===d)));
 }
@@ -83,7 +83,7 @@ export function changeCoordinatedRun(state,owner,context,currentVersions,command
   let orchestration=s.orchestration,negotiation=s.negotiation,base=s.epochBaseRevision,generation=s.generation,floor=s.financialFloor;
   const applyOrch=()=>changeOrchestration(orchestration,owner,{expectedRevision:orchestration.revision,event:e});
   if(kind==='REPLAN'){
-    check(command.actor==='cto'&&e.action==='REPLAN'&&same(e.versions,v)&&day(e.at)===e.request?.asOf,'invalid replan binding');
+    check(command.actor==='cto'&&e.action==='REPLAN'&&e.at>s.lastAt&&same(e.versions,v)&&day(e.at)===e.request?.asOf,'invalid replan binding');
     check(v.context>=o.versions.context&&v.longTerm>=o.versions.longTerm&&(v.financial===null||floor===null||v.financial>=floor),'source rollback');
     // Replanning is explicit. No silent rewriting of user parameters or new DAG.
     orchestration=applyOrch();
