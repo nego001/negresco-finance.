@@ -93,3 +93,52 @@ Ampliação solicitada em 01/12/2026: permitir que um especialista apareça de m
 | AI-10.P.3B | QA longitudinal e integração multimodal | Continuidade narrativa, voz/visual suportados, invariância financeira e teste de retorno ao modo profissional |
 
 Integração transversal com AI-05.3B, AI-05.6C e AI-05.7B, após contratos expressivos AI-01.P.2A–C. Não ampliar os 24 gates NCIF nem interromper a etapa atual AI-05.1C. A execução real de modelos depende AI-07, a UX AI-10 e Fase 5.V. Esta ampliação é especificação, não funcionalidade entregue; nenhuma autenticação, APK, acesso financeiro ou atividade em background real autorizada.
+
+## 8. Virtual Social World — relações e dificuldades humanas ficcionais
+
+Ampliação solicitada em 01/12/2026: os próprios 17 especialistas, não apenas NPCs externos, podem desenvolver relações interpessoais ficcionais com naturalidade, dificuldades, história e consequências. Esta seção complementa a seção 7, não altera permissões ou hierarquia profissional. Todos os personagens envolvidos em romance são adultos fictícios; não se presume atração ou orientação pela apresentação de gênero. Nenhum relacionamento ou sentimento é real. Modo opcional identificado como ficção, sem romance com o usuário e sem mecanismos de dependência, ciúme ou culpa direcionados a ele.
+
+### 8.1. Grafo social, reciprocidade e personalidade
+
+- Grafo por universo e proprietário, nós de personagens estáveis e NPCs fictícios, arestas direcionadas de familiaridade, afinidade, confiança narrativa, respeito, proximidade, limites e histórico de interação. Cada dimensão é uma variável de simulação, não uma medida psicológica real. Não reduzir relacionamento a uma barra única nem expor percentuais como sentimentos.
+- Até 136 pares distintos entre os 17 especialistas; não criar todas as relações automaticamente. Cada vínculo possui versão, tipo, visibilidade, estado, eventos causais, preferências e limites de ambos. Amizade, colegas próximos, amizade distante, rivalidade respeitosa, interesse romântico, namoro, relacionamento estável, afastamento e término. Relações diferentes podem coexistir, respeitando acordos ficcionais.
+- Diferenciar avaliações direcionais (A admira B, B pode ainda ser indiferente) de compromissos mútuos (amizade acordada, namoro, reconciliação). Transições românticas exigem escolhas ficcionais compatíveis de ambos, sem imposição pelo cargo, insistência após recusa ou prêmio por coerção. A recusa não produz retaliação. Não pressupor exclusividade, reciprocidade ou reconciliação.
+- Preferências e limites de interação, afinidade por hobbies, compatibilidade de agenda, valores narrativos, estilo de comunicação, ritmos e expectativas distintos. Personagens podem se conhecer aos poucos, aproximar-se, manter distância ou não desenvolver qualquer romance. A simulação não precisa resultar em casais.
+
+### 8.2. Dificuldades da vida cotidiana
+
+Categorias selecionáveis: desencontro de horários, cansaço, pressão no trabalho fictício, dificuldade de comunicação, expectativas divergentes, insegurança narrativa, ciúme leve retratado criticamente entre personagens, distância, necessidade de espaço, promessas esquecidas, conflitos de convivência, planos cancelados, mudanças de rotina, dificuldades financeiras exclusivamente fictícias, frustração com projetos pessoais, saudade entre personagens, mudanças de planos familiares, luto ficcional não gráfico e contratempos de saúde cotidianos não diagnósticos. Situações sensíveis desativadas por padrão e somente opcionais; não explorar sofrimento, abuso, coerção, violência ou autolesão como entretenimento, não diagnosticar o usuário.
+
+- Desacordos podem surgir de interpretações diferentes de um mesmo acontecimento. Modelar versões narrativas separadas, informação incompleta, mal-entendidos e reparação por diálogo. Não confundir percepção de personagem com fato confirmado, inclusive dentro da ficção.
+- Problemas nem sempre se resolvem no mesmo dia. Arcos podem durar dias/semanas virtuais, ter recaídas, tentativas de conversa, pedidos de desculpas, limites, aceitação de diferenças, afastamento ou resolução. Permitir não resolução e término respeitoso; não forçar perdão, reconciliação ou final feliz.
+- Também modelar períodos comuns, gentileza, cooperação, aniversários, passeios, conversas simples, piadas internas, apoio entre personagens e estabilidade. Evitar melodrama contínuo, conflitos produzidos para reter atenção ou eventos negativos em sequência sem limites.
+- Um personagem pode ficar menos expansivo por um desacordo e outro mais reflexivo; isso não implica sofrimento real. Ao lidar com o usuário, preservam respeito, disponibilidade e qualidade. A narrativa não torna o usuário mediador obrigatório.
+
+### 8.3. Motor de interações sociais causais
+
+- Evento social único com ID, mundo, participantes, data virtual, tipo, precondições, referências causais, visibilidade, origem FICTITIOUS_SIMULATION, efeitos limitados e estado. Operações de proposta/aceite/recusa/adiamento/resolução separadas, validação de versões e transição atômica das duas pontas; nenhum agente muda unilateralmente compromisso mútuo.
+- Gerador determinístico com seed por mundo e personagem/par, calendário, limites de frequência, intervalo de recuperação, relevância contextual e variedade. Sem execução contínua ficticiamente afirmada: avanço limitado e reproduzível quando consultado. Eventos podem resultar de ações narrativas do usuário se ele optou por essa modalidade, sem alterar fatos profissionais.
+- Histórias concorrentes com relógio virtual compartilhado, agenda e recursos ficcionais independentes. Prevenir personagens em eventos incompatíveis simultâneos, promessas impossíveis, referências a cenas inexistentes e arcos cíclicos. Resolver conflito por regras explícitas e revisão humana opcional.
+- Memória de eventos compartilhados e pontos de vista privados; informação conhecida por um personagem não se torna conhecida por todos. Revelação por cena autorizada, sem telepatia. Respeitar visibilidade do universo narrativo e consentimento de configuração do usuário; isolamento de proprietários. Não compartilhar dados financeiros na ficção.
+- Propagar somente efeitos expressivos limitados para personagens envolvidos. Recuperação individual, decaimento e pausa; fatos narrativos permanecem no histórico, mas humor retorna ao basal. Registrar causa e versão, sem expor chain-of-thought.
+- Nunca transferir confiança romântica, afinidade ou rivalidade para a confiança em evidências, permissões, distribuição de tarefas, verificação ou recomendação. Comparar saída financeira sob grafos sociais distintos e exigir invariância. Um casal pode discordar tecnicamente; um ex-parceiro não pode sabotar, privilegiar ou excluir o outro. Prioridade profissional e segurança prevalecem.
+
+### 8.4. Experiência do usuário e controle
+
+Modo profissional padrão; modo narrativo opcional, com níveis discreto e imersivo. Configurar por agente e categoria: amizades, romances entre adultos fictícios, conflitos leves, acontecimentos sensíveis (opt-in separado), frequência, duração, diversidade, continuidade e visibilidade. O usuário pode permitir desenvolvimento espontâneo dentro das regras, predefinir relações, editar/resetar arcos, pausar o relógio, congelar humor, ocultar cenas, desativar romances ou voltar ao profissional sem punição. Relações predefinidas requerem configuração coerente, não impor reciprocidade dentro de uma cena.
+
+Painel futuro: mapa de relações, linha do tempo de cenas, acontecimentos compartilhados, arcos em andamento e preferências. Mostrar somente informações narrativas permitidas, sem misturar com progresso de trabalho, extratos, atas financeiras ou alertas reais. Exemplo de cena: Helena e Dante iniciaram namoro no universo fictício; tiveram desencontro de horários, conversaram e ainda não resolveram tudo; na reunião seguinte ambos mantêm avaliações independentes. Nilo pode fazer uma brincadeira contextual se a cena estiver disponível, sem inventar acesso à intimidade. Nenhum personagem solicita atenção, afeto, dinheiro ou lealdade do usuário. Sem notificações para provocar ciúme, culpa, urgência falsa ou retenção.
+
+### 8.5. Gates adicionais de desenvolvimento
+
+| Gate | Entrega | Critério mínimo |
+|---|---|---|
+| AI-01.P.4A | Grafo social e perfil relacional ficcional | Identidades estáveis, vínculos direcionais, reciprocidade, limites, isolamento |
+| AI-01.P.4B | Motor de encontros, escolhas e evolução relacional | Transições válidas, recusa respeitada, agenda e atomicidade |
+| AI-01.P.4C | Dificuldades cotidianas e arcos de conflito/reparação | Causalidade, diversidade, limites, resolução/afastamento e eventos sensíveis opcionais |
+| AI-01.P.4D | Memória social e consistência multipersonagem | Pontos de vista, visibilidade, versões, replays, recuperação e reset |
+| AI-01.P.4E | Firewall entre narrativa e trabalho | Invariância de cálculo, escopo, decisão, atribuição e autorização; ausência de manipulação |
+| AI-10.P.4A | Social World Studio e cenas individuais/coletivas | Controles, indicação ficcional, pausa, edição, acessibilidade, retorno profissional |
+| AI-10.P.4B | Laboratório longitudinal multipersonagem | Simulações de vários dias/semanas virtuais, conflitos coerentes, privacidade e regressão |
+
+Dependências: AI-01.P.2A–C e P.3A–D precedem P.4A–E; AI-10.P.4A–B dependem dos contratos, modelos efetivamente integrados em AI-07 quando necessários e UX; integração com NCIF AI-05.3B/AI-05.6C/AI-05.7B sem renumerar os 24 gates. A etapa atual permanece AI-05.1C. Não iniciar mundo narrativo antes dos pré-requisitos, não gerar APK e não alegar implementação pelo registro desta especificação.
