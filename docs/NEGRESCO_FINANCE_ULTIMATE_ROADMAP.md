@@ -77,7 +77,10 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-10.N | Nome, foto/avatar e cargo do agente emissor em cada mensagem e notificação; autoria verificável e navegação autenticada |
 | AI-11 | Professor financeiro, Academy adaptativa, provas e projetos |
 | AI-11.A01–A12 | [Financial Academy Ultimate](FINANCIAL_ACADEMY_ULTIMATE_SPEC.md): currículo de 6 níveis e 24 módulos propostos, competências, banco de questões, gerador validado, tutoria adaptativa, revisão espaçada, provas, projetos, laboratório financeiro, equipe de professores, gamificação, persistência e homologação pedagógica |
+| AI-11.A06.R / A08.R | Reality-Adaptive Learning: ensino baseado na situação financeira consentida, mudanças repentinas de renda/despesas/metas, replanejamento pedagógico, snapshots e simulações isoladas; modo genérico sempre disponível |
 | AI-12 | Homologação de precisão, segurança, privacidade, qualidade, custo e desempenho |
+
+A Academy deve adaptar o aprendizado à realidade atual do usuário, detectar alterações materiais em dados autorizados e recalcular cenários sem penalizar notas ou XP por imprevistos financeiros. Contexto real somente após gates de produção, com consentimento, proveniência e validade; não alterar registros reais por atividades educacionais.
 
 A expansão AI-11.A01–A12 deve ocorrer dentro de AI-11, antes de AI-12, sem antecipar integração de dados reais. A Academy reutiliza INT-13.1/13.2 e os motores INT, separa XP de domínio e não recompensa gastos, crédito ou riqueza. Quantidades de currículo são metas de planejamento, não conteúdo já produzido.
 
