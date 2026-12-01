@@ -6,6 +6,7 @@ import {createOrchestration,changeOrchestration,readOrchestration as readOrchest
 import {createAgentChannel,appendAgentSignal} from '../packages/contracts/src/agent-communication-v1.mjs';
 import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contracts/src/agent-evidence-exchange-v1.mjs';
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
+import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -358,4 +359,89 @@ test('stale coordination commands, same-time replan and foreign actors are refus
  ca(f,old);assert.throws(()=>ca(f,old),RangeError);
  assert.throws(()=>ca(f,cc(f,'REPLAN','cto',{action:'REPLAN',request:f.state.negotiation.request,versions:f.v},f.state.lastAt-coordT0,{negotiationPolicy:negPolicy})),RangeError);
  assert.throws(()=>ca(f,cc(f,'ORCHESTRATE','auditor',{action:'CANCEL',reason:'USER_CANCELLED'})),RangeError);
+});
+
+function investigation(complete=true){
+ const f=coordinated();agree(f);agree(f,'o1:audit','auditor',2);cs(f);
+ if(complete){cp(f);cr(f);cs(f,'o1:audit','audit-attempt');cp(f,'o1:audit','audit-coord');cr(f,'o1:audit','auditor','audit-attempt','audit-coord');}
+ const config={caseId:'case1',planId:'p1',sessionId:'s1',objectiveId:'o1',maxDurationMs:2000,hypotheses:[
+ {id:'h1',agentId:'finance',taskId:'o1:cash',toolId:'CASH_FLOW_PROJECTION',factKey:'closingCents',unit:'BRL_CENTS',operator:'LT',threshold:6000},
+ {id:'h2',agentId:'finance',taskId:'o1:cash',toolId:'CASH_FLOW_PROJECTION',factKey:'closingCents',unit:'BRL_CENTS',operator:'GTE',threshold:6000},
+ {id:'h3',agentId:'auditor',taskId:'o1:audit',toolId:'FINANCIAL_AUDIT',factKey:'reviewRequiredCount',unit:'COUNT',operator:'GT',threshold:0}]};
+ f.caseAt=f.state.lastAt;f.config=config;f.case=createInvestigationCase(user,config,ib(f),f.caseAt);return f;
+}
+function ib(f,at=f.caseAt){return {owner:user,orchestration:f.state.orchestration,contextState:f.ctx,currentVersions:f.v,observedAt:at,...f.proofs}}
+function ie(f,action,actor,fields={},at=f.caseAt+1){const next=changeInvestigationCase(f.case,user,ib(f,at),{expectedRevision:f.case.revision,event:{action,actor,eventId:'i'+f.case.revision,at,...fields}});f.case=next;f.caseAt=at;return next;}
+const iv=(f,actor='cto',at=f.caseAt)=>readInvestigationCase(f.case,user,ib(f,at),actor,at);
+function il(f,hypothesisId='h1',evidenceId='cash-coord',actor='finance'){return ie(f,'LINK',actor,{hypothesisId,evidenceId});}
+function ilAll(f){il(f);il(f,'h2');il(f,'h3','audit-coord','auditor');}
+test('investigation opens with distinct untested hypotheses and no causal conclusion',()=>{
+ const f=investigation();const v=iv(f);
+ assert.equal(v.status,'OPEN');assert.ok(v.hypotheses.every(h=>h.status==='UNTESTED'));
+ assert.equal(v.causalityEstablished,false);assert.equal(v.reviewReady,false);
+ assert.throws(()=>createInvestigationCase(user,{...f.config,hypotheses:[f.config.hypotheses[0],{...f.config.hypotheses[0],id:'duplicate'}]},ib(f),f.caseAt),RangeError);
+});
+test('reproduced cash and audit evidence evaluate competing predicates without selecting a cause',()=>{
+ const f=investigation();ilAll(f);const v=iv(f);
+ assert.deepEqual(v.hypotheses.map(h=>h.status),['PREDICATE_SUPPORTED','PREDICATE_NOT_SUPPORTED','PREDICATE_NOT_SUPPORTED']);
+ assert.equal(v.reviewReady,true);assert.equal(v.independentAlgorithm,false);
+ ie(f,'CLOSE','cto',{outcome:'REVIEWED'});assert.equal(iv(f).status,'CLOSED_REVIEWED');
+});
+test('missing result and mismatched evidence cannot be linked',()=>{
+ const f=investigation(false);assert.throws(()=>il(f),RangeError);
+ const g=investigation();assert.throws(()=>il(g,'h1','audit-coord'),RangeError);
+ il(g);assert.throws(()=>il(g),RangeError);
+});
+test('unresolved gap blocks review; declared resolution still requires evidence',()=>{
+ const f=investigation();ilAll(f);ie(f,'GAP','finance',{hypothesisId:'h1',gapId:'gap1',reason:'MISSING_RECORDS'});
+ assert.equal(iv(f).hypotheses[0].status,'INSUFFICIENT');
+ assert.throws(()=>ie(f,'CLOSE','cto',{outcome:'REVIEWED'}),RangeError);
+ ie(f,'RESOLVE_GAP','finance',{hypothesisId:'h1',gapId:'gap1'});
+ assert.equal(iv(f).reviewReady,true);
+ ie(f,'UNLINK','finance',{hypothesisId:'h1',evidenceId:'cash-coord'});
+ assert.equal(iv(f).hypotheses[0].status,'UNTESTED');assert.equal(iv(f).reviewReady,false);
+});
+test('inconclusive closure is allowed and cannot pretend to be reviewed',()=>{
+ const f=investigation();ie(f,'CLOSE','cto',{outcome:'INCONCLUSIVE'});
+ assert.equal(iv(f).status,'CLOSED_INCONCLUSIVE');assert.throws(()=>il(f),RangeError);
+});
+test('tampered or absent evidence invalidates an already reviewed case',()=>{
+ const f=investigation();ilAll(f);ie(f,'CLOSE','cto',{outcome:'REVIEWED'});
+ f.proofs.evidence[0].result.facts[0].value=999;
+ assert.equal(iv(f).status,'REVIEW_INVALIDATED');assert.equal(iv(f).hypotheses[0].status,'INSUFFICIENT');
+});
+test('specialist sees only own predicates and cannot change another specialist hypothesis',()=>{
+ const f=investigation();ilAll(f);
+ assert.equal(iv(f,'finance').hypotheses.length,2);assert.equal(iv(f,'auditor').hypotheses.length,1);
+ assert.equal(iv(f,'finance').reviewReady,false);
+ assert.throws(()=>iv(f,'goals'),RangeError);
+ assert.throws(()=>ie(f,'GAP','finance',{hypothesisId:'h3',gapId:'foreign',reason:'MISSING_RECORDS'}),RangeError);
+ assert.throws(()=>ie(f,'CLOSE','finance',{outcome:'REVIEWED'}),RangeError);
+ assert.equal(Object.hasOwn(iv(f,'finance').hypotheses[0],'facts'),false);
+});
+test('explicit replan reopens case with new generation and clears prior links and gaps',()=>{
+ const f=investigation();ilAll(f);ie(f,'CLOSE','cto',{outcome:'REVIEWED'});
+ f.state=changeCoordinatedRun(f.state,user,f.ctx,f.v,cc(f,'REPLAN','cto',{action:'REPLAN',request:f.state.negotiation.request,versions:f.v},f.caseAt-coordT0+10,{negotiationPolicy:negPolicy}),f.proofs);
+ f.caseAt=f.state.lastAt;
+ assert.throws(()=>iv(f),RangeError);
+ ie(f,'REOPEN','cto',{epoch:{generation:2,versions:f.v,at:f.caseAt}},f.caseAt);
+ assert.equal(iv(f).generation,2);assert.ok(iv(f).hypotheses.every(h=>h.status==='UNTESTED'));
+ assert.throws(()=>il(f),RangeError);
+});
+test('expired or revoked source, changed revision and stale case command fail closed',()=>{
+ const f=investigation();assert.equal(iv(f,'cto',f.caseAt+2000).status,'EXPIRED');
+ assert.throws(()=>ie(f,'CLOSE','cto',{outcome:'INCONCLUSIVE'},f.caseAt+2000),RangeError);
+ const g=investigation();g.v.financial=6;assert.throws(()=>iv(g),RangeError);
+ const h=investigation();h.ctx=changeAgentContext(h.ctx,user,{action:'CLOSE',expectedRevision:1,date,sessionId:'s1'});
+ assert.throws(()=>iv(h),RangeError);
+ const j=investigation();il(j);assert.throws(()=>changeInvestigationCase(j.case,user,ib(j),{expectedRevision:0,event:{action:'CLOSE',actor:'cto',eventId:'stale',at:j.caseAt,outcome:'INCONCLUSIVE'}}),RangeError);
+});
+test('wrong tool assignment, unit mismatch and malformed history are rejected',()=>{
+ const f=investigation();
+ const bad={...f.config,hypotheses:f.config.hypotheses.map((h,i)=>i===0?{...h,toolId:'CARD_REVIEW'}:h)};
+ assert.throws(()=>createInvestigationCase(user,bad,ib(f),f.caseAt),RangeError);
+ const unit={...f.config,hypotheses:f.config.hypotheses.map((h,i)=>i===0?{...h,unit:'COUNT'}:h)};
+ f.case=createInvestigationCase(user,unit,ib(f),f.caseAt);assert.throws(()=>il(f),RangeError);
+ const g=investigation();il(g);const v=iv(g);v.hypotheses[0].predicate.threshold=0;assert.equal(iv(g).hypotheses[0].predicate.threshold,6000);
+ assert.throws(()=>readInvestigationCase({...g.case,events:[{...g.case.events[0],actor:'auditor'}]},user,ib(g),'cto',g.caseAt),RangeError);
 });
