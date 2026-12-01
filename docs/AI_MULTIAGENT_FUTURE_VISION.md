@@ -202,3 +202,7 @@ Requisito adicional de 01/12/2026: [Virtual Character Life Simulation](DYNAMIC_P
 ### AI-01.P.4 / AI-10.P.4 — Mundo social ficcional
 
 Ampliação de 01/12/2026: [Virtual Social World](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md#8-virtual-social-world--relações-e-dificuldades-humanas-ficcionais) inclui relações entre os próprios 17 especialistas adultos fictícios, amizades, romances recíprocos opcionais, dificuldades cotidianas, conflitos, reparação, afastamento e continuidade. Separação estrita de evidências, trabalho e permissões; sem vínculos românticos com usuário ou mecanismos de dependência. AI-05.1C implementada em laboratório; próximo gate AI-05.3B.
+
+### AI-05 — Conselho de evolução institucional
+
+Requisito adicional de 01/12/2026: [Institutional Evolution Council](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md#16-institutional-evolution-council--objetivos-competências-e-melhoria-contínua) vincula reuniões a objetivos, critérios de sucesso, responsáveis, propostas de regras internas, capacitação dos especialistas, experimentos e avaliações reproduzíveis. A melhoria deve ser demonstrada, não presumida; propostas não alteram permissões, código, modelo ou política sem processo autorizado. Entregas integradas aos 24 gates existentes, com AI-05.3B como próxima implementação.
