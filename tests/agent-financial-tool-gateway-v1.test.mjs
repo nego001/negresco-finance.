@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution,readLongitudinalEpistemicMemory,readAdaptiveEpistemicLearning} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution,readLongitudinalEpistemicMemory,readAdaptiveEpistemicLearning,readMetacognitiveIntelligence} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -1032,9 +1032,9 @@ test('evolution protects scoped views and returns detached historical summaries'
  assert.throws(()=>evolve(x,'auditor'),RangeError);
 });
 
-function memoryFixture(){
+function memoryFixture(additionalPatch={}){
  const x=evolutionFixture(),middle=structuredClone(x.after);
- declare(x.f.fresh,{id:'additional'});
+ declare(x.f.fresh,{id:'additional',...additionalPatch});
  const newO=peerReview(x.f,'claim1',{eventId:'third-objection',decision:'CONTEST',reason:'INSUFFICIENT_SUPPORT'});
  const newR=disputeReply(x.f,newO,{eventId:'third-reply'});
  const e={...middle.settlements[0],eventId:'third-settlement',objectionId:newO.eventId,replyId:newR.eventId,at:x.f.fresh.b.observedAt,registryRevision:x.f.fresh.registry.revision};
@@ -1127,4 +1127,47 @@ test('adaptive learning returns detached observations without mutating history',
  v.recommendations[0].evidenceReferences[0].objectionId='fake';
  v.recommendations[0].unresolvedObjectionIds.push('fake');
  assert.equal(JSON.stringify(m),before);assert.equal(learning(m).recommendations[0].evidenceReferences[0].objectionId,'review-claim1');
+});
+
+const metacognition=(m,actor='cto')=>readMetacognitiveIntelligence(m.x.f.prior.registry,user,m.x.f.prior.b,m.rounds,m.groups,m.x.f.lineage,actor,m.rounds.at(-1).bundle.observedAt);
+test('metacognition catches competing current declarations despite completed historical review',()=>{
+ const m=memoryFixture(),v=metacognition(m);
+ assert.equal(v.status,'SELF_AUDIT_REVIEW_REQUIRED');assert.equal(v.blockedCount,2);assert.equal(v.advisoryCount,1);
+ assert.equal(v.claims[0].reproducedSupport,true);assert.deepEqual(v.claims[0].competingClaimIds,['additional']);
+ assert.ok(v.claims[0].findings.includes('CURRENT_DECLARATION_DISAGREEMENT'));
+ assert.deepEqual(v.claims[2].blockedPremiseIds,['claim1']);assert.equal(v.claims[2].eligibleForAdvisoryUse,false);
+});
+test('metacognition permits bounded advisory readiness without conflicting declarations',()=>{
+ const m=memoryFixture({kind:'UNKNOWN',value:null}),v=metacognition(m);
+ assert.equal(v.status,'BOUNDED_ADVISORY_READY');assert.equal(v.advisoryCount,3);assert.equal(v.blockedCount,0);
+ assert.equal(v.financialRecommendationApproved,false);assert.equal(v.independentAlgorithm,false);
+ assert.ok(v.claims.every(c=>c.confidenceEstimate===null&&!c.peerRequestSent));
+});
+test('metacognition retains unresolved historical objection even when mathematical support is reproduced',()=>{
+ const m=memoryFixture({kind:'UNKNOWN',value:null});m.groups=[];
+ const v=metacognition(m);
+ assert.ok(v.claims[0].findings.includes('HISTORICAL_OBJECTION_UNRESOLVED'));
+ assert.ok(v.claims[0].actions.includes('RESOLVE_OBJECTIONS'));
+ assert.equal(v.claims[1].eligibleForAdvisoryUse,true);assert.equal(v.claims[2].eligibleForAdvisoryUse,false);
+});
+test('metacognition proposes only scoped peer review without dispatching or granting authority',()=>{
+ const v=metacognition(memoryFixture());
+ assert.deepEqual(v.claims[0].eligiblePeerIds,['cto']);
+ assert.ok(v.claims[0].actions.includes('REQUEST_SCOPED_PEER_REVIEW'));
+ assert.equal(v.claims[0].peerRequestSent,false);assert.equal(v.authorizationGranted,false);assert.equal(v.executed,false);
+});
+test('metacognition retains preventive strategies without converting them into verified facts',()=>{
+ const v=metacognition(memoryFixture());
+ assert.deepEqual(v.claims[0].preventiveStrategies,[{strategy:'PREPARE_COMPLEMENTARY_ATOMIC_FACTS',priority:'PREVENTIVE_REVIEW'}]);
+ assert.equal(v.learnedModelUpdated,false);assert.ok(v.limitations.includes('SAME_ENGINE_REPRODUCTION'));
+ assert.ok(v.limitations.includes('EXTERNAL_SOURCE_UNVERIFIED'));assert.equal(v.bankVerified,false);
+});
+test('metacognition rejects outsider and altered historical lineage',()=>{
+ const m=memoryFixture();assert.throws(()=>metacognition(m,'auditor'),RangeError);
+ m.groups[0].links[0].currentObjectionId='wrong';assert.throws(()=>metacognition(m),RangeError);
+});
+test('metacognition returns detached findings and does not mutate supplied rounds',()=>{
+ const m=memoryFixture(),before=JSON.stringify(m),v=metacognition(m);
+ v.claims[0].findings.push('fake');v.claims[0].competingClaimIds.push('fake');
+ assert.equal(JSON.stringify(m),before);assert.deepEqual(metacognition(m).claims[0].competingClaimIds,['additional']);
 });

@@ -611,3 +611,54 @@ export function readAdaptiveEpistemicLearning(state,owner,previous,rounds,linkGr
     claims:memory.claims,fixtureOnly:true,historyCompletenessVerified:false,identityVerified:false,learnedModelUpdated:false,
     agentReliabilityEstablished:false,independentAlgorithm:false,authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,executed:false,persisted:false};
 }
+
+// AI-05.4F.9: deterministic self-audit of investigation readiness.
+// No subjective confidence, consciousness, independent verification or authority
+// is inferred from historical votes, recurrence or same-engine reproduction.
+export function readMetacognitiveIntelligence(state,owner,previous,rounds,linkGroups,lineage,actor,at){
+  const learning=readAdaptiveEpistemicLearning(state,owner,previous,rounds,linkGroups,lineage,actor,at);
+  const latest=rounds.at(-1),old=inspect(state,owner,previous,previous.observedAt);
+  const life=readEpistemicReconstructionLifecycle(state,owner,previous,latest.bundle,latest.registry,lineage,actor,at);
+  const view=readEpistemicRegistry(latest.registry,owner,latest.bundle,actor,at);
+  const lifecycleById=new Map(life.claims.map(c=>[c.claimId,c]));
+  const freshById=new Map(view.claims.map(c=>[c.id,c]));
+  const evaluated=new Map();
+  for(const c of learning.claims){
+    const historical=old.rows.get(c.claimId),l=lifecycleById.get(c.claimId);
+    const replacementId=l.replacementId??null,fresh=freshById.get(replacementId);
+    const disagreements=replacementId?view.disagreements.filter(d=>d.leftId===replacementId||d.rightId===replacementId).map(d=>d.leftId===replacementId?d.rightId:d.leftId):[];
+    const blockedPremiseIds=historical.claim.premiseIds.filter(p=>!evaluated.get(p)?.eligibleForAdvisoryUse);
+    const terminal=['RETRACTED','EXPIRED'].includes(l.status);
+    const findings=[];
+    if(terminal)findings.push('TERMINAL_KNOWLEDGE');
+    else{
+      if(!l.usableAsReproducedClaim)findings.push('REPRODUCED_SUPPORT_NOT_ESTABLISHED');
+      if(c.historicalBlockers.length)findings.push('HISTORICAL_OBJECTION_UNRESOLVED');
+      if(c.blockingObjectionIds.length)findings.push('CURRENT_OBJECTION_UNRESOLVED');
+      if(!c.eligibleForAdvisoryUse&&!findings.length)findings.push('ADVISORY_REVIEW_INCOMPLETE');
+      if(disagreements.length)findings.push('CURRENT_DECLARATION_DISAGREEMENT');
+      if(blockedPremiseIds.length)findings.push('PREMISE_SELF_AUDIT_BLOCKED');
+    }
+    const eligible=!terminal&&c.eligibleForAdvisoryUse&&findings.length===0;
+    const actions=[];
+    if(findings.includes('REPRODUCED_SUPPORT_NOT_ESTABLISHED'))actions.push('REPRODUCE_OR_REINVESTIGATE');
+    if(findings.includes('HISTORICAL_OBJECTION_UNRESOLVED')||findings.includes('CURRENT_OBJECTION_UNRESOLVED'))actions.push('RESOLVE_OBJECTIONS');
+    if(disagreements.length&&!terminal)actions.push('RECONCILE_COMPETING_DECLARATIONS');
+    if(blockedPremiseIds.length&&!terminal)actions.push('REVIEW_DEPENDENCIES_FIRST');
+    if(!eligible&&!terminal)actions.push('REQUEST_SCOPED_PEER_REVIEW');
+    const preventiveStrategies=learning.recommendations.filter(r=>r.agentId===historical.author&&r.toolId===historical.claim.toolId&&r.factKey===historical.claim.factKey).map(r=>({strategy:r.strategy,priority:r.priority}));
+    evaluated.set(c.claimId,{claimId:c.claimId,agentId:historical.author,replacementId,
+      status:terminal?'TERMINAL':eligible?'REPRODUCED_ADVISORY_ONLY':'SELF_AUDIT_BLOCKED',
+      reproducedSupport:l.usableAsReproducedClaim,sourceStatus:fresh?.status??null,findings,actions,
+      competingClaimIds:disagreements,blockedPremiseIds,preventiveStrategies,
+      eligiblePeerIds:actions.includes('REQUEST_SCOPED_PEER_REVIEW')?[...historical.claim.recipients].sort():[],
+      eligibleForAdvisoryUse:eligible,confidenceEstimate:null,peerRequestSent:false});
+  }
+  const claims=[...evaluated.values()],blockedCount=claims.filter(c=>c.status==='SELF_AUDIT_BLOCKED').length;
+  const advisoryCount=claims.filter(c=>c.eligibleForAdvisoryUse).length;
+  return {schemaVersion:1,registryId:learning.registryId,actor,generation:learning.generation,financialRevision:learning.financialRevision,observedAt:at,
+    claims,blockedCount,advisoryCount,status:blockedCount?'SELF_AUDIT_REVIEW_REQUIRED':advisoryCount?'BOUNDED_ADVISORY_READY':'NO_ADVISORY_KNOWLEDGE',
+    limitations:['SYNTHETIC_FIXTURES_ONLY','SAME_ENGINE_REPRODUCTION','HISTORY_COMPLETENESS_UNVERIFIED','ACTOR_IDENTITY_UNVERIFIED','EXTERNAL_SOURCE_UNVERIFIED'],
+    fixtureOnly:true,historyCompletenessVerified:false,identityVerified:false,learnedModelUpdated:false,independentAlgorithm:false,
+    authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,executed:false,persisted:false};
+}
