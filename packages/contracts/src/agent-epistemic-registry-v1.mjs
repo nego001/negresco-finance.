@@ -408,3 +408,60 @@ export function readKnowledgeDisputeResolution(state,owner,previous,current,fres
     fixtureOnly:true,identityVerified:false,authorizationGranted:false,financialRecommendationApproved:false,
     bankVerified:false,externalEvidenceVerified:false,executed:false,persisted:false};
 }
+
+// AI-05.4F.5: explicit reviewer withdrawal, scoped to the current fixture.
+// Complementary facts are not independent evidence of external authenticity.
+// Preserve the original objection and reply; never replace the historical vote.
+export function readKnowledgeDisputeSettlement(state,owner,previous,current,fresh,lineage,reviews,replies,settlements,actor,at){
+  const prior=readKnowledgeDisputeResolution(state,owner,previous,current,fresh,lineage,reviews,replies,actor,at);
+  const collective=readCollectiveKnowledgeRevalidation(state,owner,previous,current,fresh,lineage,reviews,actor,at);
+  const now=inspect(fresh,owner,current,at),view=readEpistemicRegistry(fresh,owner,current,actor,at);
+  const old=inspect(state,owner,previous,previous.observedAt);
+  const byId=new Map(prior.disputes.map(d=>[d.objectionId,d])),decisions=new Map();
+  const ids=new Set([...reviews,...replies].map(e=>e.eventId));
+  for(const e of list(settlements,1024,x=>x)){
+    check(exact(e,['eventId','objectionId','replyId','reviewer','at','registryId','registryRevision','generation','decision','supportClaimId','supportEvidenceId'])&&id(e.eventId)&&!ids.has(e.eventId)&&id(e.objectionId)&&id(e.replyId)&&id(e.reviewer)&&time(e.at)&&e.at<=at&&e.registryId===fresh.registryId&&e.registryRevision===fresh.revision&&e.generation===prior.generation&&!decisions.has(e.objectionId),'invalid settlement event');
+    const d=byId.get(e.objectionId);
+    check(d&&d.reply&&d.reply.eventId===e.replyId&&d.reviewer===e.reviewer&&e.at>=d.reply.at&&e.at>=now.lastAt,'settlement must be made by original reviewer after reply');
+    const target=now.rows.get(d.replacementId);
+    let effective=false,reason='IMPASSE_RECORDED';
+    if(e.decision==='DECLARE_IMPASSE'){
+      check(e.supportClaimId===null&&e.supportEvidenceId===null,'impasse cannot assert support');
+    }else{
+      check(e.decision==='WITHDRAW_AFTER_REVIEW'&&id(e.supportClaimId)&&id(e.supportEvidenceId)&&e.supportClaimId!==d.replacementId,'invalid withdrawal');
+      check(['ASSUMPTION_DISPUTE','INSUFFICIENT_SUPPORT'].includes(d.reason)&&d.reply.proposal!=='ACKNOWLEDGE_UNRESOLVED','objection requires external or new-scope review');
+      const support=now.rows.get(e.supportClaimId),s=view.claims.find(c=>c.id===e.supportClaimId),v=view.claims.find(c=>c.id===d.replacementId);
+      check(support&&s&&v&&support.evidenceId===e.supportEvidenceId&&[target.author,...target.claim.recipients].every(x=>visible(support,x)),'invalid complementary support or audience');
+      if(d.reason==='ASSUMPTION_DISPUTE'){
+        const original=old.rows.get(d.claimId),mapping=lineage.find(l=>l.newClaimId===e.supportClaimId);
+        check(target.claim.premiseIds.includes(e.supportClaimId)&&mapping&&original.claim.premiseIds.includes(mapping.priorClaimId),'explicit reconstructed premise required');
+        const peer=collective.claims.find(c=>c.claimId===mapping.priorClaimId);
+        effective=Boolean(peer?.eligibleForAdvisoryUse&&s.usableAsReproducedClaim&&v.usableAsReproducedClaim);
+      }else{
+        // A different atomic fact from the same task may clarify its result,
+        // but may not masquerade as a second independent calculation.
+        check(support.claim.taskId===target.claim.taskId&&support.claim.toolId===target.claim.toolId&&support.claim.factKey!==target.claim.factKey&&support.claim.asOf===target.claim.asOf&&support.claim.endInclusive===target.claim.endInclusive&&support.claim.selector===target.claim.selector&&support.claim.premiseIds.length===0&&!lineage.some(l=>l.newClaimId===e.supportClaimId),'complementary atomic fact required');
+        effective=s.usableAsReproducedClaim&&v.usableAsReproducedClaim;
+      }
+      reason=effective?'REVIEWER_WITHDRAWAL_WITH_REPRODUCED_SUPPORT':'CURRENT_SUPPORT_UNAVAILABLE';
+    }
+    decisions.set(e.objectionId,{...e,effective,reason});ids.add(e.eventId);
+  }
+  const effectiveReviews=reviews.map(r=>decisions.get(r.eventId)?.effective?{...r,decision:'ACCEPT',reason:'RECALCULATION_REVIEWED'}:r);
+  const updated=readCollectiveKnowledgeRevalidation(state,owner,previous,current,fresh,lineage,effectiveReviews,actor,at);
+  const disputes=prior.disputes.map(d=>{
+    const settlement=decisions.get(d.objectionId)??null;
+    return {...d,settlement,resolved:settlement?.effective===true,
+      status:settlement?.effective?'WITHDRAWN_WITH_REPRODUCED_SUPPORT':settlement?.decision==='DECLARE_IMPASSE'?'IMPASSE_RECORDED':settlement?'WITHDRAWAL_SUPPORT_UNAVAILABLE':d.status};
+  });
+  const unresolved=disputes.filter(d=>!d.resolved);
+  const claims=updated.claims.map(c=>{
+    const blockingObjectionIds=unresolved.filter(d=>d.affectedClaimIds.includes(c.claimId)).map(d=>d.objectionId);
+    return {claimId:c.claimId,status:blockingObjectionIds.length?'DISPUTE_REVIEW_REQUIRED':c.status,blockingObjectionIds,
+      eligibleForAdvisoryUse:!blockingObjectionIds.length&&c.eligibleForAdvisoryUse};
+  });
+  return {schemaVersion:1,registryId:state.registryId,currentRegistryId:fresh.registryId,registryRevision:fresh.revision,actor,generation:prior.generation,financialRevision:prior.financialRevision,observedAt:at,
+    status:unresolved.length?'UNRESOLVED_DISPUTES':updated.status,disputes,claims,unresolvedCount:unresolved.length,
+    resolvedCount:disputes.length-unresolved.length,impasseCount:unresolved.filter(d=>d.status==='IMPASSE_RECORDED').length,
+    fixtureOnly:true,identityVerified:false,authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,externalEvidenceVerified:false,independentAlgorithm:false,executed:false,persisted:false};
+}

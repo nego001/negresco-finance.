@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -923,4 +923,59 @@ test('dispute view rejects outsider access and does not fabricate a conflict fro
  const f=collectiveFixture(),v=dispute(f,[peerReview(f,'claim1',{decision:'ABSTAIN',reason:'REVIEW_INCOMPLETE'})]);
  assert.equal(v.unresolvedCount,0);assert.equal(v.status,'COLLECTIVE_REVIEW_OPEN');
  assert.throws(()=>dispute(f,[],[],'auditor'),RangeError);
+});
+
+function settlementFixture(){
+ const f=collectiveFixture();
+ declare(f.fresh,{id:'opening',factKey:'openingCents',value:20000});elink(f.fresh,'opening','nextProof0');
+ const o=objection(f,'INSUFFICIENT_SUPPORT'),r=disputeReply(f,o);
+ const e={eventId:'settle1',objectionId:o.eventId,replyId:r.eventId,reviewer:'cto',at:f.fresh.b.observedAt,
+ registryId:f.fresh.registry.registryId,registryRevision:f.fresh.registry.revision,generation:2,decision:'WITHDRAW_AFTER_REVIEW',supportClaimId:'opening',supportEvidenceId:'nextProof0'};
+ return {f,o,r,e};
+}
+const settlement=(f,reviews,replies,events=[],actor='cto')=>readKnowledgeDisputeSettlement(f.prior.registry,user,f.prior.b,f.fresh.b,f.fresh.registry,f.lineage,reviews,replies,events,actor,f.fresh.b.observedAt);
+test('settlement retains historical objection and permits explicit reviewer withdrawal with current complementary fact',()=>{
+ const {f,o,r,e}=settlementFixture(),v=settlement(f,[o,peerReview(f,'derived')],[r],[e]);
+ assert.equal(v.resolvedCount,1);assert.equal(v.unresolvedCount,0);assert.equal(v.disputes[0].reason,'INSUFFICIENT_SUPPORT');
+ assert.equal(v.disputes[0].settlement.reviewer,'cto');assert.equal(v.disputes[0].status,'WITHDRAWN_WITH_REPRODUCED_SUPPORT');
+ assert.equal(v.status,'COLLECTIVE_ADVISORY_REVIEW_COMPLETE');assert.equal(v.claims[2].eligibleForAdvisoryUse,true);
+ assert.equal(v.independentAlgorithm,false);assert.equal(v.financialRecommendationApproved,false);assert.equal(o.decision,'CONTEST');
+});
+test('settlement requires original reviewer and exact reply revision and unique event',()=>{
+ const {f,o,r,e}=settlementFixture();
+ for(const patch of [{reviewer:'finance'},{replyId:'wrong'},{registryRevision:0},{generation:1},{at:0},{eventId:o.eventId},{supportClaimId:'new1'},{supportEvidenceId:'left-proof'}]){
+  assert.throws(()=>settlement(f,[o],[r],[{...e,...patch}]),RangeError);
+ }
+ assert.throws(()=>settlement(f,[o],[r],[e,{...e,eventId:'other'}]),RangeError);
+ assert.throws(()=>settlement(f,[o],[],[e]),RangeError);
+});
+test('settlement preserves unresolved impasse and dependent blocks',()=>{
+ const {f,o,r,e}=settlementFixture(),v=settlement(f,[o,peerReview(f,'derived')],[r],[{...e,decision:'DECLARE_IMPASSE',supportClaimId:null,supportEvidenceId:null}]);
+ assert.equal(v.impasseCount,1);assert.equal(v.resolvedCount,0);assert.equal(v.claims[2].eligibleForAdvisoryUse,false);
+ assert.equal(v.claims[1].eligibleForAdvisoryUse,true);
+});
+test('settlement refuses external authenticity and changed scope withdrawals',()=>{
+ for(const reason of ['SOURCE_AUTHENTICITY','SCOPE_MISMATCH']){
+  const {f,r,e}=settlementFixture(),o=objection(f,reason);
+  assert.throws(()=>settlement(f,[o],[r],[e]),RangeError);
+ }
+});
+test('settlement can withdraw premise objection only with explicit already reviewed premise',()=>{
+ const f=collectiveFixture(),o=objection(f,'ASSUMPTION_DISPUTE','derived'),r=disputeReply(f,o);
+ const e={eventId:'settle2',objectionId:o.eventId,replyId:r.eventId,reviewer:'cto',at:f.fresh.b.observedAt,registryId:f.fresh.registry.registryId,registryRevision:f.fresh.registry.revision,generation:2,decision:'WITHDRAW_AFTER_REVIEW',supportClaimId:'new1',supportEvidenceId:'nextProof0'};
+ assert.equal(settlement(f,[o],[r],[e]).resolvedCount,0);
+ const v=settlement(f,[peerReview(f,'claim1'),o],[r],[e]);
+ assert.equal(v.resolvedCount,1);assert.equal(v.claims[2].eligibleForAdvisoryUse,true);
+});
+test('settlement loses effectiveness when current evidence is corrupted',()=>{
+ const {f,o,r,e}=settlementFixture();
+ f.fresh.b.evidence[0].result.facts[0].value=999;
+ const v=settlement(f,[o],[r],[e]);assert.equal(v.resolvedCount,0);assert.equal(v.unresolvedCount,1);
+ assert.equal(v.disputes[0].status,'WITHDRAWAL_SUPPORT_UNAVAILABLE');assert.equal(v.claims[0].eligibleForAdvisoryUse,false);
+});
+test('settlement rejects unrelated complementary fact and does not mutate historical events',()=>{
+ const {f,o,r,e}=settlementFixture(),before=JSON.stringify({f,o,r,e});
+ const v=settlement(f,[o],[r],[e]);v.disputes[0].settlement.reason='fake';assert.equal(JSON.stringify({f,o,r,e}),before);
+ assert.throws(()=>settlement(f,[o],[r],[{...e,supportClaimId:'new2',supportEvidenceId:'nextProof1'}]),RangeError);
+ assert.throws(()=>settlement(f,[o],[r],[e],'auditor'),RangeError);
 });
