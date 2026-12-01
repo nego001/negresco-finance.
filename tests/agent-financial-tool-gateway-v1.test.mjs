@@ -555,7 +555,7 @@ test('null engine result remains unknown even when a valid evidence link exists'
  assert.equal(er(f).claims[0].status,'SOURCE_VALUE_UNKNOWN');assert.equal(er(f).claims[0].usableAsReproducedClaim,false);
 });
 test('incompatible units, source coordinates and foreign task references reject links',()=>{
- for(const patch of [{unit:'COUNT'},{endInclusive:null},{selector:'other'},{factKey:'not-a-fact'}]){
+ for(const patch of [{unit:'COUNT'},{endInclusive:null},{selector:'other'},{factKey:'nonexistent'}]){
   const f=epistemic();declare(f,patch);assert.throws(()=>elink(f),RangeError);
  }
  const f=epistemic();declare(f);assert.throws(()=>elink(f,'claim1','right-proof'),RangeError);
@@ -599,7 +599,7 @@ test('invalid data, duplicate IDs and revoked context fail closed',()=>{
 });
 test('journal replay and detached views prevent malformed or accidental mutation',()=>{
  const f=epistemic();declare(f);elink(f);const v=er(f);v.claims[0].premiseIds.push('fake');v.claims[0].source.engine='fake';
- assert.deepEqual(er(f).claims[0].premiseIds,[]);assert.equal(er(f).claims[0].source.engine,'financial-cash-flow-v1');
+ assert.deepEqual(er(f).claims[0].premiseIds,[]);assert.equal(er(f).claims[0].source.engine,'financial-advanced-cash-flow-v1');
  assert.throws(()=>readEpistemicRegistry({...f.registry,events:[{...f.registry.events[0],actor:'cto'},f.registry.events[1]]},user,f.b,'cto',f.b.observedAt),RangeError);
  assert.throws(()=>changeEpistemicRegistry(f.registry,user,f.b,{expectedRevision:0,event:{action:'RETRACT',eventId:'stale',actor:'finance',at:f.b.observedAt,claimId:'claim1',reason:'ERROR'}}),RangeError);
 });
