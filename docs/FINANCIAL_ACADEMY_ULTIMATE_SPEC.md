@@ -43,11 +43,52 @@ Criar perfis e economias fictícias versionadas; saldo, faturas, renda, despesas
 
 Projetos integradores: orçamento mensal com reconciliação; plano de quitação com alternativas; reserva e meta sob interrupção de renda; comparação de propostas com custo total e calendário; plano financeiro anual fictício. Rubricas transparentes, entregas por etapas, correção, revisão e portfólio exportável após autorização. Certificado interno de conclusão, verificável no escopo do app quando implementado, sem alegar reconhecimento externo.
 
+### 5.R — Reality-Adaptive Learning Engine (AI-11.A06.R / AI-11.A08.R)
+
+**Requisito explícito do usuário: ensinar a partir da realidade individual e admitir que a situação pode mudar de repente.** A Academy não deve oferecer apenas uma trilha fixa ou exemplos genéricos. Deve relacionar competências e atividades com necessidades atuais, respeitando objetivos, renda, calendário, compromissos, reservas, dependentes declarados, disponibilidade de estudo e preferências. Não inferir renda, emprego, dependentes, saúde, caráter ou necessidades não informadas.
+
+#### Modos de aprendizagem e origem dos dados
+
+- **Genérico:** sem acesso ao perfil financeiro, casos inteiramente fictícios e conteúdo completo disponível.
+- **Contextual manual:** o usuário informa voluntariamente faixas, valores, datas ou objetivos para construir um exercício. Não presumir que sejam saldos reais nem persistir sem autorização.
+- **Personalizado conectado:** após gates de produção e consentimento específico, usar uma projeção local de leitura mínima do livro financeiro e do perfil FIN-06. Campos autorizados, proveniência, data de referência, versão e validade explícitas. Não compartilhar dados com professor remoto por padrão. Separar autorização de aprendizado, memória e notificações; revogação impede novas consultas e elimina contexto derivado conforme política de retenção.
+- Cada caso aplicado usa uma cópia isolada, versionada e imutável das premissas, com rótulo DADO DECLARADO, REGISTRO, ESTIMATIVA, HIPÓTESE ou DESCONHECIDO. Ausência de dados nunca significa zero. Não reutilizar um snapshot vencido como situação atual. Não usar extrato, identificador bancário ou informação sensível em exercícios exportados sem autorização específica.
+- Enquanto gates não estiverem fechados, implementar e testar somente com fixtures sintéticas. A realidade do usuário é objetivo futuro de integração, não autorização para acessar ou gravar dados reais agora.
+
+#### Mudanças e replanejamento contínuo
+
+O sistema deve lidar com mudança de emprego, fim de contrato, redução ou aumento de renda, salário atrasado, despesa inesperada, mudança de moradia, aumento de preço, novas dívidas, alteração de metas, quitação de obrigações e recuperação de renda. Mudanças entram por edição explícita, evento financeiro reconciliado ou integração autorizada; não inferir desemprego de um salário ausente, nem presumir quando o dinheiro entrará.
+
+1. Detectar a alteração material comparando versões de perfil e eventos, incluindo correção retroativa, dado vencido, revogação e mudança de preferência. Não vigiar continuamente sem infraestrutura e consentimento.
+2. Identificar quais projeções, exemplos, metas educacionais e recomendações dependem do campo modificado. Invalidar seletivamente o contexto obsoleto; preservar histórico e evidência pedagógica válida.
+3. Recalcular usando os motores determinísticos INT-01 a INT-10 e cenários base/adverso com premissas explícitas. Priorizar essenciais e segurança quando houver insuficiência; não inventar probabilidades ou previsões de emprego.
+4. Propor atualização da trilha e exercícios pertinentes à realidade atual, com explicação da mudança, alternativas e opção de manter a trilha original. Ajustar carga de estudo e notificações às preferências. Não bloquear aprendizado nem penalizar XP, nota, sequência ou competência por renda reduzida, dívida ou imprevisto.
+5. Sessão de avaliação em curso fica vinculada ao snapshot original, com aviso de desatualização e possibilidade de reinício voluntário; nunca alterar gabarito ou nota retroativamente por mudança de renda. Nova sessão utiliza cenário atualizado. Alertas urgentes ficam separados da avaliação pedagógica.
+6. Registrar motivo, campos alterados, versão de contexto e decisão pedagógica com minimização. Permitir revisão, desfazer preferências, optar pelo modo genérico, pausar e excluir contexto conforme consentimento. Mudanças repetidas são deduplicadas; avisos não devem criar ansiedade.
+
+#### Exemplos de jornadas dinâmicas (valores fictícios)
+
+| Situação declarada | Foco sugerido da Academy |
+| --- | --- |
+| Estudante ou aprendiz com renda e contrato finito | Orçamento, faturas após o fim do contrato, reserva, alternativas de compra e planejamento de estudo/trabalho |
+| Renda interrompida de forma inesperada | Liquidez, despesas essenciais, vencimentos, negociação e cenários sem nova renda garantida |
+| Nova renda confirmada ou mudança de salário | Reavaliar compromissos e metas com a nova base, sem presumir aumento permanente |
+| Emergência ou despesa extraordinária | Uso planejado da reserva, alternativas e recomposição progressiva |
+| Aumento de fatura ou dívida | Compreender origem, custo, calendário e possibilidades de reorganização |
+| Renda variável | Cenários conservadores e comparação de períodos, sem tratar média como garantia |
+| Situação estabilizada | Metas de longo prazo, patrimônio, investimentos educacionais e prevenção de riscos |
+
+O aluno aprende com o problema que está enfrentando hoje e com contrafactuais seguros para o amanhã. O professor explica o que mudou, por que o plano mudou e quais dados faltam. A realidade financeira é contexto de ensino, não critério de mérito. Usar a equipe existente: Helena e Lívia analisam orçamento/metas, Gabriel e Beatriz explicam crédito, Bianca datas, Otávio reconciliação e Raul privacidade; Nilo coordena. Cada fala e notificação identifica o agente emissor. Não prometer ação automática nem atribuir culpa.
+
+#### Gates específicos
+
+AI-11.A06.R: contrato de contexto e revisão por evento, campos e consentimento, proveniência, versão, validade, lacunas, invariância de domínio e replanejamento explicável. AI-11.A08.R: snapshots isolados e cenários dinâmicos, testes de interrupção de renda, emergência, recuperação, reversão, conflito de fontes, mudanças concorrentes, dado vencido e sessão em andamento. AI-11.A09: tutoria fundamentada no contexto permitido. AI-11.A11: persistência e exclusão autorizadas após gates. AI-11.A12: QA de correção, não penalização, isolamento, vazamento, consentimento, notificações e desempenho. Nenhuma mudança no livro financeiro causada por aula ou simulação.
+
 ## 6. Professor financeiro e equipe de 17 agentes
 
 Nilo coordena aprendizagem, explica, propõe trilhas e seleciona especialistas. Helena ensina orçamento e projeções; Lívia metas/reservas; Beatriz cartões; Gabriel crédito/dívidas; Arthur investimentos; Cecília recorrências; Bianca calendário; Valentina/Yasmin compras, preços e ofertas; Caio consumo gamer; Isabela Open Finance; Enzo pagamentos; Clara documentos; Otávio auditoria; Raul segurança; Dante revisa qualidade técnica e ferramentas. Nenhum novo agente obrigatório.
 
-Tutoria socrática com explicações em profundidade escolhida, exemplos diferentes, exercícios gerados e revisados, correção de dúvidas, referência ao conteúdo da aula e retomada de assunto. Sala de aula multiagente com perspectivas distintas e fatos verificados; nome/foto/cargo de cada emissor e notificações individuais conforme AI-10.N/INT-14.N. Personality Studio aplicado à apresentação do professor sem alterar rubricas, respostas corretas ou rigor. Modelos de linguagem substituíveis, opcionalmente remotos com consentimento, sem envio de dados financeiros reais para exercícios, sem acesso a gabaritos restritos durante prova. Fallback offline com conteúdo e feedback previamente validado. Não simular consulta de especialista inexistente.
+Tutoria socrática com explicações em profundidade escolhida, exemplos diferentes, exercícios gerados e revisados, correção de dúvidas, referência ao conteúdo da aula e retomada de assunto. Sala de aula multiagente com perspectivas distintas e fatos verificados; nome/foto/cargo de cada emissor e notificações individuais conforme AI-10.N/INT-14.N. Personality Studio aplicado à apresentação do professor sem alterar rubricas, respostas corretas ou rigor. Modelos de linguagem substituíveis, opcionalmente remotos com consentimento, sem envio de dados financeiros reais a modelos externos por padrão; contexto local real somente com autorização e gates aprovados, sem acesso a gabaritos restritos durante prova. Fallback offline com conteúdo e feedback previamente validado. Não simular consulta de especialista inexistente.
 
 ## 7. Gamificação e experiência
 
@@ -65,8 +106,10 @@ UI planejada: caminho por unidades, central de revisão, sala de aula, bibliotec
 | AI-11.A04 | Sessões, dicas e correção | Máquina de estados, retomada, feedback, rubricas, revisão e separação estudo/prova |
 | AI-11.A05 | Domínio e diagnóstico | Evidências por competência, incerteza, transferência e prevenção de XP repetido |
 | AI-11.A06 | Revisão espaçada e adaptação | Agenda explicável, lacunas, preferências, escolha de dificuldade e revisão cumulativa |
+| AI-11.A06.R | Contexto de realidade e replanejamento | Consentimento, versão, validade, alterações materiais, nenhuma penalidade por imprevistos |
 | AI-11.A07 | Provas e projetos | Avaliação consistente, rubricas discursivas, contestação, portfólio e limites de integridade |
 | AI-11.A08 | Laboratório financeiro | Motores INT reutilizados, isolamento, cenários determinísticos, decisões ramificadas |
+| AI-11.A08.R | Laboratório de realidade dinâmica | Snapshots e cenários versionados, eventos repentinos, recálculo, separação absoluta do livro financeiro |
 | AI-11.A09 | Professor e especialistas | Ferramentas tipadas, conteúdo validado, autoria, memória consentida e fallback |
 | AI-11.A10 | Gamificação e progresso | XP com limites, metas opcionais, sem incentivo a gastos, acessibilidade |
 | AI-11.A11 | Persistência, privacidade e relatórios | Migração, armazenamento cifrado quando gate permitir, exclusão, conflitos, offline, exportação autorizada |
