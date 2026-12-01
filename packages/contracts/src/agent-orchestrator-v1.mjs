@@ -52,7 +52,7 @@ function refresh(s,now){
 }
 function eventShape(e){
   check(plain(e)&&data(e,'action')&&data(e,'at')&&time(e.at)&&data(e,'eventId')&&id(e.eventId),'invalid event');
-  const fields={START:['taskId','attemptId','versions'],REPORT:['taskId','attemptId','outcome','evidenceId','failure'],
+  const fields={START:['taskId','attemptId','versions'],REPORT:['taskId','attemptId','outcome','evidenceId','failure','versions'],
     TICK:[],PAUSE:['reason'],RESUME:['versions'],CANCEL:['reason'],REPLAN:['request','versions']};
   check(typeof e.action==='string'&&own(fields,e.action)&&exact(e,['action','at','eventId',...fields[e.action]]),'invalid event fields');
   return e;
@@ -61,7 +61,7 @@ function apply(s,e){
   eventShape(e);check(e.at>=s.lastAt&&!s.eventIds.has(e.eventId),'nonmonotonic or duplicate event');
   s.eventIds.add(e.eventId);refresh(s,e.at);
   const terminal=['CANCELLED','EXPIRED'].includes(s.mode);
-  check(!terminal,'run is terminal');
+  check(!terminal||(s.mode==='EXPIRED'&&e.action==='TICK'),'run is terminal');
   if(e.action==='CANCEL'){
     check(reasons.includes(e.reason)&&e.reason!=='USER_PAUSED','invalid cancellation reason');
     s.mode='CANCELLED';
@@ -72,11 +72,11 @@ function apply(s,e){
   }else if(e.action==='RESUME'){
     check(s.mode==='PAUSED'&&sameVersions(sourceVersions(e.versions),s.versions),'resume needs current versions');s.mode='OPEN';
   }else if(e.action==='REPLAN'){
-    check(!running(s).length,'settle or timeout active attempts first');
     const p=requestFor(e.request,s.owner);
     check(p.planId===s.plan.planId&&p.sessionId===s.plan.sessionId&&p.asOf>=s.plan.asOf,'replan identity mismatch');
     const next=sourceVersions(e.versions);
     check(next.context>=s.versions.context&&next.longTerm>=s.versions.longTerm&&(s.versions.financial===null||next.financial===null||next.financial>=s.versions.financial),'version rollback');
+    check(!running(s).length||!sameVersions(next,s.versions),'settle active attempts or declare changed context');
     check(s.generation<8,'replan limit');
     s.generation++;s.plan=p;s.versions=next;s.tasks=initial(p); // invalidate ALL old results conservatively.
   }else if(e.action==='START'){
@@ -91,6 +91,7 @@ function apply(s,e){
     s.attemptIds.add(e.attemptId);s.units+=spec.estimatedUnits;t.attempts++;t.status='ACTIVE_ATTEMPT';
     t.attemptId=e.attemptId;t.startedAt=e.at;t.evidenceId=null;t.failure=null;
   }else if(e.action==='REPORT'){
+    check(sameVersions(sourceVersions(e.versions),s.versions),'stale report context');
     const t=s.tasks.find(x=>x.id===e.taskId);
     check(t?.status==='ACTIVE_ATTEMPT'&&t.attemptId===e.attemptId,'stale or inactive attempt');
     if(e.outcome==='SUCCESS'){
@@ -132,6 +133,6 @@ export function readOrchestration(state,owner,asOf){
   const status=s.mode!=='OPEN'?s.mode:allReported?'ALL_RESULTS_REPORTED':s.plan.status==='NEEDS_CONFIRMATION'?'NEEDS_CONFIRMATION':s.plan.status==='LIMIT_EXCEEDED'?'LIMIT_EXCEEDED':possible?'IN_PROGRESS_CONTRACT':'PARTIAL_OR_BLOCKED';
   const capacity=Math.max(0,s.plan.request.limits.maxParallel-running(s).length);
   const ready=s.mode==='OPEN'&&['PLAN_READY','PARTIAL_PLAN'].includes(s.plan.status)?s.tasks.filter(t=>['READY','RETRY_PENDING'].includes(t.status)&&s.units+s.plan.tasks.find(x=>x.id===t.id).estimatedUnits<=s.policy.maxLifetimeUnits).slice(0,capacity).map(t=>t.id):[];
-  return {schemaVersion:1,revision:state.revision,generation:s.generation,planId:s.plan.planId,sessionId:s.plan.sessionId,status,asOf,versions:s.versions,counts,tasks:s.tasks.map(t=>({...t,evidenceVerified:false})),readyTaskIds:ready,usedEstimatedUnits:s.units,maxLifetimeUnits:s.policy.maxLifetimeUnits,
+  return {schemaVersion:1,revision:state.revision,generation:s.generation,planId:s.plan.planId,sessionId:s.plan.sessionId,status:status==='IN_PROGRESS_CONTRACT'&&!ready.length&&!running(s).length?'PARTIAL_OR_BLOCKED':status,asOf,versions:s.versions,counts,tasks:s.tasks.map(t=>({...t,evidenceVerified:false})),readyTaskIds:ready,usedEstimatedUnits:s.units,maxLifetimeUnits:s.policy.maxLifetimeUnits,
     progress:{reportedSuccess:counts.REPORTED_SUCCESS??0,total:s.tasks.length,verifiedSuccess:0},authorizationGranted:false,executed:false,persisted:false};
 }
