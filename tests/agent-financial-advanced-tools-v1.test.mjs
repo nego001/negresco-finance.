@@ -84,6 +84,10 @@ test('goal liquidity remains gated until its cash baseline is reproduced',()=>{
  const c=createEvidence(b,cash);assert.equal(c.status,'EVIDENCE_CREATED');b.evidence.push(c.evidence);
  event('REPORT',{taskId:cash.taskId,attemptId:'a1',outcome:'SUCCESS',evidenceId:cash.evidenceId,failure:null,versions});
  event('START',{taskId:goal.taskId,attemptId:'a2',versions});
+ // Divergent shared data cannot be hidden behind the same revision.
+ b.bindings[0].snapshot.input.accounts[0].openingCents=150000;
+ assert.equal(createEvidence(b,goal).status,'REJECTED');
+ b.bindings[0].snapshot.input.accounts[0].openingCents=100000;
  const g=createEvidence(b,goal);assert.equal(g.status,'EVIDENCE_CREATED');assert.equal(values(g.evidence.result).selectedGoalContributedCents,10000);
  assert.deepEqual(g.evidence.binding.dependencyEvidenceIds,['cash-proof']);
  b.evidence.push(g.evidence);event('REPORT',{taskId:goal.taskId,attemptId:'a2',outcome:'SUCCESS',evidenceId:goal.evidenceId,failure:null,versions});
