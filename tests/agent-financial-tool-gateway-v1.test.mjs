@@ -7,6 +7,7 @@ import {createAgentChannel,appendAgentSignal} from '../packages/contracts/src/ag
 import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contracts/src/agent-evidence-exchange-v1.mjs';
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
+import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -444,4 +445,72 @@ test('wrong tool assignment, unit mismatch and malformed history are rejected',(
  f.case=createInvestigationCase(user,unit,ib(f),f.caseAt);assert.throws(()=>il(f),RangeError);
  const g=investigation();il(g);const v=iv(g);v.hypotheses[0].predicate.threshold=0;assert.equal(iv(g).hypotheses[0].predicate.threshold,6000);
  assert.throws(()=>readInvestigationCase({...g.case,events:[{...g.case.events[0],actor:'auditor'}]},user,ib(g),'cto',g.caseAt),RangeError);
+});
+
+function quantitative(rightTool='CASH_FLOW_PROJECTION',patch=()=>{},leftTool='CASH_FLOW_PROJECTION'){
+ const l=fixture(leftTool),r=fixture(rightTool);
+ patch(r);
+ const rightTask=r.q.taskId.replace('o1:','o2:');
+ const plan={...l.plan,depth:'STANDARD',objectives:[l.plan.objectives[0],{...r.plan.objectives[0],id:'o2'}]};
+ const ctx=changeAgentContext(createAgentContext(user,date),user,{action:'OPEN',expectedRevision:0,date,session:{id:'s1',mode:'TEAM',agentIds:[...new Set(['cto',definitions[leftTool][1],definitions[rightTool][1]])],openedOn:date,validThrough:date}});
+ const b={owner:user,orchestration:createOrchestration(plan,versions,runtimePolicy,0),contextState:ctx,currentVersions:{...versions},observedAt:100,bindings:[
+ {taskId:l.q.taskId,snapshot:l.snapshot,request:l.q,access:l.access},
+ {taskId:rightTask,snapshot:r.snapshot,request:{...r.q,taskId:rightTask},access:{...r.access,taskId:rightTask}}],evidence:[]};
+ const left={taskId:l.q.taskId,evidenceId:'left-proof'},right={taskId:rightTask,evidenceId:'right-proof'};
+ for(const [i,t] of [left,right].entries()){startEvidence(b,t,'quant'+i);const proof=createEvidence(b,t);assert.equal(proof.status,'EVIDENCE_CREATED');b.evidence.push(proof.evidence);reportEvidence(b,t,'quant'+i);}
+ return {b,left,right};
+}
+function compareQuant(f,leftKey='closingCents',rightKey=leftKey,grantPatch={}){
+ const request={owner:user,actor:'cto',left:{...f.left,factKey:leftKey},right:{...f.right,factKey:rightKey}};
+ const grant={...request,sessionId:'s1',planId:'p1',generation:1,contextRevision:1,longTermRevision:2,financialRevision:5,observedAt:f.b.observedAt,consent:true,...grantPatch};
+ return reconcileQuant(f.b,request,grant);
+}
+test('quantitative reconciliation reproduces identical same-engine facts without claiming independence',()=>{
+ const f=quantitative(),v=compareQuant(f);
+ assert.equal(v.status,'REPRODUCED_AGREEMENT');assert.equal(v.left.value,5000);assert.equal(v.right.value,5000);
+ assert.equal(v.delta,0);assert.equal(v.chosenResult,null);assert.equal(v.independentAlgorithm,false);assert.equal(v.authorizationGranted,false);
+});
+test('different ledger inputs are reported as scenario differences even at equal snapshot revision',()=>{
+ const f=quantitative('CASH_FLOW_PROJECTION',r=>{r.snapshot.input.accounts[0].openingCents=20000});
+ const v=compareQuant(f);assert.equal(v.status,'SCENARIO_DIFFERENCE');assert.equal(v.delta,10000);
+ assert.deepEqual(v.changedInputFields,['accounts']);assert.equal(v.left.financialRevision,v.right.financialRevision);assert.equal(v.chosenResult,null);
+});
+test('different assumptions do not become agreement merely because the selected number is equal',()=>{
+ const f=quantitative('CASH_FLOW_PROJECTION',r=>{r.snapshot.input.includeGoalPlan=false;r.snapshot.input.reservations=[]});
+ const v=compareQuant(f,'openingCents');assert.equal(v.delta,0);assert.equal(v.status,'SCENARIO_DIFFERENCE');assert.deepEqual(v.changedInputFields,['reservations']);
+});
+test('different projection horizons block direct comparison',()=>{
+ const f=quantitative('CASH_FLOW_PROJECTION',r=>{r.snapshot.input.cashFlowDays=30});
+ const v=compareQuant(f);assert.equal(v.reason,'PERIOD_MISMATCH');assert.equal(v.status,'INCOMPARABLE');assert.equal(v.delta,null);
+});
+test('different numeric units cannot be subtracted',()=>{
+ const f=quantitative(),v=compareQuant(f,'closingCents','unresolvedCount');
+ assert.equal(v.reason,'UNIT_MISMATCH');assert.equal(v.delta,null);assert.equal(v.left.currency,'BRL');assert.equal(v.right.currency,null);
+});
+test('same currency does not make unrelated financial metrics comparable',()=>{
+ const f=quantitative(),v=compareQuant(f,'openingCents','closingCents');
+ assert.equal(v.reason,'METRIC_OR_SUBJECT_MISMATCH');assert.equal(v.delta,null);
+});
+test('different confirmed card subjects cannot be compared as one card balance',()=>{
+ const f=quantitative('CARD_REVIEW',r=>{r.plan.objectives[0].parameters.cardId.value='other'},'CARD_REVIEW');
+ const v=compareQuant(f,'outstandingCents');
+ assert.equal(v.reason,'METRIC_OR_SUBJECT_MISMATCH');assert.equal(v.delta,null);
+});
+test('tampered evidence and invalid numeric facts fail without disclosing numeric output',()=>{
+ const f=quantitative();f.b.evidence[1].result.facts[0].value=999;
+ const v=compareQuant(f);assert.equal(v.status,'EVIDENCE_UNAVAILABLE');assert.equal(v.left,null);assert.equal(v.right,null);
+ const g=quantitative();assert.equal(compareQuant(g,'nonexistent').reason,'NUMERIC_FACT_REQUIRED');
+ assert.equal(compareQuant(g,'firstUnreservedDeficitDate').reason,'NUMERIC_FACT_REQUIRED');
+});
+test('comparison binds explicit consent, exact facts, observation and revisions',()=>{
+ const f=quantitative();
+ for(const patch of [{consent:false},{left:{...f.left,factKey:'openingCents'}},{observedAt:99},{generation:2},{financialRevision:4},{actor:'finance'}])assert.throws(()=>compareQuant(f,'closingCents','closingCents',patch),RangeError);
+});
+test('revoked session and stale financial source prevent comparison',()=>{
+ const f=quantitative();f.b.currentVersions.financial=6;assert.equal(compareQuant(f).status,'EVIDENCE_UNAVAILABLE');
+ const g=quantitative();g.b.contextState=changeAgentContext(g.b.contextState,user,{action:'CLOSE',expectedRevision:1,date,sessionId:'s1'});assert.equal(compareQuant(g).status,'EVIDENCE_UNAVAILABLE');
+});
+test('comparison does not mutate evidence and returns detached numeric projections',()=>{
+ const f=quantitative(),before=JSON.stringify(f),v=compareQuant(f);v.left.value=999;v.changedInputFields.push('fake');
+ assert.equal(JSON.stringify(f),before);assert.equal(compareQuant(f).left.value,5000);
 });
