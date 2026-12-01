@@ -1,4 +1,5 @@
 import {Worker} from 'node:worker_threads';
+import {freemem} from 'node:os';
 import {performance} from 'node:perf_hooks';
 import {readCognitiveExecutionGovernance,readMetacognitiveIntelligence,readEpistemicRegistry} from './agent-epistemic-registry-v1.mjs';
 const check=(ok,msg)=>{if(!ok)throw new RangeError(msg)};
@@ -76,4 +77,65 @@ export async function runGovernedCognitiveFixture(state,owner,previous,rounds,li
  const batch=await runCognitiveFixtureBatch([{operation:'COMPARE_CENTS',values:claims.map(c=>c.value)}],{maxConcurrent:1,timeoutMs:Math.min(timeoutMs,r.deadline-at)},signal);
  return {schemaVersion:1,reservationId:r.reservationId,claimId:r.claimId,registryId:governance.registryId,registryRevision:governance.registryRevision,
   runtime:batch.results[0],governanceJournalChanged:false,advisoryEligibilityChanged:false,receiptAuthenticityVerified:false,fixtureOnly:true,financialRecommendationApproved:false,bankVerified:false};
+}
+
+// AI-05.4F.13: bounded priority scheduler with sampled host memory admission.
+// Retry only deterministic comparisons that timed out or failed; never retry
+// cancellation, deferment, or probes. A completed result is locally checked,
+// not an authenticated receipt or proof of external financial truth.
+export async function scheduleCognitiveFixtureJobs(jobs,policy,signal){
+ check(exact(policy,['maxConcurrent','timeoutMs','retryTimeoutMs','maxRetries','maxBatchMs','minFreeBytes','parallelFreeBytes'])&&
+ boundedInt(policy.maxConcurrent,1,2)&&boundedInt(policy.timeoutMs,1,10000)&&boundedInt(policy.retryTimeoutMs,policy.timeoutMs,10000)&&
+ boundedInt(policy.maxRetries,0,1)&&boundedInt(policy.maxBatchMs,1,60000)&&
+ boundedInt(policy.minFreeBytes,0,Number.MAX_SAFE_INTEGER)&&boundedInt(policy.parallelFreeBytes,policy.minFreeBytes,Number.MAX_SAFE_INTEGER),'invalid scheduler policy');
+ check(signal===undefined||signal instanceof AbortSignal,'invalid cancellation signal');
+ check(Array.isArray(jobs)&&jobs.length>=1&&jobs.length<=8&&Reflect.ownKeys(jobs).length===jobs.length+1,'invalid scheduled jobs');
+ const ids=new Set(),pending=[],results=new Array(jobs.length),dispatchOrder=[],memorySamples=[];
+ for(let i=0;i<jobs.length;i++){
+  const slot=Object.getOwnPropertyDescriptor(jobs,String(i));check(slot?.enumerable&&Object.hasOwn(slot,'value'),'invalid job slot');
+  const j=slot.value;
+  check(exact(j,['jobId','priority','job'])&&typeof j.jobId==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(j.jobId)&&!ids.has(j.jobId)&&boundedInt(j.priority,0,3),'invalid scheduled job');
+  ids.add(j.jobId);pending.push({jobId:j.jobId,priority:j.priority,job:normalize(j.job),index:i,attempts:[]});
+ }
+ const config={...policy},started=performance.now();
+ const availableMemory=()=>typeof process.availableMemory==='function'?process.availableMemory():freemem();
+ const finish=(j,status,result=null,localResultChecked=false)=>{results[j.index]={jobId:j.jobId,priority:j.priority,status,result,localResultChecked,attempts:j.attempts};};
+ let peak=0,startedCount=0;
+ while(pending.length){
+  if(signal?.aborted||performance.now()-started>=config.maxBatchMs){
+   const status=signal?.aborted?'CANCELLED':'BATCH_DEADLINE_EXCEEDED';
+   for(const j of pending.splice(0))finish(j,status);break;
+  }
+  const freeBytes=availableMemory();
+  const slots=freeBytes<config.minFreeBytes?0:freeBytes<config.parallelFreeBytes?1:config.maxConcurrent;
+  memorySamples.push({freeBytes,admittedSlots:slots});
+  if(!slots){for(const j of pending.splice(0))finish(j,'DEFERRED_MEMORY_PRESSURE');break;}
+  pending.sort((a,b)=>b.priority-a.priority||a.attempts.length-b.attempts.length||a.index-b.index);
+  const wave=pending.splice(0,slots);
+  peak=Math.max(peak,wave.length);
+  await Promise.all(wave.map(async j=>{
+   if(signal?.aborted){finish(j,'CANCELLED');return;}
+   const remaining=Math.floor(config.maxBatchMs-(performance.now()-started));
+   if(remaining<=0){finish(j,'BATCH_DEADLINE_EXCEEDED');return;}
+   const timeoutMs=Math.min(remaining,j.attempts.length?config.retryTimeoutMs:config.timeoutMs);
+   dispatchOrder.push({jobId:j.jobId,attempt:j.attempts.length+1});
+   const r=await runWorker(j.job,timeoutMs,signal);
+   if(r.workerStarted)startedCount++;
+   let status=r.status,verified=false;
+   if(status==='COMPLETED'){
+    const expected=j.job.operation==='COMPARE_CENTS'?{count:j.job.values.length,distinctCount:new Set(j.job.values).size,allEqual:j.job.values.every(v=>v===j.job.values[0])}:{probeCompleted:true};
+    verified=exact(r.result,Object.keys(expected))&&Object.keys(expected).every(k=>r.result[k]===expected[k]);
+    if(!verified)status='RESULT_MISMATCH';
+   }
+   j.attempts.push({status,timeoutMs,metrics:r.metrics,workerStarted:r.workerStarted,workerExited:r.workerExited});
+   if(['TIMED_OUT','WORKER_FAILED'].includes(status)&&j.job.operation==='COMPARE_CENTS'&&j.attempts.length<=config.maxRetries&&!signal?.aborted){pending.push(j);return;}
+   finish(j,status,verified?r.result:null,verified);
+  }));
+ }
+ return {schemaVersion:1,results,dispatchOrder,memorySamples,peakConcurrentSlots:peak,workersStarted:startedCount,
+  wallMs:performance.now()-started,completedCount:results.filter(r=>r.status==='COMPLETED').length,
+  allWorkersExited:results.every(r=>r.attempts.every(a=>a.workerExited)),
+  memorySignal:typeof process.availableMemory==='function'?'PROCESS_AVAILABLE_MEMORY':'OS_FREE_MEMORY',
+  memoryAdmissionIsNotHardRssLimit:true,deadlineIsCooperative:false,receiptAuthenticityVerified:false,independentAlgorithm:false,
+  fixtureOnly:true,executionAuthorized:false,financialRecommendationApproved:false,bankVerified:false,persisted:false};
 }
