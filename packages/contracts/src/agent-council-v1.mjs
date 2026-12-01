@@ -114,3 +114,89 @@ export function readAgentCouncil(state,owner,context,actor,at){
     ownHistory:coordinator?[]:s.responses.filter(r=>r.agentId===actor).map(r=>({...r})),
     fixtureOnly:true,identityVerified:false,opinionsGenerated:false,evidenceVerified:false,consensusEstablished:false,decisionAuthorized:false,authorizationGranted:false,executed:false,persisted:false};
 }
+
+
+// AI-05.3B: independent submissions are host-local sealed-by-projection
+// records. No encryption, verified identity, model independence, evidence
+// authorization or factual validation is implied. Do not expose raw state.
+const positions=['SUPPORT','OPPOSE','CONDITIONAL','ALTERNATIVE','ABSTAIN','NEED_DATA'];
+const reviewReasons=['RISK','TRADEOFF','METHOD','EVIDENCE_REVIEW','LIMITATION'];
+function refs(a,max){
+  const v=list(a,max,x=>{check(id(x),'invalid reference');return x;});
+  check(new Set(v).size===v.length,'duplicate reference');return v.sort();
+}
+function normalizeOpinion(o,c,actor){
+  check(exact(o,['id','agendaId','position','reason','assumptionIds','evidenceIds','alternativeId','recipients'])&&id(o.id)&&id(o.agendaId)&&positions.includes(o.position),'invalid opinion');
+  const a=c.agenda.find(a=>a.id===o.agendaId);
+  check(a?.agentIds.includes(actor),'opinion outside agenda');
+  const disposition=o.position==='ABSTAIN'?'ABSTAIN':o.position==='NEED_DATA'?'NEED_DATA':'READY';
+  const validReasons=disposition==='READY'?reviewReasons:disposition==='ABSTAIN'?['OUTSIDE_COMPETENCE','CONFLICT_OF_INTEREST','UNAVAILABLE','NO_POSITION']:['MISSING_EVIDENCE','MISSING_ASSUMPTION','INCONSISTENT_DATA'];
+  check(validReasons.includes(o.reason),'invalid opinion reason');
+  const assumptionIds=refs(o.assumptionIds,8),evidenceIds=refs(o.evidenceIds,8);
+  check(o.position==='ALTERNATIVE'?id(o.alternativeId):o.alternativeId===null,'invalid alternative');
+  check(disposition==='READY'||!assumptionIds.length&&!evidenceIds.length,'non-position cannot cite analysis');
+  const recipients=refs(o.recipients,16);
+  check(recipients.every(x=>x!==actor&&(x==='cto'||a.agentIds.includes(x))),'opinion audience outside agenda');
+  return {opinion:{...o,assumptionIds,evidenceIds,recipients},disposition,reason:disposition==='READY'?null:o.reason};
+}
+function inspectIndependent(state,owner){
+  check(exact(state,['schemaVersion','owner','council','submissions'])&&state.schemaVersion===1&&state.owner===owner,'invalid independent council');
+  const s=replay(state.council,owner),byEvent=new Map(),opinionIds=new Set();
+  for(const x of list(state.submissions,1024,x=>x)){
+    check(exact(x,['eventId','actor','round','opinion'])&&id(x.eventId)&&id(x.actor)&&int(x.round,1,s.c.maxRounds)&&!byEvent.has(x.eventId),'invalid submission');
+    const n=normalizeOpinion(x.opinion,s.c,x.actor);
+    check(!opinionIds.has(n.opinion.id),'reused opinion ID');opinionIds.add(n.opinion.id);
+    byEvent.set(x.eventId,{eventId:x.eventId,actor:x.actor,round:x.round,...n});
+  }
+  let round=1;const revealed=new Set(),ordered=[];
+  for(const e of state.council.events){
+    if(e.action==='DISPOSITION'){
+      const x=byEvent.get(e.eventId);
+      check(x&&x.actor===e.actor&&x.round===round&&x.opinion.agendaId===e.agendaId&&x.disposition===e.disposition&&x.reason===e.reason,'submission journal mismatch');
+      ordered.push({eventId:x.eventId,actor:x.actor,round:x.round,opinion:x.opinion});byEvent.delete(e.eventId);
+    }else if(e.action==='ADVANCE'&&e.phase==='CROSS_REVIEW'){
+      // All joined assigned specialists must submit a position or abstain.
+      // A partial council can close inconclusively instead of forcing an opinion.
+      for(const a of s.c.agenda)for(const actor of a.agentIds)if(s.attendance.get(actor)==='JOINED')
+        check(ordered.some(x=>x.round===round&&x.actor===actor&&x.opinion.agendaId===a.id),'incomplete sealed round');
+      revealed.add(round);
+    }else if(e.action==='NEXT_ROUND')round++;
+  }
+  check(byEvent.size===0,'orphaned opinion');
+  return {s,ordered,revealed,opinionIds};
+}
+export function createIndependentCouncil(owner,context,c,at){
+  return {schemaVersion:1,owner,council:createAgentCouncil(owner,context,c,at),submissions:[]};
+}
+export function changeIndependentCouncil(state,owner,context,command){
+  const x=inspectIndependent(state,owner),s=x.s;
+  check(exact(command,['expectedRevision','event'])&&command.expectedRevision===state.council.revision&&plain(command.event)&&data(command.event,'action'),'stale independent council revision');
+  const e=command.event;
+  let base=e,submissions=x.ordered;
+  if(e.action==='SUBMIT'){
+    check(exact(e,['action','eventId','actor','at','opinion'])&&id(e.eventId)&&id(e.actor)&&time(e.at),'invalid submission event');
+    const n=normalizeOpinion(e.opinion,s.c,e.actor);
+    check(!x.opinionIds.has(n.opinion.id),'reused opinion ID');
+    check(n.opinion.recipients.every(a=>a==='cto'||s.attendance.get(a)==='JOINED'),'recipient not attending');
+    base={action:'DISPOSITION',eventId:e.eventId,actor:e.actor,at:e.at,agendaId:n.opinion.agendaId,disposition:n.disposition,reason:n.reason};
+    submissions=[...submissions,{eventId:e.eventId,actor:e.actor,round:s.round,opinion:n.opinion}];
+  }else check(e.action!=='DISPOSITION','use sealed submission');
+  const council=changeAgentCouncil(state.council,owner,context,{expectedRevision:command.expectedRevision,event:base});
+  const next={schemaVersion:1,owner,council,submissions};inspectIndependent(next,owner);return next;
+}
+export function readIndependentCouncil(state,owner,context,actor,at){
+  const {s,ordered,revealed}=inspectIndependent(state,owner);
+  const v=readAgentCouncil(state.council,owner,context,actor,at);
+  const canReadPeers=!['CANCELLED','EXPIRED'].includes(v.phase)&&(actor==='cto'||v.ownAttendance==='JOINED');
+  const opinions=ordered.filter(x=>x.actor===actor||canReadPeers&&revealed.has(x.round)&&x.opinion.recipients.includes(actor)).map(x=>{
+    const {recipients,...o}=x.opinion;
+    return {round:x.round,agentId:x.actor,...o, ...(x.actor===actor?{recipients:[...recipients]}:{}),assumptionIds:[...o.assumptionIds],evidenceIds:[...o.evidenceIds],revealed:revealed.has(x.round),provenance:'DECLARED_OPINION',referencesVerified:false};
+  });
+  // Hide pre-reveal disposition aggregates and attendance-response correlations
+  // from the facilitator as well; phase progression still uses internal quorum.
+  const agenda=v.agenda.map(a=>{
+    if(actor!=='cto'||revealed.has(s.round))return a;
+    const {counts,...rest}=a;return {...rest,counts:{joined:counts.joined,quorum:counts.quorum,responded:counts.responded}};
+  });
+  return {...v,agenda,opinions,sealedRound:!revealed.has(s.round),logicalSeparation:true,cryptographicallySealed:false,modelIndependenceVerified:false,referencesVerified:false,opinionsGenerated:false,consensusEstablished:false};
+}
