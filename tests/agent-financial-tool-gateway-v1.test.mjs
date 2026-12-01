@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {createAgentContext,changeAgentContext} from '../packages/contracts/src/agent-context-v1.mjs';
 import {runFinancialToolFixture as run,describeFinancialTools as describe,createFinancialEvidenceFixture as createEvidence,verifyFinancialEvidenceFixture as verifyEvidence} from '../packages/contracts/src/agent-financial-tool-gateway-v1.mjs';
 import {createOrchestration,changeOrchestration} from '../packages/contracts/src/agent-orchestrator-v1.mjs';
+import {createAgentChannel,appendAgentSignal} from '../packages/contracts/src/agent-communication-v1.mjs';
+import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contracts/src/agent-evidence-exchange-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -184,4 +186,63 @@ test('verification is reproducible without mutating the input bundle',()=>{
  const before=JSON.stringify(b),p=verifyEvidence(b,root);
  assert.deepEqual(p,verifyEvidence(b,root));assert.equal(JSON.stringify(b),before);
  p.evidence.result.facts[0].value=0;assert.equal(verifyEvidence(b,root).status,'RECALCULATION_MATCH');
+});
+
+function exchangeFixture(){
+ const b=evidenceFixture();completeRoot(b);
+ const cfg={channelId:'c1',sessionId:'s1',contextRevision:1,openedOn:date,validThrough:date,participants:['finance','auditor'],routes:[{from:'finance',to:'auditor',topics:['CASH_FLOW'],types:['PROPOSE','RETRACT']}],maxMessages:10,maxFanout:1};
+ let channel=createAgentChannel(user,b.contextState,cfg);
+ channel=appendAgentSignal(channel,user,b.contextState,'finance',{expectedRevision:0,message:{id:'m1',sender:'finance',recipients:['auditor'],topic:'CASH_FLOW',type:'PROPOSE',signal:'REQUEST_REVIEW',replyTo:null,date}});
+ const grant={owner:user,channelId:'c1',sessionId:'s1',messageId:'m1',sender:'finance',recipient:'auditor',recipientScope:'audit.read',planId:'p1',generation:1,taskId:'o1:cash',attemptId:'a1',evidenceId:'cash-proof',contextRevision:1,financialRevision:5,longTermRevision:2,factKeys:['closingCents'],validThrough:date,consent:true};
+ const request={owner:user,recipient:'auditor',messageId:'m1',evidenceId:'cash-proof',asOf:date};
+ return {b,channel,grant,request};
+}
+const exchange=f=>resolveEvidence(f.channel,f.b,f.grant,f.request);
+test('reviewer receives only explicitly selected reproduced financial facts',()=>{
+ const f=exchangeFixture(),p=exchange(f);
+ assert.equal(p.status,'LOCAL_PROJECTION_READY');
+ assert.deepEqual(p.projection.facts.map(x=>x.key),['closingCents']);
+ assert.equal(p.projection.facts[0].value,5000);
+ assert.equal(p.projection.independentAlgorithm,false);
+ assert.equal(p.authorizationGranted,false);assert.equal(p.delivered,false);
+ assert.equal(Object.hasOwn(p.projection,'snapshot'),false);
+ assert.equal(Object.hasOwn(p.projection,'binding'),false);
+});
+test('consent is bound to recipient, message and evidence reference',()=>{
+ for(const patch of [{consent:false},{recipient:'cto'},{messageId:'other'},{evidenceId:'other'},{owner:'other'}]){
+  const f=exchangeFixture();Object.assign(f.grant,patch);assert.equal(exchange(f).status,'REJECTED');
+ }
+});
+test('review scopes do not inherit source agent financial permissions',()=>{
+ for(const patch of [{recipientScope:'budget.analyze'},{recipientScope:'payment.prepare'},{recipient:'finance',recipientScope:'budget.analyze'}]){
+  const f=exchangeFixture();Object.assign(f.grant,patch);assert.equal(exchange(f).status,'REJECTED');
+ }
+});
+test('evidence sender, task, generation and revisions are bound',()=>{
+ for(const patch of [{sender:'cto'},{taskId:'o1:audit'},{generation:2},{attemptId:'wrong'},{financialRevision:6},{longTermRevision:3},{planId:'p2'}]){
+  const f=exchangeFixture();Object.assign(f.grant,patch);assert.equal(exchange(f).status,'REJECTED');
+ }
+});
+test('unknown or duplicate fact keys reject the entire projection',()=>{
+ for(const factKeys of [['closingCents','missing'],['closingCents','closingCents'],['accounts'],[]]){
+  const f=exchangeFixture();f.grant.factKeys=factKeys;const p=exchange(f);assert.equal(p.status,'REJECTED');assert.equal(p.projection,null);
+ }
+});
+test('retracted review signals and expired grants cannot resolve evidence',()=>{
+ const f=exchangeFixture();
+ f.channel=appendAgentSignal(f.channel,user,f.b.contextState,'finance',{expectedRevision:1,message:{id:'m2',sender:'finance',recipients:['auditor'],topic:'CASH_FLOW',type:'RETRACT',signal:'WITHDRAW_SIGNAL',replyTo:'m1',date}});
+ assert.equal(exchange(f).reason,'MESSAGE_NOT_ELIGIBLE');
+ const g=exchangeFixture();g.request.asOf='2027-01-21';assert.equal(exchange(g).reason,'GRANT_EXPIRED');
+});
+test('tampered source evidence, changed revisions and closed session fail closed',()=>{
+ const f=exchangeFixture();f.b.evidence[0].result.facts[0].value=999;
+ assert.equal(exchange(f).reason,'EVIDENCE_NOT_REPRODUCED');
+ const g=exchangeFixture();g.b.currentVersions.financial=6;assert.equal(exchange(g).reason,'EVIDENCE_NOT_REPRODUCED');
+ const h=exchangeFixture();h.b.contextState=changeAgentContext(h.b.contextState,user,{action:'CLOSE',expectedRevision:1,date,sessionId:'s1'});
+ assert.equal(exchange(h).status,'REJECTED');
+});
+test('projection is detached and cannot mutate source evidence or permission',()=>{
+ const f=exchangeFixture(),before=JSON.stringify(f),p=exchange(f);
+ p.projection.facts[0].value=1;p.projection.limitations.push('fake');
+ assert.equal(JSON.stringify(f),before);assert.equal(exchange(f).projection.facts[0].value,5000);
 });
