@@ -24,8 +24,8 @@ function fixture(toolId='CASH_FLOW_PROJECTION'){
 }
 const invoke=f=>run(f.plan,f.ctx,f.snapshot,f.q,f.access);
 const values=p=>Object.fromEntries(p.facts.map(x=>[x.key,x.value]));
-test('four fixed read-only engines are registered without production enablement',()=>{
- assert.equal(describe().length,4);assert.ok(describe().every(t=>t.readOnly&&!t.productionEnabled));
+test('ten fixed read-only engines are registered without production enablement',()=>{
+ assert.equal(describe().length,10);assert.ok(describe().every(t=>t.readOnly&&!t.productionEnabled));
 });
 test('actual advanced cash engine calculates recorded obligations and card installments',()=>{
  const p=invoke(fixture());assert.equal(p.status,'CALCULATED');
