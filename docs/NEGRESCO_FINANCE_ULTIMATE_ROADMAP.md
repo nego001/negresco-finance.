@@ -15,6 +15,10 @@
 
 Preservar Guardião, SQLCipher, Android Keystore, biometria, lifecycle, backups cifrados, integridade, recuperação, proteção contra adulteração, auditoria, controle de privacidade, assinatura e QA físico. M184: 1980/1980 contratos, 6/6 CI obrigatória, 26/26 JNI no emulador, sem prova de integração ao app. M185: consolidação por categoria preparada; homologação pendente. Próximos trabalhos previstos: concorrência, recuperação e integridade, autorização criptográfica ponta a ponta. Não relaxar P0-1–P0-6; nenhum merge, APK de distribuição, instalação, migração ou uso de dados reais autorizado por este roadmap.
 
+### Trilha transversal AUTH — Negresco Identity & Account
+
+[Especificação de cadastro, login, sessão e recuperação](IDENTITY_ACCOUNT_ULTIMATE_SPEC.md): AUTH-01 a AUTH-10 cobrem identidade local/conectada, cadastro e verificação, credenciais e fatores, sessão e dispositivos, cofre e biometria, recuperação, perfil, isolamento de titulares, consentimentos, backend opcional e QA. Preservar P0-1–P0-6; autenticação de conta não substitui recuperação criptográfica do cofre. Contratos sintéticos podem evoluir em isolamento; nenhuma conta real antes dos gates, e nenhuma integração remota sem provedor revisado e Fase 4. A próxima implementação permanece AI-01; identidade visual definitiva na Fase 5.V.
+
 ## Fase 2 — Ecossistema financeiro manual/offline
 
 | ID | Entrega | Aceite mínimo |
