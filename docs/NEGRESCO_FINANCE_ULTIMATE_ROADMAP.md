@@ -69,6 +69,7 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-01 | Registro de agentes, personalidades, hierarquia e permissões |
 | AI-01.P | Negresco Personality Studio: identidade, traços, comunicação, preferências por agente e políticas de precedência |
 | AI-01.P.1 | Identidade feminina/masculina/neutra/customizada, expressão coerente, voz compatível e preservação dos traços personalizados |
+| AI-01.P.2A–C | [Dynamic Personality & Expression Engine — Ultimate](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md): estado expressivo transitório, evolução temporal e política contextual; trilha transversal após pré-requisitos, sem interromper AI-05.1C |
 | AI-02 | Contexto de conversa, memória individual/coletiva e privacidade |
 | AI-03 | Roteador, planejamento, múltiplas intenções e esclarecimento |
 | AI-04 | Ferramentas financeiras tipadas, evidências e autorização |
@@ -80,6 +81,7 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-10 | Chat individual/coletivo avançado, voz, modos de esforço e apresentação |
 | AI-10.P | Central de personalização: presets, controles graduais, prévia, voz suportada, aparência e restauração |
 | AI-10.P.1 | Integração da identidade, voz e expressão escolhidas nas conversas individuais e coletivas |
+| AI-10.P.2A–C | Integração de humor dinâmico, controles, texto, voz/expressão suportadas e QA longitudinal; design final Fase 5.V |
 | AI-10.N | Nome, foto/avatar e cargo do agente emissor em cada mensagem e notificação; autoria verificável e navegação autenticada |
 | AI-11 | Professor financeiro, Academy adaptativa, provas e projetos |
 | AI-11.A01–A12 | [Financial Academy Ultimate](FINANCIAL_ACADEMY_ULTIMATE_SPEC.md): currículo de 6 níveis e 24 módulos propostos, competências, banco de questões, gerador validado, tutoria adaptativa, revisão espaçada, provas, projetos, laboratório financeiro, equipe de professores, gamificação, persistência e homologação pedagógica |
