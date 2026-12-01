@@ -121,9 +121,15 @@ export function resolveAgentIdentity(state,personalityState,userId,agentId,voice
   const displayName=p.displayName??a.name;
   const avatarCompatible=p.avatar?.presentation===grammar;
   const voice=selectVoice(inventory(voices),voiceStyle,personality.preferences.language,p.voiceId);
+  const titles={
+    CTO:{masculine:'Diretor de tecnologia',feminine:'Diretora de tecnologia',neutral:'Direção de tecnologia'},
+    FINANCE:{masculine:'Diretor financeiro',feminine:'Diretora financeira',neutral:'Direção financeira'},
+    GUARDIAN:{masculine:'Guardião de segurança',feminine:'Guardiã de segurança',neutral:'Proteção e segurança'}
+  };
+  const title=titles[a.role]?.[grammar]??a.title;
   // Names stay stable unless explicitly edited; no fabricated alternate portraits.
   return {schemaVersion:1,catalogVersion:personality.catalogVersion,identityRevision:s.revision,personalityRevision:personality.revision,agentId,role:a.role,
-    displayName,nickname:p.nickname,title:a.title,identity:{...p.identity},grammar:{...lexical[grammar],language:'pt-BR'},
+    displayName,nickname:p.nickname,title,identity:{...p.identity},grammar:{...lexical[grammar],language:'pt-BR'},
     avatar:{requestedAssetId:p.avatar?.assetId??null,assetId:avatarCompatible?p.avatar.assetId:null,defaultSet:grammar,status:avatarCompatible?'REFERENCE_ONLY':p.avatar?'INCOMPATIBLE_REFERENCE_FALLBACK':'DEFAULT_PLACEHOLDER',verified:false},
     voice:{...voice,pace:p.voicePace,energy:p.voiceEnergy,expressiveness:p.voiceExpressiveness},
     expressionIntensity:p.expressionIntensity,preferences:personality.preferences,preferenceSources:personality.sources,identitySources:sources,
