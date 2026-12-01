@@ -93,3 +93,64 @@ export function verifyCognitiveHistory(envelopes,key,trustedAnchor){
  const verified=verifyCognitiveSnapshot(envelopes.at(-1),key,head);
  return {...verified,historyLength:envelopes.length,chainVerified:true,historyCompletenessRelativeToAnchor:true,externalFinancialTruthVerified:false};
 }
+
+// AI-05.4F.19: host-managed trusted key policy, forward-only key epochs.
+// Retired keys remain symmetric secrets, so "verify only" is an API policy,
+// not cryptographic impossibility of signing. Revocation fails closed.
+export function inspectCognitiveKeyRing(entries){
+ check(Array.isArray(entries)&&int(entries.length,1,8)&&Reflect.ownKeys(entries).length===entries.length+1,'invalid key ring');
+ const map=new Map();let active=null;
+ for(let i=0;i<entries.length;i++){
+  const d=Object.getOwnPropertyDescriptor(entries,String(i));check(d?.enumerable&&Object.hasOwn(d,'value'),'invalid key entry');
+  const e=d.value;
+  check(exact(e,['keyId','status','key'])&&id(e.keyId)&&!map.has(e.keyId)&&['ACTIVE','RETIRED','REVOKED'].includes(e.status),'invalid key entry');
+  check(e.status==='REVOKED'?e.key===null:keyOK(e.key),'invalid key custody');
+  if(e.key)for(const v of map.values())if(v.key)check(!v.key.equals(e.key),'duplicate key material');
+  if(e.status==='ACTIVE'){check(active===null,'multiple active keys');active=e.keyId;}
+  map.set(e.keyId,{keyId:e.keyId,status:e.status,key:e.key});
+ }
+ check(active!==null,'active key required');
+ return {activeKeyId:active,entries:[...map.values()].map(e=>({keyId:e.keyId,status:e.status})),custodyVerified:false};
+}
+function ring(entries){
+ const meta=inspectCognitiveKeyRing(entries),map=new Map(entries.map(e=>[e.keyId,e]));
+ const get=id=>{const e=map.get(id);check(e&&e.status!=='REVOKED','historical key unavailable or revoked');return e.key;};
+ return {active:meta.activeKeyId,get};
+}
+export function verifyRotatingCognitiveHistory(envelopes,entries,trustedAnchor,{allowRetiredHead=false}={}){
+ const keys=ring(entries),head=anchor(trustedAnchor);
+ check(typeof allowRetiredHead==='boolean'&&(allowRetiredHead||head.keyId===keys.active),'head key is not active');
+ check(Array.isArray(envelopes)&&int(envelopes.length,1,65)&&Reflect.ownKeys(envelopes).length===envelopes.length+1,'invalid history');
+ let previous=null;const epochs=[];
+ for(let i=0;i<envelopes.length;i++){
+  const d=Object.getOwnPropertyDescriptor(envelopes,String(i));check(d?.enumerable&&Object.hasOwn(d,'value'),'invalid history slot');
+  const b0=body(d.value),v=authenticate(d.value,keys.get(b0.keyId)),b=v.body;
+  check(b.storeId===head.storeId&&b.payload.manifestHash===head.manifestHash,'history scope changed');
+  if(!previous){
+   check(b.previousTag===null&&b.payload.revision===0&&b.payload.rows.every(r=>r.status==='PENDING'),'history genesis missing');
+   epochs.push(b.keyId);
+  }else{
+   check(equal(b.previousTag,previous.anchor.tag),'history chain broken');
+   if(b.keyId===previous.body.keyId)transition(previous.body.payload,b.payload);
+   else{
+    check(!epochs.includes(b.keyId)&&b.payload.revision===previous.body.payload.revision+1&&digest(b.payload.rows)===digest(previous.body.payload.rows),'invalid key epoch transition');
+    epochs.push(b.keyId);
+   }
+  }
+  previous=v;
+ }
+ const v=verifyCognitiveSnapshot(envelopes.at(-1),keys.get(head.keyId),head);
+ return {...v,historyLength:envelopes.length,chainVerified:true,keyEpochs:epochs,rotationCount:epochs.length-1,
+  keyPolicyTrustedExternally:true,keyCustodyVerified:false,revokedHistoryAccepted:false};
+}
+export function rotateCognitiveSnapshot(history,entries,trustedAnchor){
+ const keys=ring(entries),v=verifyRotatingCognitiveHistory(history,entries,trustedAnchor,{allowRetiredHead:true});
+ check(v.anchor.keyId!==keys.active&&!v.keyEpochs.includes(keys.active)&&v.payload.revision<64,'rotation requires a fresh active key');
+ const next={...v.payload,revision:v.payload.revision+1};
+ const b={schemaVersion:1,storeId:v.anchor.storeId,keyId:keys.active,previousTag:v.anchor.tag,payload:next},tag=mac(b,keys.get(keys.active));
+ return {envelope:{...b,tag},anchor:pin(b,tag)};
+}
+export function advanceRotatingCognitiveSnapshot(history,next,entries,trustedAnchor){
+ const keys=ring(entries),v=verifyRotatingCognitiveHistory(history,entries,trustedAnchor);
+ return advanceCognitiveSnapshot(history.at(-1),next,keys.get(keys.active),v.anchor);
+}

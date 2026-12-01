@@ -1,7 +1,7 @@
 import {open,readFile,rename,unlink,lstat,mkdir,realpath} from 'node:fs/promises';
 import {join,relative,isAbsolute,resolve} from 'node:path';
 import {randomUUID,KeyObject} from 'node:crypto';
-import {sealCognitiveGenesis,advanceCognitiveSnapshot,verifyCognitiveHistory} from './agent-cognitive-integrity-v1.mjs';
+import {sealCognitiveGenesis,advanceCognitiveSnapshot,verifyCognitiveHistory,inspectCognitiveKeyRing,verifyRotatingCognitiveHistory,rotateCognitiveSnapshot,advanceRotatingCognitiveSnapshot} from './agent-cognitive-integrity-v1.mjs';
 import {acquireCognitiveLease,releaseCognitiveLease} from './agent-cognitive-lease-v1.mjs';
 // The caller must supply a private trusted anchor directory and protected key.
 // Different directories are not a security boundary by themselves.
@@ -24,8 +24,14 @@ async function atomic(dir,path,value){
 }
 const nested=(a,b)=>{const r=relative(a,b);return r===''||(!r.startsWith('..')&&!isAbsolute(r));};
 export async function withAuthenticatedCheckpointStore(directory,config,run){
- check(typeof directory==='string'&&directory.length>0&&exact(config,['anchorDirectory','storeId','keyId','key','initialize'])&&typeof config.anchorDirectory==='string'&&config.anchorDirectory.length>0&&id(config.storeId)&&id(config.keyId)&&config.key instanceof KeyObject&&config.key.type==='secret'&&config.key.symmetricKeySize===32&&typeof config.initialize==='boolean','invalid authenticated store configuration');
- const {storeId,keyId,key,initialize}=config;
+ const rotating=exact(config,['anchorDirectory','storeId','keyId','keyRing','initialize','rotate']);
+ const single=exact(config,['anchorDirectory','storeId','keyId','key','initialize']);
+ check(typeof directory==='string'&&directory.length>0&&(rotating||single)&&typeof config.anchorDirectory==='string'&&config.anchorDirectory.length>0&&id(config.storeId)&&id(config.keyId)&&typeof config.initialize==='boolean','invalid authenticated store configuration');
+ const {storeId,keyId,initialize}=config;
+ const entries=rotating?config.keyRing:null;
+ if(rotating)check(typeof config.rotate==='boolean'&&!(initialize&&config.rotate)&&inspectCognitiveKeyRing(entries).activeKeyId===keyId,'invalid rotation policy');
+ const key=rotating?entries.find(e=>e.keyId===keyId).key:config.key;
+ check(key instanceof KeyObject&&key.type==='secret'&&key.symmetricKeySize===32,'invalid active key');
  const dataPath=resolve(directory),anchorPath=resolve(config.anchorDirectory);
  check(!nested(dataPath,anchorPath)&&!nested(anchorPath,dataPath),'separate anchor directory required');
  await mkdir(dataPath,{recursive:true,mode:0o700});await mkdir(anchorPath,{recursive:true,mode:0o700});
@@ -35,7 +41,7 @@ export async function withAuthenticatedCheckpointStore(directory,config,run){
  try{
   const headPath=join(trusted,'head.json'),markerPath=join(dir,'authenticated.mode');
   const marker={schemaVersion:1,storeId,keyId};
-  let head=null,last=null,loaded=false;
+  let head=null,last=null,loaded=false,history=[];
   const storage={
    async read(){
     check(!loaded,'store already loaded');loaded=true;
@@ -46,31 +52,49 @@ export async function withAuthenticatedCheckpointStore(directory,config,run){
      check(initialize&&!markerPresent&&!await exists(headPath),'trusted head missing or incomplete initialization');
      return null;
     }
-    check(!initialize&&exact(m,['schemaVersion','storeId','keyId'])&&m.schemaVersion===1&&m.storeId===storeId&&m.keyId===keyId&&head.storeId===storeId&&head.keyId===keyId&&hex(head.tag),'authenticated store scope mismatch');
-    const history=[];let tag=head.tag;
+    check(!initialize&&exact(m,['schemaVersion','storeId','keyId'])&&m.schemaVersion===1&&m.storeId===storeId&&(rotating||m.keyId===keyId)&&head.storeId===storeId&&(rotating&&config.rotate||head.keyId===keyId)&&hex(head.tag),'authenticated store scope mismatch');
+    history=[];let tag=head.tag;
     while(tag!==null){
      check(hex(tag)&&history.length<65,'invalid checkpoint chain');
      const e=await json(join(dir,'snapshot-'+tag+'.json'));
      check(e&&e.tag===tag,'authenticated snapshot missing or replaced');
      history.unshift(e);tag=e.previousTag;
     }
-    const verified=verifyCognitiveHistory(history,key,head);last=history.at(-1);head=verified.anchor;
+    check(history[0]?.keyId===m.keyId,'genesis key marker mismatch');
+    const verified=rotating?verifyRotatingCognitiveHistory(history,entries,head,{allowRetiredHead:config.rotate}):verifyCognitiveHistory(history,key,head);last=history.at(-1);head=verified.anchor;
     return verified.payload;
    },
    async save(payload){
     check(loaded,'store not loaded');
-    const n=last?advanceCognitiveSnapshot(last,payload,key,head):sealCognitiveGenesis(payload,storeId,keyId,key);
+    check(!rotating||!config.rotate,'rotation session cannot execute runtime');
+    const n=last?(rotating?advanceRotatingCognitiveSnapshot(history,payload,entries,head):advanceCognitiveSnapshot(last,payload,key,head)):sealCognitiveGenesis(payload,storeId,keyId,key);
     // Write the mode marker before genesis. Incomplete initialization fails
     // closed. Snapshot first, then atomically replace the independently held head.
     if(!last){check(initialize&&!await exists(markerPath)&&!await exists(headPath),'genesis already exists');await atomic(dir,markerPath,marker);}
     const file=join(dir,'snapshot-'+n.anchor.tag+'.json');
     await atomic(dir,file,n.envelope);
     await atomic(trusted,headPath,n.anchor);
-    last=n.envelope;head=n.anchor;
+    last=n.envelope;head=n.anchor;history.push(n.envelope);
+   },
+   async rotate(){
+    check(loaded&&last&&rotating&&config.rotate,'explicit rotation required');
+    const n=rotateCognitiveSnapshot(history,entries,head);
+    await atomic(dir,join(dir,'snapshot-'+n.anchor.tag+'.json'),n.envelope);
+    await atomic(trusted,headPath,n.anchor);
+    last=n.envelope;head=n.anchor;history.push(n.envelope);
+    return {head:structuredClone(head),rotated:true,keyCustodyVerified:false,fixtureOnly:true};
    },
    get authenticated(){return last!==null;},
    get head(){return head?structuredClone(head):null;}
   };
   return await run(dir,storage);
  }finally{await releaseCognitiveLease(trusted,lease.lockId);}
+}
+
+export async function rotateAuthenticatedCognitiveStore(directory,config){
+ return withAuthenticatedCheckpointStore(directory,config,async(dir,storage)=>{
+  const lease=await acquireCognitiveLease(dir);
+  try{await storage.read();return await storage.rotate();}
+  finally{await releaseCognitiveLease(dir,lease.lockId);}
+ });
 }
