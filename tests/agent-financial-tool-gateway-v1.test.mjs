@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -978,4 +978,56 @@ test('settlement rejects unrelated complementary fact and does not mutate histor
  const v=settlement(f,[o],[r],[e]);v.disputes[0].settlement.reason='fake';assert.equal(JSON.stringify({f,o,r,e}),before);
  assert.throws(()=>settlement(f,[o],[r],[{...e,supportClaimId:'new2',supportEvidenceId:'nextProof1'}]),RangeError);
  assert.throws(()=>settlement(f,[o],[r],[e],'auditor'),RangeError);
+});
+
+function evolutionFixture(){
+ const f=collectiveFixture(),o=objection(f,'INSUFFICIENT_SUPPORT'),r=disputeReply(f,o);
+ const before=structuredClone({bundle:f.fresh.b,registry:f.fresh.registry,reviews:[o],replies:[r],settlements:[]});
+ declare(f.fresh,{id:'opening',factKey:'openingCents',value:20000});elink(f.fresh,'opening','nextProof0');
+ const newO=peerReview(f,'claim1',{eventId:'new-objection',decision:'CONTEST',reason:'INSUFFICIENT_SUPPORT'});
+ const newR=disputeReply(f,newO,{eventId:'new-reply'});
+ const e={eventId:'new-settlement',objectionId:newO.eventId,replyId:newR.eventId,reviewer:'cto',at:f.fresh.b.observedAt,
+ registryId:f.fresh.registry.registryId,registryRevision:f.fresh.registry.revision,generation:2,decision:'WITHDRAW_AFTER_REVIEW',supportClaimId:'opening',supportEvidenceId:'nextProof0'};
+ const after={bundle:f.fresh.b,registry:f.fresh.registry,reviews:[newO,peerReview(f,'derived',{eventId:'new-derived-review'})],replies:[newR],settlements:[e]};
+ return {f,before,after,links:[{priorObjectionId:o.eventId,currentObjectionId:newO.eventId}]};
+}
+const evolve=(x,actor='cto')=>readCrossRevisionDisputeEvolution(x.f.prior.registry,user,x.f.prior.b,x.before,x.after,x.f.lineage,x.links,actor,x.after.bundle.observedAt);
+test('evolution carries a historical objection through new evidence and an explicitly linked settlement',()=>{
+ const x=evolutionFixture(),v=evolve(x);
+ assert.equal(v.priorRevision,x.before.registry.revision);assert.equal(v.currentRevision,x.after.registry.revision);
+ assert.equal(v.historicalDisputes[0].resolved,false);assert.equal(v.currentDisputes[0].resolved,true);
+ assert.equal(v.carried[0].status,'REVALIDATED_WITH_SUPPORT');assert.equal(v.pendingHistoricalCount,0);
+ assert.equal(v.claims[2].eligibleForAdvisoryUse,true);assert.equal(v.financialRecommendationApproved,false);
+});
+test('evolution cannot erase an objection with an unlinked settlement',()=>{
+ const x=evolutionFixture();x.links=[];
+ const v=evolve(x);assert.equal(v.status,'HISTORICAL_DISPUTES_PENDING');assert.equal(v.pendingHistoricalCount,1);
+ assert.equal(v.claims[0].eligibleForAdvisoryUse,false);assert.equal(v.claims[1].eligibleForAdvisoryUse,true);assert.equal(v.claims[2].eligibleForAdvisoryUse,false);
+});
+test('evolution cannot erase historical dissent by submitting only accepting votes',()=>{
+ const x=evolutionFixture();
+ x.after.reviews=[peerReview(x.f,'claim1',{eventId:'new-accept'}),peerReview(x.f,'derived',{eventId:'new-derived-review'})];
+ x.after.replies=[];x.after.settlements=[];x.links=[];
+ const v=evolve(x);assert.equal(v.pendingHistoricalCount,1);assert.deepEqual(v.claims[2].historicalBlockers,['review-claim1']);
+});
+test('evolution linked objection remains unresolved without reproduced settlement',()=>{
+ const x=evolutionFixture();x.after.settlements=[];
+ const v=evolve(x);assert.equal(v.carried[0].status,'CURRENT_OBJECTION_OPEN');assert.equal(v.claims[0].eligibleForAdvisoryUse,false);
+});
+test('evolution rejects mismatched objection lineage and replayed round identifiers',()=>{
+ const x=evolutionFixture();x.links[0].currentObjectionId='wrong';assert.throws(()=>evolve(x),RangeError);
+ const y=evolutionFixture();y.after.reviews[0].eventId=y.before.reviews[0].eventId;
+ y.after.replies[0].objectionId=y.before.reviews[0].eventId;y.after.settlements[0].objectionId=y.before.reviews[0].eventId;y.links[0].currentObjectionId=y.before.reviews[0].eventId;
+ assert.throws(()=>evolve(y),RangeError);
+});
+test('evolution rejects rewritten journal prefixes and substituted source inputs',()=>{
+ const x=evolutionFixture();x.after.registry.events[0].eventId='rewritten';
+ assert.throws(()=>evolve(x),RangeError);
+ const y=evolutionFixture();y.after.bundle.bindings[0].snapshot.input.accounts[0].openingCents=999;
+ assert.throws(()=>evolve(y),RangeError);
+});
+test('evolution protects scoped views and returns detached historical summaries',()=>{
+ const x=evolutionFixture(),before=JSON.stringify(x),v=evolve(x);
+ v.carried[0].affectedClaimIds.push('fake');assert.equal(JSON.stringify(x),before);
+ assert.throws(()=>evolve(x,'auditor'),RangeError);
 });

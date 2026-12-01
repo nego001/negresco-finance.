@@ -465,3 +465,53 @@ export function readKnowledgeDisputeSettlement(state,owner,previous,current,fres
     resolvedCount:disputes.length-unresolved.length,impasseCount:unresolved.filter(d=>d.status==='IMPASSE_RECORDED').length,
     fixtureOnly:true,identityVerified:false,authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,externalEvidenceVerified:false,independentAlgorithm:false,executed:false,persisted:false};
 }
+
+// AI-05.4F.6: append-only evolution within a single orchestration generation.
+// Historical and current journals must be supplied by a trusted host; this
+// read-only contract does not provide durable storage or authenticate actors.
+// Every historical objection requires an explicitly linked new review round,
+// even if previously settled, before advisory eligibility can be restored.
+export function readCrossRevisionDisputeEvolution(state,owner,previous,before,after,lineage,links,actor,at){
+  const fields=['bundle','registry','reviews','replies','settlements'];
+  check(exact(before,fields)&&exact(after,fields),'invalid review round');
+  const priorAt=before.bundle.observedAt;
+  const historical=readKnowledgeDisputeSettlement(state,owner,previous,before.bundle,before.registry,lineage,before.reviews,before.replies,before.settlements,actor,priorAt);
+  const current=readKnowledgeDisputeSettlement(state,owner,previous,after.bundle,after.registry,lineage,after.reviews,after.replies,after.settlements,actor,at);
+  const a=before.registry,b=after.registry,x=before.bundle,y=after.bundle;
+  const prefix=(l,r)=>r.length>=l.length&&l.every((v,i)=>same(v,r[i]));
+  check(at>priorAt&&b.revision>a.revision&&prefix(a.events,b.events)&&b.events.slice(a.events.length).every(e=>e.at>priorAt),'registry history not extended');
+  check(['schemaVersion','owner','registryId','binding','members','createdAt','endsAt'].every(k=>same(a[k],b[k])),'registry identity changed');
+  check(historical.generation===current.generation&&same(x.currentVersions,y.currentVersions)&&same(x.contextState,y.contextState)&&prefix(x.bindings,y.bindings)&&prefix(x.evidence,y.evidence),'source history changed');
+  check(same(x.orchestration,y.orchestration)||continuedRun(x,y,at),'orchestration history changed');
+  const priorIds=new Set([...before.reviews,...before.replies,...before.settlements].map(e=>e.eventId));
+  check([...after.reviews,...after.replies,...after.settlements].every(e=>!priorIds.has(e.eventId)&&e.at>priorAt),'review round event reused');
+  const old= new Map(historical.disputes.map(d=>[d.objectionId,d])),next=new Map(current.disputes.map(d=>[d.objectionId,d]));
+  const mapped=new Map(),used=new Set();
+  for(const l of list(links,1024,x=>x)){
+    check(exact(l,['priorObjectionId','currentObjectionId'])&&id(l.priorObjectionId)&&id(l.currentObjectionId)&&!mapped.has(l.priorObjectionId)&&!used.has(l.currentObjectionId),'invalid objection lineage');
+    const p=old.get(l.priorObjectionId),q=next.get(l.currentObjectionId);
+    check(p&&q&&['claimId','replacementId','reviewer','reason'].every(k=>p[k]===q[k]),'objection identity changed');
+    mapped.set(l.priorObjectionId,l.currentObjectionId);used.add(l.currentObjectionId);
+  }
+  const carried=historical.disputes.map(d=>{
+    const currentObjectionId=mapped.get(d.objectionId)??null;
+    const q=next.get(currentObjectionId);
+    return {priorObjectionId:d.objectionId,currentObjectionId,claimId:d.claimId,reviewer:d.reviewer,reason:d.reason,
+      priorStatus:d.status,priorResolved:d.resolved,affectedClaimIds:[...d.affectedClaimIds],
+      status:q?.resolved?'REVALIDATED_WITH_SUPPORT':q?'CURRENT_OBJECTION_OPEN':'REVIEW_ROUND_LINK_REQUIRED',
+      resolved:q?.resolved===true};
+  });
+  const outstanding=carried.filter(d=>!d.resolved);
+  const claims=current.claims.map(c=>{
+    const historicalBlockers=outstanding.filter(d=>d.affectedClaimIds.includes(c.claimId)).map(d=>d.priorObjectionId);
+    return {...c,historicalBlockers,status:historicalBlockers.length?'HISTORICAL_DISPUTE_REVIEW_REQUIRED':c.status,
+      eligibleForAdvisoryUse:historicalBlockers.length===0&&c.eligibleForAdvisoryUse};
+  });
+  return {schemaVersion:1,registryId:current.currentRegistryId,actor,generation:current.generation,financialRevision:current.financialRevision,
+    priorRevision:a.revision,currentRevision:b.revision,observedAt:at,
+    status:outstanding.length?'HISTORICAL_DISPUTES_PENDING':current.status,
+    historicalDisputes:historical.disputes,currentDisputes:current.disputes,carried,claims,
+    carriedCount:carried.length,pendingHistoricalCount:outstanding.length,
+    fixtureOnly:true,identityVerified:false,authorizationGranted:false,financialRecommendationApproved:false,
+    externalEvidenceVerified:false,bankVerified:false,executed:false,persisted:false};
+}
