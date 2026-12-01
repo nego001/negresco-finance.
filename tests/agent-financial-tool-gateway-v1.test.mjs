@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution,readLongitudinalEpistemicMemory} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -1030,4 +1030,54 @@ test('evolution protects scoped views and returns detached historical summaries'
  const x=evolutionFixture(),before=JSON.stringify(x),v=evolve(x);
  v.carried[0].affectedClaimIds.push('fake');assert.equal(JSON.stringify(x),before);
  assert.throws(()=>evolve(x,'auditor'),RangeError);
+});
+
+function memoryFixture(){
+ const x=evolutionFixture(),middle=structuredClone(x.after);
+ declare(x.f.fresh,{id:'additional'});
+ const newO=peerReview(x.f,'claim1',{eventId:'third-objection',decision:'CONTEST',reason:'INSUFFICIENT_SUPPORT'});
+ const newR=disputeReply(x.f,newO,{eventId:'third-reply'});
+ const e={...middle.settlements[0],eventId:'third-settlement',objectionId:newO.eventId,replyId:newR.eventId,at:x.f.fresh.b.observedAt,registryRevision:x.f.fresh.registry.revision};
+ const latest={bundle:x.f.fresh.b,registry:x.f.f.fresh.registry,reviews:[newO,peerReview(x.f,'derived',{eventId:'third-derived-review'})],replies:[newR],settlements:[e]};
+ return {x,rounds:[x.before,middle,latest],groups:[
+ {priorRevision:x.before.registry.revision,links:[{priorObjectionId:x.before.reviews[0].eventId,currentObjectionId:newO.eventId}]},
+ {priorRevision:middle.registry.revision,links:[{priorObjectionId:middle.reviews[0].eventId,currentObjectionId:newO.eventId}]}]};
+}
+const memory=(m,actor='cto')=>readLongitudinalEpistemicMemory(m.x.f.prior.registry,user,m.x.f.prior.b,m.rounds,m.groups,m.x.f.lineage,actor,m.rounds.at(-1).bundle.observedAt);
+test('longitudinal memory replays three revisions and retains recurring objection history',()=>{
+ const m=memoryFixture(),v=memory(m);
+ assert.equal(v.roundCount,3);assert.equal(v.carried.length,2);assert.equal(v.pendingHistoricalCount,0);
+ assert.equal(v.recurringObjections.length,1);assert.equal(v.recurringObjections[0].occurrences.length,3);
+ assert.equal(v.claims[2].eligibleForAdvisoryUse,true);assert.equal(v.learnedModelUpdated,false);
+ assert.equal(v.historyCompletenessVerified,false);
+});
+test('longitudinal memory retains older dissent despite a silent intermediate round',()=>{
+ const m=memoryFixture(),r=m.rounds[1];r.reviews=[];r.replies=[];r.settlements=[];m.groups=[];
+ const v=memory(m);
+ assert.equal(v.pendingHistoricalCount,1);assert.equal(v.status,'LONGITUDINAL_DISPUTES_PENDING');
+ assert.equal(v.claims[0].eligibleForAdvisoryUse,false);assert.equal(v.claims[1].eligibleForAdvisoryUse,true);
+ assert.equal(v.claims[2].eligibleForAdvisoryUse,false);
+});
+test('longitudinal memory can explicitly reconnect older objection after intermediate silence',()=>{
+ const m=memoryFixture(),r=m.rounds[1];r.reviews=[];r.replies=[];r.settlements=[];m.groups.pop();
+ const v=memory(m);assert.equal(v.pendingHistoricalCount,0);assert.equal(v.claims[2].eligibleForAdvisoryUse,true);
+});
+test('longitudinal memory requires revalidation even for historically resolved objections',()=>{
+ const m=memoryFixture();m.groups.pop();const v=memory(m);
+ assert.equal(v.pendingHistoricalCount,1);assert.equal(v.carried[1].priorResolved,true);assert.equal(v.claims[0].eligibleForAdvisoryUse,false);
+});
+test('longitudinal memory rejects nonadjacent event reuse across the supplied rounds',()=>{
+ const m=memoryFixture(),last=m.rounds[2];last.reviews[1].eventId=m.rounds[0].reviews[0].eventId;
+ assert.throws(()=>memory(m),RangeError);
+});
+test('longitudinal memory rejects invalid order, duplicate link groups and exceeded bounds',()=>{
+ const m=memoryFixture();m.rounds.reverse();assert.throws(()=>memory(m),RangeError);
+ const n=memoryFixture();n.groups.push(n.groups[0]);assert.throws(()=>memory(n),RangeError);
+ const z=memoryFixture();z.rounds=Array(9).fill(z.rounds[0]);assert.throws(()=>memory(z),RangeError);
+});
+test('longitudinal memory returns detached metadata and rejects outsider access',()=>{
+ const m=memoryFixture(),before=JSON.stringify(m),v=memory(m);
+ v.recurringObjections[0].occurrences[0].objectionId='fake';
+ v.carried[0].affectedClaimIds.push('fake');assert.equal(JSON.stringify(m),before);
+ assert.throws(()=>memory(m,'auditor'),RangeError);
 });

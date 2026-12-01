@@ -515,3 +515,52 @@ export function readCrossRevisionDisputeEvolution(state,owner,previous,before,af
     fixtureOnly:true,identityVerified:false,authorizationGranted:false,financialRecommendationApproved:false,
     externalEvidenceVerified:false,bankVerified:false,executed:false,persisted:false};
 }
+
+// AI-05.4F.7: bounded longitudinal memory across multiple registry revisions.
+// Every supplied historical round is independently replayed against the latest
+// one. A missing objection in an intermediate round cannot erase an older one.
+// Completeness of the supplied history and actor identity are host obligations.
+export function readLongitudinalEpistemicMemory(state,owner,previous,rounds,linkGroups,lineage,actor,at){
+  const history=list(rounds,8,x=>x);
+  check(history.length>=2,'at least two review rounds required');
+  const latest=history[history.length-1];
+  const groups=list(linkGroups,7,x=>x),byRevision=new Map();
+  for(const g of groups){
+    check(exact(g,['priorRevision','links'])&&rev(g.priorRevision)&&!byRevision.has(g.priorRevision)&&history.slice(0,-1).some(r=>r.registry.revision===g.priorRevision),'invalid historical link group');
+    byRevision.set(g.priorRevision,g.links);
+  }
+  const allIds=new Set(),audits=[],timeline=[],recurrences=new Map();
+  let current=null;
+  for(let i=0;i<history.length;i++){
+    const r=history[i];
+    check(exact(r,['bundle','registry','reviews','replies','settlements']),'invalid longitudinal round');
+    const view=readKnowledgeDisputeSettlement(state,owner,previous,r.bundle,r.registry,lineage,r.reviews,r.replies,r.settlements,actor,r.bundle.observedAt);
+    for(const e of [...r.reviews,...r.replies,...r.settlements]){
+      check(!allIds.has(e.eventId),'historical event reused');allIds.add(e.eventId);
+    }
+    if(i>0)readCrossRevisionDisputeEvolution(state,owner,previous,history[i-1],r,lineage,[],actor,r.bundle.observedAt);
+    timeline.push({revision:r.registry.revision,observedAt:r.bundle.observedAt,objectionCount:view.disputes.length,resolvedCount:view.resolvedCount,unresolvedCount:view.unresolvedCount});
+    for(const d of view.disputes){
+      const k=JSON.stringify([d.claimId,d.reviewer,d.reason]);
+      if(!recurrences.has(k))recurrences.set(k,{claimId:d.claimId,reviewer:d.reviewer,reason:d.reason,occurrences:[]});
+      recurrences.get(k).occurrences.push({revision:r.registry.revision,objectionId:d.objectionId,resolved:d.resolved});
+    }
+    if(i===history.length-1)current=view;
+    else audits.push(readCrossRevisionDisputeEvolution(state,owner,previous,r,latest,lineage,byRevision.get(r.registry.revision)??[],actor,at));
+  }
+  check(latest.bundle.observedAt===at,'latest observation mismatch');
+  const carried=audits.flatMap(v=>v.carried.map(d=>({...d,priorRevision:v.priorRevision})));
+  const outstanding=carried.filter(d=>!d.resolved);
+  const claims=current.claims.map(c=>{
+    const historicalBlockers=outstanding.filter(d=>d.affectedClaimIds.includes(c.claimId)).map(d=>d.priorObjectionId);
+    return {...c,historicalBlockers,status:historicalBlockers.length?'LONGITUDINAL_REVIEW_REQUIRED':c.status,
+      eligibleForAdvisoryUse:historicalBlockers.length===0&&c.eligibleForAdvisoryUse};
+  });
+  return {schemaVersion:1,registryId:current.currentRegistryId,actor,generation:current.generation,financialRevision:current.financialRevision,
+    observedAt:at,roundCount:history.length,timeline,carried,claims,
+    recurringObjections:[...recurrences.values()].filter(r=>r.occurrences.length>1),
+    pendingHistoricalCount:outstanding.length,currentUnresolvedCount:current.unresolvedCount,
+    status:outstanding.length?'LONGITUDINAL_DISPUTES_PENDING':current.status,
+    fixtureOnly:true,historyCompletenessVerified:false,identityVerified:false,learnedModelUpdated:false,
+    authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,executed:false,persisted:false};
+}
