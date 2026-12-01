@@ -564,3 +564,50 @@ export function readLongitudinalEpistemicMemory(state,owner,previous,rounds,link
     fixtureOnly:true,historyCompletenessVerified:false,identityVerified:false,learnedModelUpdated:false,
     authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,executed:false,persisted:false};
 }
+
+// AI-05.4F.8: advisory process adaptation from replayed historical observations.
+// A repeated objection is not a proven defect or an independent sample.
+// No learned parameters, agent permissions, or financial facts are mutated.
+export function readAdaptiveEpistemicLearning(state,owner,previous,rounds,linkGroups,lineage,actor,at){
+  const memory=readLongitudinalEpistemicMemory(state,owner,previous,rounds,linkGroups,lineage,actor,at);
+  const old=inspect(state,owner,previous,previous.observedAt);
+  const strategies={
+    SOURCE_AUTHENTICITY:'REQUEST_EXTERNAL_PROVENANCE',
+    ASSUMPTION_DISPUTE:'REVIEW_PREMISES_BEFORE_CONCLUSION',
+    INSUFFICIENT_SUPPORT:'PREPARE_COMPLEMENTARY_ATOMIC_FACTS',
+    SCOPE_MISMATCH:'CONFIRM_TASK_AND_FACT_COORDINATES'
+  };
+  const patterns=new Map(),observations=new Map();
+  for(const round of rounds){
+    const view=readKnowledgeDisputeSettlement(state,owner,previous,round.bundle,round.registry,lineage,round.reviews,round.replies,round.settlements,actor,round.bundle.observedAt);
+    for(const d of view.disputes){
+      const claim=old.rows.get(d.claimId);
+      const k=JSON.stringify([claim.author,claim.claim.toolId,claim.claim.factKey,d.reason]);
+      if(!patterns.has(k))patterns.set(k,{agentId:claim.author,toolId:claim.claim.toolId,factKey:claim.claim.factKey,reason:d.reason,observationIds:[],claimIds:new Set(),revisionIds:new Set(),reviewerIds:new Set(),reproducedWithdrawals:0});
+      const p=patterns.get(k);
+      p.observationIds.push(d.objectionId);p.claimIds.add(d.claimId);p.revisionIds.add(round.registry.revision);p.reviewerIds.add(d.reviewer);
+      if(d.resolved)p.reproducedWithdrawals++;
+      observations.set(d.objectionId,{objectionId:d.objectionId,revision:round.registry.revision,claimId:d.claimId,resolved:d.resolved});
+    }
+  }
+  const historicalPending=new Set(memory.carried.filter(c=>!c.resolved).map(c=>c.priorObjectionId));
+  const latest=rounds.at(-1);
+  const currentPending=new Set(latest.reviews.filter(r=>r.decision==='CONTEST').map(r=>r.eventId).filter(e=>!observations.get(e)?.resolved));
+  const recommendations=[...patterns.values()].map(p=>{
+    const unresolved=p.observationIds.filter(e=>historicalPending.has(e)||currentPending.has(e));
+    const recurring=p.revisionIds.size>=2;
+    return {agentId:p.agentId,toolId:p.toolId,factKey:p.factKey,reason:p.reason,
+      strategy:strategies[p.reason],priority:unresolved.length?'REVIEW_REQUIRED':recurring?'PREVENTIVE_REVIEW':'OBSERVATION_ONLY',
+      observationCount:p.observationIds.length,distinctClaimCount:p.claimIds.size,distinctRevisionCount:p.revisionIds.size,
+      distinctReviewerCount:p.reviewerIds.size,reproducedWithdrawalCount:p.reproducedWithdrawals,
+      evidenceReferences:p.observationIds.map(e=>({...observations.get(e)})),unresolvedObjectionIds:unresolved,
+      recurring,independentSampleCount:null,errorRate:null,reliabilityScore:null,
+      automaticallyApplied:false,requiresReview:true};
+  });
+  return {schemaVersion:1,registryId:memory.registryId,actor,generation:memory.generation,financialRevision:memory.financialRevision,
+    observedAt:at,roundCount:memory.roundCount,status:memory.status,recommendations,
+    recurringPatternCount:recommendations.filter(r=>r.recurring).length,
+    pendingHistoricalCount:memory.pendingHistoricalCount,currentUnresolvedCount:memory.currentUnresolvedCount,
+    claims:memory.claims,fixtureOnly:true,historyCompletenessVerified:false,identityVerified:false,learnedModelUpdated:false,
+    agentReliabilityEstablished:false,independentAlgorithm:false,authorizationGranted:false,financialRecommendationApproved:false,bankVerified:false,executed:false,persisted:false};
+}

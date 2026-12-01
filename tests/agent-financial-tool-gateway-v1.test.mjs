@@ -8,7 +8,7 @@ import {resolveAgentEvidenceFixture as resolveEvidence} from '../packages/contra
 import {createCoordinatedRun,changeCoordinatedRun,readCoordinatedRun} from '../packages/contracts/src/agent-adaptive-coordination-v1.mjs';
 import {createInvestigationCase,changeInvestigationCase,readInvestigationCase} from '../packages/contracts/src/agent-investigation-v1.mjs';
 import {reconcileQuantitativeFixture as reconcileQuant} from '../packages/contracts/src/agent-quantitative-reconciliation-v1.mjs';
-import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution,readLongitudinalEpistemicMemory} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
+import {createEpistemicRegistry,changeEpistemicRegistry,readEpistemicRegistry,readEpistemicTransition,planEpistemicReconstruction,readEpistemicReconstructionLifecycle,readCollectiveKnowledgeRevalidation,readKnowledgeDisputeResolution,readKnowledgeDisputeSettlement,readCrossRevisionDisputeEvolution,readLongitudinalEpistemicMemory,readAdaptiveEpistemicLearning} from '../packages/contracts/src/agent-epistemic-registry-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -1080,4 +1080,51 @@ test('longitudinal memory returns detached metadata and rejects outsider access'
  v.recurringObjections[0].occurrences[0].objectionId='fake';
  v.carried[0].affectedClaimIds.push('fake');assert.equal(JSON.stringify(m),before);
  assert.throws(()=>memory(m,'auditor'),RangeError);
+});
+
+const learning=(m,actor='cto')=>readAdaptiveEpistemicLearning(m.x.f.prior.registry,user,m.x.f.prior.b,m.rounds,m.groups,m.x.f.lineage,actor,m.rounds.at(-1).bundle.observedAt);
+test('adaptive learning proposes scoped preventive strategy from recurring replayed objections',()=>{
+ const m=memoryFixture(),v=learning(m),r=v.recommendations[0];
+ assert.equal(v.recurringPatternCount,1);assert.equal(r.strategy,'PREPARE_COMPLEMENTARY_ATOMIC_FACTS');
+ assert.equal(r.priority,'PREVENTIVE_REVIEW');assert.equal(r.observationCount,3);
+ assert.equal(r.distinctClaimCount,1);assert.equal(r.distinctReviewerCount,1);assert.equal(r.distinctRevisionCount,3);
+ assert.equal(r.reproducedWithdrawalCount,2);assert.equal(r.evidenceReferences.length,3);
+});
+test('adaptive learning does not treat repeated objections as independently established errors or reliability scores',()=>{
+ const m=memoryFixture(),v=learning(m),r=v.recommendations[0];
+ assert.equal(r.independentSampleCount,null);assert.equal(r.errorRate,null);assert.equal(r.reliabilityScore,null);
+ assert.equal(v.agentReliabilityEstablished,false);assert.equal(v.learnedModelUpdated,false);
+ assert.equal(r.automaticallyApplied,false);assert.equal(r.requiresReview,true);
+ assert.equal(v.financialRecommendationApproved,false);
+});
+test('adaptive learning prioritizes unresolved historical dissent and preserves independent conclusions',()=>{
+ const m=memoryFixture();m.groups=[];
+ const v=learning(m);
+ assert.equal(v.recommendations[0].priority,'REVIEW_REQUIRED');assert.equal(v.pendingHistoricalCount,2);
+ assert.equal(v.recommendations[0].unresolvedObjectionIds.length,2);
+ assert.deepEqual(v.claims.map(c=>c.eligibleForAdvisoryUse),[false,true,false]);
+});
+test('adaptive learning distinguishes a single observation from recurrence',()=>{
+ const m=memoryFixture();
+ m.rounds[1].reviews=[];m.rounds[1].replies=[];m.rounds[1].settlements=[];
+ m.rounds[2].reviews=[];m.rounds[2].replies=[];m.rounds[2].settlements=[];m.groups=[];
+ const v=learning(m);
+ assert.equal(v.recurringPatternCount,0);assert.equal(v.recommendations[0].observationCount,1);
+ assert.equal(v.recommendations[0].priority,'REVIEW_REQUIRED');
+});
+test('adaptive learning reports no recommendations when supplied rounds contain no objections',()=>{
+ const m=memoryFixture();for(const r of m.rounds){r.reviews=[];r.replies=[];r.settlements=[]}m.groups=[];
+ const v=learning(m);assert.deepEqual(v.recommendations,[]);assert.equal(v.recurringPatternCount,0);
+ assert.equal(v.historyCompletenessVerified,false);assert.equal(v.learnedModelUpdated,false);
+});
+test('adaptive learning rejects invalid lineage and outsider access',()=>{
+ const m=memoryFixture();m.groups[0].links[0].currentObjectionId='wrong';
+ assert.throws(()=>learning(m),RangeError);
+ assert.throws(()=>learning(memoryFixture(),'auditor'),RangeError);
+});
+test('adaptive learning returns detached observations without mutating history',()=>{
+ const m=memoryFixture(),before=JSON.stringify(m),v=learning(m);
+ v.recommendations[0].evidenceReferences[0].objectionId='fake';
+ v.recommendations[0].unresolvedObjectionIds.push('fake');
+ assert.equal(JSON.stringify(m),before);assert.equal(learning(m).recommendations[0].evidenceReferences[0].objectionId,'review-claim1');
 });
