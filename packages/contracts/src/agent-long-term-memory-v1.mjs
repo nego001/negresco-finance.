@@ -102,11 +102,12 @@ export function changeLongTermMemory(state,userId,command){
   s.revision++;s.lastChangedOn=date;
   const out=pack(s);validate(out,userId);return out;
 }
+const topicOf=r=>r.key==='LIFE_EVENT'&&['EXPENSE_SHOCK','GOAL_CHANGED'].includes(r.value.event)?'PLANNING':specs[r.key].topic;
 function view(r,asOf){
   const {status,...rest}=r;
-  return {...rest,kind:specs[r.key].kind,topic:specs[r.key].topic,
+  return {...rest,kind:specs[r.key].kind,topic:topicOf(r),
     provenance:'USER_DECLARED',status:status==='ACTIVE'&&r.validThrough<asOf?'EXPIRED':status,
-    currentFact:status==='ACTIVE'&&r.validThrough>=asOf&&specs[r.key].kind==='SEMANTIC'};
+    currentFact:status==='ACTIVE'&&r.validThrough>=asOf&&specs[r.key].kind==='SEMANTIC'&&r.value!==null&&r.value!=='UNSPECIFIED'};
 }
 export function reviewLongTermMemory(state,userId,asOf){
   const s=validate(state,userId);check(day(asOf)&&asOf>=s.lastChangedOn,'invalid read date');
@@ -124,7 +125,7 @@ export function retrieveLongTermContext(state,userId,contextState,request){
   if(!ctx.sessions.some(x=>x.id===request.sessionId&&x.status==='ACTIVE'&&x.agentIds.includes(request.agentId)))return result('SESSION_INELIGIBLE');
   // Record-level consent is explicit, persistent and independent of V1 financial
   // memory grants. A team session alone is never a sharing authorization.
-  const eligible=s.records.filter(r=>r.status==='ACTIVE'&&r.validThrough>=request.asOf&&r.agentIds.includes(request.agentId)&&r.purposes.includes(request.purpose)&&wanted.includes(specs[r.key].topic));
-  eligible.sort((a,b)=>wanted.indexOf(specs[a.key].topic)-wanted.indexOf(specs[b.key].topic)||cmp(b.observedOn,a.observedOn)||b.version-a.version||cmp(a.id,b.id));
-  return result(eligible.length?'ELIGIBLE_LOCAL_CONTEXT':'NO_ELIGIBLE_CONTEXT',eligible.slice(0,request.limit).map(r=>view(r,request.asOf)));
+  const eligible=s.records.filter(r=>r.status==='ACTIVE'&&r.validThrough>=request.asOf&&r.agentIds.includes(request.agentId)&&r.purposes.includes(request.purpose)&&wanted.includes(topicOf(r)));
+  eligible.sort((a,b)=>wanted.indexOf(topicOf(a))-wanted.indexOf(topicOf(b))||cmp(b.observedOn,a.observedOn)||b.version-a.version||cmp(a.id,b.id));
+  return result(eligible.length?'ELIGIBLE_LOCAL_CONTEXT':'NO_ELIGIBLE_CONTEXT',eligible.slice(0,request.limit).map(r=>{const {agentIds,purposes,...minimal}=view(r,request.asOf);return minimal;}));
 }
