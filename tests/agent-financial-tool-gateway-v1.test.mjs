@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAgentContext,changeAgentContext} from '../packages/contracts/src/agent-context-v1.mjs';
-import {runFinancialToolFixture as run,describeFinancialTools as describe} from '../packages/contracts/src/agent-financial-tool-gateway-v1.mjs';
+import {runFinancialToolFixture as run,describeFinancialTools as describe,createFinancialEvidenceFixture as createEvidence,verifyFinancialEvidenceFixture as verifyEvidence} from '../packages/contracts/src/agent-financial-tool-gateway-v1.mjs';
+import {createOrchestration,changeOrchestration} from '../packages/contracts/src/agent-orchestrator-v1.mjs';
 const date='2027-01-20',user='u1';
 const base=()=>({asOf:date,openingDate:'2027-01-01',accounts:[{id:'bank',openingCents:10000}],entries:[],reservations:[{id:'r1',accountId:'bank',amountCents:2000}]});
 const cards=()=>({cards:[{id:'card',limitCents:20000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'},{id:'other',limitCents:50000,closingDay:20,dueDay:10,paymentCategoryId:'invoice'}],cardPurchases:[{id:'p1',cardId:'card',date:'2027-01-10',totalCents:3000,installments:3,categoryId:'tech'}],cardPayments:[],settlements:[]});
@@ -88,4 +89,99 @@ test('engine results are deterministic and detached, no mutations or external sh
  assert.deepEqual(p,invoke(f));assert.equal(JSON.stringify(f),before);
  p.facts[0].value=0;assert.equal(values(invoke(f)).openingCents,10000);
  assert.equal(p.authorizationGranted,false);assert.equal(p.externalSharing,false);assert.equal(p.executed,false);
+});
+
+const versions={context:1,longTerm:2,financial:5};
+const runtimePolicy={maxAttempts:2,maxAttemptMs:1000,maxRunMs:10000,maxLifetimeUnits:30};
+const observedAt=100;
+function evidenceFixture(){
+ const f=fixture(),a=fixture('FINANCIAL_AUDIT');
+ const ctx=changeAgentContext(createAgentContext(user,date),user,{action:'OPEN',expectedRevision:0,date,session:{id:'s1',mode:'TEAM',agentIds:['finance','auditor'],openedOn:date,validThrough:date}});
+ const orchestration=createOrchestration(f.plan,versions,runtimePolicy,0);
+ return {owner:user,orchestration,contextState:ctx,currentVersions:{...versions},observedAt,bindings:[{taskId:f.q.taskId,snapshot:f.snapshot,request:f.q,access:f.access},{taskId:a.q.taskId,snapshot:a.snapshot,request:a.q,access:a.access}],evidence:[]};
+}
+function event(b,action,fields={}){
+ const s=b.orchestration;
+ b.orchestration=changeOrchestration(s,user,{expectedRevision:s.revision,event:{action,at:s.revision+1,eventId:'e'+s.revision,...fields}});
+}
+const root={taskId:'o1:cash',evidenceId:'cash-proof'};
+const auditTarget={taskId:'o1:audit',evidenceId:'audit-proof'};
+function startEvidence(b,target,attemptId){event(b,'START',{taskId:target.taskId,attemptId,versions:b.currentVersions});}
+function reportEvidence(b,target,attemptId){event(b,'REPORT',{taskId:target.taskId,attemptId,outcome:'SUCCESS',evidenceId:target.evidenceId,failure:null,versions:b.currentVersions});}
+function completeRoot(b){
+ startEvidence(b,root,'a1');
+ const p=createEvidence(b,root);assert.equal(p.status,'EVIDENCE_CREATED');b.evidence.push(p.evidence);
+ reportEvidence(b,root,'a1');return p;
+}
+test('evidence creation requires a live attempt and verification requires a matching report',()=>{
+ const b=evidenceFixture();
+ assert.equal(createEvidence(b,root).status,'REJECTED');
+ startEvidence(b,root,'a1');
+ const p=createEvidence(b,root);assert.equal(p.status,'EVIDENCE_CREATED');
+ assert.equal(p.evidence.binding.attemptId,'a1');assert.equal(p.evidence.binding.generation,1);
+ assert.equal(p.verified,false);
+ b.evidence.push(p.evidence);
+ assert.equal(verifyEvidence(b,root).status,'REJECTED');
+ reportEvidence(b,root,'a1');
+ const v=verifyEvidence(b,root);assert.equal(v.status,'RECALCULATION_MATCH');assert.equal(v.verified,true);
+ assert.equal(v.independentAlgorithm,false);assert.equal(v.authorizationGranted,false);
+});
+test('audit dependency runs only after the prior reported result is reproduced',()=>{
+ const b=evidenceFixture();completeRoot(b);startEvidence(b,auditTarget,'a2');
+ const p=createEvidence(b,auditTarget);
+ assert.equal(p.status,'EVIDENCE_CREATED');
+ assert.deepEqual(p.evidence.binding.dependencyEvidenceIds,['cash-proof']);
+ b.evidence.push(p.evidence);reportEvidence(b,auditTarget,'a2');
+ assert.equal(verifyEvidence(b,auditTarget).status,'RECALCULATION_MATCH');
+});
+test('a declared success without evidence never unlocks the dependent calculation',()=>{
+ const b=evidenceFixture();startEvidence(b,root,'a1');reportEvidence(b,root,'a1');startEvidence(b,auditTarget,'a2');
+ assert.equal(createEvidence(b,auditTarget).status,'REJECTED');
+});
+test('tampered financial facts or metadata invalidate the evidence chain',()=>{
+ for(const mutate of [p=>{p.result.facts[0].value=999},p=>{p.binding.attemptId='wrong'},p=>{p.result.limitations=[]},p=>{p.binding.generation=2},p=>{p.result.source.engine='fake'}]){
+  const b=evidenceFixture();completeRoot(b);mutate(b.evidence[0]);
+  assert.equal(verifyEvidence(b,root).status,'REJECTED');
+  startEvidence(b,auditTarget,'a2');assert.equal(createEvidence(b,auditTarget).status,'REJECTED');
+ }
+});
+test('changed underlying calculation is detected even if caller reuses a revision',()=>{
+ const b=evidenceFixture();completeRoot(b);
+ b.bindings[0].snapshot.input.accounts[0].openingCents=20000;
+ assert.equal(verifyEvidence(b,root).status,'REJECTED');
+});
+test('changed source revisions and revoked sessions reject previous evidence',()=>{
+ const b=evidenceFixture();completeRoot(b);
+ b.currentVersions.longTerm=3;assert.equal(verifyEvidence(b,root).reason,'STALE_RUN_VERSIONS');
+ b.currentVersions.longTerm=2;
+ b.contextState=changeAgentContext(b.contextState,user,{action:'CLOSE',expectedRevision:1,date,sessionId:'s1'});
+ assert.equal(verifyEvidence(b,root).reason,'STALE_CONTEXT');
+});
+test('replan invalidates old generation and refuses reused evidence identifiers',()=>{
+ const b=evidenceFixture();completeRoot(b);
+ event(b,'REPLAN',{request:b.orchestration.initialRequest,versions:b.currentVersions});
+ startEvidence(b,root,'a2');
+ assert.equal(verifyEvidence(b,root).status,'REJECTED');
+ assert.equal(createEvidence(b,root).reason,'EVIDENCE_ID_REUSED');
+});
+test('duplicate evidence references, custom serialization and mismatched access are denied',()=>{
+ const b=evidenceFixture();completeRoot(b);
+ b.evidence.push({...b.evidence[0],taskId:'other'});
+ assert.equal(verifyEvidence(b,root).status,'REJECTED');
+ b.evidence.pop();b.evidence[0].result.toJSON=()=>({});
+ assert.equal(verifyEvidence(b,root).status,'REJECTED');
+ delete b.evidence[0].result.toJSON;b.bindings[0].access.consent=false;
+ assert.equal(verifyEvidence(b,root).status,'REJECTED');
+});
+test('expired and cancelled runs refuse evidence even after reports',()=>{
+ const b=evidenceFixture();completeRoot(b);b.observedAt=10000;
+ assert.equal(verifyEvidence(b,root).reason,'RUN_TERMINAL');
+ const c=evidenceFixture();completeRoot(c);event(c,'CANCEL',{reason:'SESSION_REVOKED'});
+ assert.equal(verifyEvidence(c,root).reason,'RUN_TERMINAL');
+});
+test('verification is reproducible without mutating the input bundle',()=>{
+ const b=evidenceFixture();completeRoot(b);
+ const before=JSON.stringify(b),p=verifyEvidence(b,root);
+ assert.deepEqual(p,verifyEvidence(b,root));assert.equal(JSON.stringify(b),before);
+ p.evidence.result.facts[0].value=0;assert.equal(verifyEvidence(b,root).status,'RECALCULATION_MATCH');
 });
