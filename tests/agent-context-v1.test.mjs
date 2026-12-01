@@ -5,7 +5,7 @@ import {createFinancialMemory,changeFinancialMemory} from '../packages/contracts
 const user='owner-1',date='2026-11-30',until='2026-12-03';
 const act=(s,action,fields={},d=date)=>change(s,user,{action,expectedRevision:s.revision,date:d,...fields});
 const session=(id='s1',agentIds=['negresco','finance'],mode='TEAM')=>({id,mode,agentIds,openedOn:date,validThrough:until});
-const grant=(id='g1',agentId='finance',kinds=['PREFERENCE'])=>({id,sessionId:'s1',agentId,purpose:'FINANCIAL_ANALYSIS',kinds,grantedOn:date,validThrough:until});
+const grant=(id='g1',agentId='finance',kinds=['PREFERENCE'])=>({id,sessionId:'s1',agentId,purpose:'FINANCIAL_ANALYSIS',kinds,grantedOn:date,validThrough:until,memoryRevision:4});
 const open=()=>act(create(user,date),'OPEN',{session:session()});
 const allowed=()=>act(open(),'GRANT',{grant:grant()});
 const mem=()=>{
@@ -101,4 +101,19 @@ test('result records and consent snapshots are detached from inputs',()=>{
   const snapshot=read(s,user,date);snapshot.grants[0].kinds.push('GOAL');
   assert.equal(prepare(s,user,m,query(s,m)).records[0].value.value,'LOWEST_COST');
   assert.equal(prepare(s,user,m,query(s,m,{recordIds:['g2']})).status,'REQUESTED_CONTEXT_UNAVAILABLE');
+});
+
+test('old consent cannot reactivate after financial memory revoke and regrant',()=>{
+  let s=allowed();const m=mem();
+  for(const action of ['REVOKE','GRANT'])m.memory=changeFinancialMemory(m.memory,{action,expectedRevision:m.memory.revision,date});
+  m.memory=changeFinancialMemory(m.memory,{action:'ADD',expectedRevision:m.memory.revision,date,record:{id:'p1',kind:'PREFERENCE',value:{key:'PURCHASE_STYLE',value:'CASH'},updatedOn:date,validThrough:until}});
+  assert.equal(prepare(s,user,m,query(s,m)).status,'CONSENT_REVIEW_REQUIRED');
+  s=act(s,'REVOKE',{grantId:'g1'});
+  s=act(s,'GRANT',{grant:{...grant('g-new'),memoryRevision:m.memory.revision}});
+  assert.equal(prepare(s,user,m,query(s,m)).records[0].value.value,'CASH');
+});
+test('edited memory needs renewed sharing consent even with current revision',()=>{
+  const s=allowed(),m=mem();
+  m.memory=changeFinancialMemory(m.memory,{action:'EDIT',expectedRevision:m.memory.revision,date,record:{id:'p1',kind:'PREFERENCE',value:{key:'PURCHASE_STYLE',value:'CREDIT'},updatedOn:date,validThrough:until}});
+  assert.equal(prepare(s,user,m,query(s,m)).status,'CONSENT_REVIEW_REQUIRED');
 });
