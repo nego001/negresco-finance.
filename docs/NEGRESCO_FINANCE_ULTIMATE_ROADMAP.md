@@ -69,13 +69,13 @@ Implementar primeiro um modelo temporal de caixa compartilhado, depois análise 
 | AI-01 | Registro de agentes, personalidades, hierarquia e permissões |
 | AI-01.P | Negresco Personality Studio: identidade, traços, comunicação, preferências por agente e políticas de precedência |
 | AI-01.P.1 | Identidade feminina/masculina/neutra/customizada, expressão coerente, voz compatível e preservação dos traços personalizados |
-| AI-01.P.2A–C | [Dynamic Personality & Expression Engine — Ultimate](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md): estado expressivo transitório, evolução temporal e política contextual; trilha transversal após pré-requisitos, sem interromper AI-05.1C |
+| AI-01.P.2A–C | [Dynamic Personality & Expression Engine — Ultimate](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md): estado expressivo transitório, evolução temporal e política contextual; trilha transversal após pré-requisitos, sem interromper a sequência NCIF |
 | AI-01.P.3A–D | [Virtual Character Life Simulation](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md#7-virtual-character-life-simulation--vida-cotidiana-ficcional): perfis ficcionais, rotina, calendário causal, relações entre NPCs, efeitos expressivos e memória narrativa opcional, separada de dados reais |
 | AI-01.P.4A–E | [Virtual Social World](DYNAMIC_PERSONALITY_EXPRESSION_ULTIMATE.md#8-virtual-social-world--relações-e-dificuldades-humanas-ficcionais): grafo social, escolhas recíprocas, relações entre agentes adultos fictícios, dificuldades, memória multipersonagem e firewall narrativo |
 | AI-02 | Contexto de conversa, memória individual/coletiva e privacidade |
 | AI-03 | Roteador, planejamento, múltiplas intenções e esclarecimento |
 | AI-04 | Ferramentas financeiras tipadas, evidências e autorização |
-| AI-05 | **NCIF Ultimate** — propostas de colaboração e inteligência estratégica consolidadas em [24 gates ordenados](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md); AI-05.1A/B implementados em laboratório, próximo AI-05.1C. Inclui investigação, negociação, conselhos, pareceres independentes, grafo argumentativo, estratégias concorrentes, contrafactuais, revisão e governança. |
+| AI-05 | **NCIF Ultimate** — propostas de colaboração e inteligência estratégica consolidadas em [24 gates ordenados](AI_COLLABORATIVE_INTELLIGENCE_FABRIC.md); AI-05.1A/B/C implementados em laboratório, próximo AI-05.2A. Inclui investigação, negociação, conselhos, pareceres independentes, grafo argumentativo, estratégias concorrentes, contrafactuais, revisão e governança. |
 | AI-06 | Guardião, validação de resultados e proteção adversarial |
 | AI-07 | Modelos de linguagem substituíveis, local/remoto autorizado, streaming e fallback |
 | AI-08 | Documentos, imagens, comprovantes e faturas |
