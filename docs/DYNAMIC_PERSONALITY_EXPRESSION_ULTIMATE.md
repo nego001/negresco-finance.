@@ -44,7 +44,7 @@ Prévia, restaurar padrão, congelar estilo para uma conversa, reduzir intensida
 
 ## 6. Gates de desenvolvimento
 
-Os 24 gates do NCIF permanecem intactos. AI-05.1C implementada em laboratório; a próxima implementação é AI-05.4A. Incorporar os contratos expressivos em trilha transversal, após os pré-requisitos necessários, sem reabrir AI-01.P/P.1 já implementados.
+Os 24 gates do NCIF permanecem intactos. AI-05.1C implementada em laboratório; a próxima implementação é AI-05.4B. Incorporar os contratos expressivos em trilha transversal, após os pré-requisitos necessários, sem reabrir AI-01.P/P.1 já implementados.
 
 | Gate | Entrega | Aceite |
 |---|---|---|
@@ -141,4 +141,4 @@ Painel futuro: mapa de relações, linha do tempo de cenas, acontecimentos compa
 | AI-10.P.4A | Social World Studio e cenas individuais/coletivas | Controles, indicação ficcional, pausa, edição, acessibilidade, retorno profissional |
 | AI-10.P.4B | Laboratório longitudinal multipersonagem | Simulações de vários dias/semanas virtuais, conflitos coerentes, privacidade e regressão |
 
-Dependências: AI-01.P.2A–C e P.3A–D precedem P.4A–E; AI-10.P.4A–B dependem dos contratos, modelos efetivamente integrados em AI-07 quando necessários e UX; integração com NCIF AI-05.3B/AI-05.6C/AI-05.7B sem renumerar os 24 gates. AI-05.1C implementada em laboratório; próxima AI-05.4A. Não iniciar mundo narrativo antes dos pré-requisitos, não gerar APK e não alegar implementação pelo registro desta especificação.
+Dependências: AI-01.P.2A–C e P.3A–D precedem P.4A–E; AI-10.P.4A–B dependem dos contratos, modelos efetivamente integrados em AI-07 quando necessários e UX; integração com NCIF AI-05.3B/AI-05.6C/AI-05.7B sem renumerar os 24 gates. AI-05.1C implementada em laboratório; próxima AI-05.4B. Não iniciar mundo narrativo antes dos pré-requisitos, não gerar APK e não alegar implementação pelo registro desta especificação.
