@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-PR148",
-    "description": "Reconciliar PR #148 por árvore, comportamento e evidência exata, mantendo as pendências #146 de ferramentas e QA vinculadas a R01/R03; não ativar workflow antigo nem avançar gate.",
+    "id": "R00-RECONCILE-PR17",
+    "description": "Reconciliar PR #17 (visão social das IAs) por conteúdo, requisitos preservados e divergências, sem iniciar implementação de R07/R12. Manter #146/#148 QA pendente e produção HOLD.",
     "references": [
-      "PR #148",
-      "docs/R00_PR146_RECONCILIATION_2026_12_02.md"
+      "PR #17",
+      "docs/R00_PR148_RECONCILIATION_2026_12_02.md"
     ]
   },
   "queue": [
@@ -161,6 +161,20 @@
       "ci_jobs_passed": 9,
       "physical_evidence": "historical user-reported V6; reservations retained",
       "status": "RECONCILED_BY_DISPOSITION_NOT_FULLY_INTEGRATED"
+    },
+    "pr148": {
+      "head": "3dd1231a75647e5292c6fc9293cf04f94385ad54",
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "changed_paths": 10,
+      "identical_blobs": 10,
+      "unique_commits": 2,
+      "ci_run": 46497580167,
+      "ci_jobs_passed": 9,
+      "static_run": 46497580146,
+      "build_run": 46497575453,
+      "build_jobs_passed": 2,
+      "build_jobs_skipped": 1,
+      "status": "CONTENT_RECONCILED_PHYSICAL_QA_PENDING"
     }
   },
   "remaining_R00": [
@@ -175,5 +189,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "Firewall pós-merge 2/2 aprovado. #146 oito caminhos classificados; evidência histórica preservada; ferramentas antigas não ativadas e QA físico pendente. Próximo #148."
+  "checkpoint": "PR #148: dez arquivos com blobs iguais à base; dois commits únicos sem diferença nos arquivos. CI histórica 9/9, static aprovada, build 2 success e publicador skipped. QA físico novo pendente; próxima #17."
 }
