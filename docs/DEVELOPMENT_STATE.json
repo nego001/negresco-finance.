@@ -8,12 +8,13 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-PR-SECURITY-DIFF-REVIEW-B",
-    "description": "Concluir revisão #6/#14: workflows, gatilhos e permissões, contratos Android, Gradle native-lock-android-lab e testes restantes; registrar matriz de revogação por falha/cancelamento antes de passar #125/#142/#145. Não antecipar R01.",
+    "id": "R00-PR125-GUARDIAO-DIFF-REVIEW",
+    "description": "Revisar as 11 divergências da PR #125 Guardião/PDF, investigar evidência histórica same-process 42380293358 e vincular falhas #120/#126 à matriz de QA R01. Depois #142/#145. Não executar release nem promover R01.",
     "references": [
-      "docs/R00_PR6_PR14_BEHAVIOR_REVIEW_A_2026_12_02.md",
-      "PR #6",
-      "PR #14"
+      "PR #125",
+      "Issue #120",
+      "Issue #126",
+      "docs/R00_PR6_PR14_BEHAVIOR_REVIEW_B_2026_12_02.md"
     ]
   },
   "queue": [
@@ -336,6 +337,21 @@
       "new_test_requirement": "prior valid session + repository read/prepare errors and cancellation with delayed observer; no exploit confirmed",
       "zip": "additional format and compression checks present",
       "new_tests_executed": 0
+    },
+    "priority_security_behavior_b": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        6,
+        14
+      ],
+      "status": "STATIC_REVIEW_COMPLETE_RUNTIME_VALIDATION_PENDING",
+      "lock_regression_matrix_cases": 8,
+      "executed": 0,
+      "coordinator_declared_scenarios": 40,
+      "publication_firewall_candidate": "PENDING_SELECTIVE_PORT",
+      "candidate_ota_manual_enabled": true,
+      "ci_emulators_condition": "pull_request",
+      "release_controls": "preserve lockfile/audit/provenance/ZIP/OTA verification while removing publication capability under HOLD"
     }
   },
   "remaining_R00": [
@@ -350,5 +366,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "Revisão comportamental #6/#14 parte A: bridge DENY-only, envelope com snapshot, revogação biométrica e verificador ZIP evoluídos; nova hipótese de revogação em falhas opt-out/read exige teste. Parte B pendente; nenhuma CI nova."
+  "checkpoint": "Partes A/B #6/#14 concluídas por revisão estática, oito controles de regressão de revogação pendentes em R01, firewall candidata pendente; próxima #125. Sem testes novos."
 }
