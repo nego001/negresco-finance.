@@ -87,6 +87,7 @@ function showRouting(v){
  if(!v.routing)return;
  const r=v.routing;
  $('auto-routing').textContent=r.model?'Última seleção automática: '+r.model+' · estimativa de memória, resposta não verificada':'Seleção automática bloqueada: '+r.status;
+ if(r.gpu)$('auto-routing').append(document.createTextNode(' · backend solicitado: '+r.gpu.requestedBackend+' (não verificado)'));
  if(r.lifecycle)$('auto-routing').append(document.createTextNode(' · retenção solicitada: '+r.lifecycle.keepAliveSeconds+' s'));
  const metrics=[v.runtime,...(v.attempt??[]).map(a=>a.runtime),...(v.dialogue?.messages??[]).map(a=>a.runtime)].filter(Boolean);
  const times=metrics.map(m=>m.providerLoadMs).filter(Number.isFinite);
@@ -291,6 +292,7 @@ function renderPressure(g){
  const gib=n=>(n/1073741824).toFixed(2)+' GiB';
  $('pressure-summary').textContent=(g.stopReason?'Interrupção solicitada: '+g.stopReason:g.active?'Monitor ativo: '+g.status:'Monitor em repouso')+(g.lastSample?' · RAM disponível '+gib(g.lastSample.availableBytes)+' · CPUs lógicas '+g.lastSample.logicalCpuCount:'')+' · '+g.samples+' amostras';
  if(g.energy){const e=g.energy.telemetry,show=(n,s)=>n===null?'indisponível':n.toFixed(0)+s;$('pressure-summary').append(document.createTextNode(' · CPU '+show(e.cpuBusyPercent,'%')+' · temperatura '+show(e.cpuTemperatureC,' °C')+' · bateria '+show(e.batteryPercent,'%')+' · energia '+g.energy.mode));}
+ if(g.gpu){const list=g.gpu.devices.map(d=>d.vendor+' '+(d.card??'')+' · carga '+(d.busyPercent===null?'indisponível':d.busyPercent+'%')+' · VRAM '+(d.memoryPercent===null?'indisponível':d.memoryPercent.toFixed(0)+'%')).join(' | ');$('pressure-summary').append(document.createTextNode(' · GPU: '+g.gpu.mode+(list?' · '+list:'')));}
 }
 let queuePolling=false;
 async function refreshQueue(){

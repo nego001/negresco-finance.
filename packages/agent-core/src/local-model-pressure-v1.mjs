@@ -1,5 +1,6 @@
 import {observeLocalModelResources} from './local-model-resources-v1.mjs';
 import {deriveEnergyPolicy} from './local-model-energy-v1.mjs';
+import {deriveGpuPolicy} from './local-model-gpu-v1.mjs';
 const M=1048576;
 const check=(ok,m)=>{if(!ok)throw new RangeError(m)};
 const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
@@ -13,8 +14,8 @@ export function deriveHardwarePolicy(resources,{reserveMiB=2048,maxModelMiB=8192
  const tokenCap=Math.min(maxTokens,resources.logicalCpuCount<=2?256:resources.logicalCpuCount<=4?512:1024);
  return {reserveMiB:reserve,maxModelMiB:cap,maxTokens:tokenCap,criticalAvailableBytes:Math.max(256,Math.floor(reserve/2))*M,logicalCpuCount:resources.logicalCpuCount,heuristicOnly:true};
 }
-export function createResourcePressureMonitor({observe=observeLocalModelResources,intervalMs=2000,consecutiveSamples=2,policy={},observeEnergy=null}={}){
- check(typeof observe==='function'&&(observeEnergy===null||typeof observeEnergy==='function')&&int(intervalMs,10,60000)&&int(consecutiveSamples,2,10),'invalid monitor');
+export function createResourcePressureMonitor({observe=observeLocalModelResources,intervalMs=2000,consecutiveSamples=2,policy={},observeEnergy=null,observeGpu=null}={}){
+ check(typeof observe==='function'&&(observeEnergy===null||typeof observeEnergy==='function')&&(observeGpu===null||typeof observeGpu==='function')&&int(intervalMs,10,60000)&&int(consecutiveSamples,2,10),'invalid monitor');
  let current={active:false,status:'IDLE',samples:0,consecutiveCritical:0,consecutiveUnavailable:0,consecutiveThermal:0,consecutiveBattery:0,lastSample:null,stopReason:null};
  const flags={sampleIntervalMs:intervalMs,requiredConsecutiveSamples:consecutiveSamples,hostObservationOnly:true,providerStoppedVerified:false,capacityGuaranteed:false};
  const read=()=>({...structuredClone(current),...flags});
@@ -24,8 +25,8 @@ export function createResourcePressureMonitor({observe=observeLocalModelResource
   let done=false,timer=null;
   async function sample(){
    if(done||controller.signal.aborted)return;
-   let resources,limits,energy=null;
-   try{[resources,energy]=await Promise.all([observe(),observeEnergy?Promise.resolve().then(()=>observeEnergy()).catch(()=>null):Promise.resolve(null)]);limits=deriveHardwarePolicy(resources,policy);}catch{}
+   let resources,limits,energy=null,gpu=null;
+   try{[resources,energy,gpu]=await Promise.all([observe(),observeEnergy?Promise.resolve().then(()=>observeEnergy()).catch(()=>null):Promise.resolve(null),observeGpu?Promise.resolve().then(()=>observeGpu()).catch(()=>null):Promise.resolve(null)]);limits=deriveHardwarePolicy(resources,policy);}catch{}
    if(done||controller.signal.aborted)return;
    current.samples++;
    if(!limits){
@@ -46,6 +47,7 @@ export function createResourcePressureMonitor({observe=observeLocalModelResource
     if(!current.stopReason&&current.consecutiveThermal>=consecutiveSamples)current.stopReason='SUSTAINED_THERMAL_PRESSURE';
     if(!current.stopReason&&current.consecutiveBattery>=consecutiveSamples)current.stopReason='SUSTAINED_LOW_BATTERY';
    }
+   if(observeGpu)current.gpu=deriveGpuPolicy(gpu,limits?.maxTokens??768);
    if(current.stopReason){current.status='ABORT_REQUESTED';controller.abort();return;}
    timer=setTimeout(()=>{void sample();},intervalMs);timer.unref?.();
   }
