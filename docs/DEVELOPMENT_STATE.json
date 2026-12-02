@@ -8,10 +8,10 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-PR-SECURITY-DIFF-REVIEW",
-    "description": "Revisar divergências de segurança das PRs #6 e #14 primeiro: bloqueio, envelope, bridge, Gradle, workflows e contratos. Depois #125, #142 e #145; preservar evidência M211/M212 e #147, reconciliar demais PRs e candidata sem promover gate.",
+    "id": "R00-PR-SECURITY-DIFF-REVIEW-B",
+    "description": "Concluir revisão #6/#14: workflows, gatilhos e permissões, contratos Android, Gradle native-lock-android-lab e testes restantes; registrar matriz de revogação por falha/cancelamento antes de passar #125/#142/#145. Não antecipar R01.",
     "references": [
-      "docs/R00_PRIORITY_SECURITY_PR_BATCH_2026_12_02.md",
+      "docs/R00_PR6_PR14_BEHAVIOR_REVIEW_A_2026_12_02.md",
       "PR #6",
       "PR #14"
     ]
@@ -322,6 +322,20 @@
       "missing": 0,
       "status": "STRUCTURAL_COMPARISON_COMPLETE_BEHAVIOR_REVIEW_PENDING",
       "pdf_failure_run": 42380293358
+    },
+    "priority_security_behavior_a": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        6,
+        14
+      ],
+      "status": "PARTIAL_STATIC_REVIEW",
+      "bridge": "DENY_ONLY_7_OPERATIONS_6_HOLD_GATES",
+      "preview": "DEBUG_FUNCTION_RELEASE_PLACEHOLDER",
+      "lock": "UNSAFE_READ_AND_PROMPT_REVOCATION_EVOLVED",
+      "new_test_requirement": "prior valid session + repository read/prepare errors and cancellation with delayed observer; no exploit confirmed",
+      "zip": "additional format and compression checks present",
+      "new_tests_executed": 0
     }
   },
   "remaining_R00": [
@@ -336,5 +350,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "12 PRs P0 comparadas estruturalmente: 493 ocorrências, 428 iguais, 65 divergentes, 0 ausentes. M211/M212 evolução textual observada; #125 falha histórica same-process preservada. Próximo: revisão comportamental #6/#14."
+  "checkpoint": "Revisão comportamental #6/#14 parte A: bridge DENY-only, envelope com snapshot, revogação biométrica e verificador ZIP evoluídos; nova hipótese de revogação em falhas opt-out/read exige teste. Parte B pendente; nenhuma CI nova."
 }
