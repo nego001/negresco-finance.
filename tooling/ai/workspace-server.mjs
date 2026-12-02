@@ -13,6 +13,8 @@ import {createLocalModelGroup} from '../../packages/agent-core/src/local-model-g
 import {inspectAndPlanLocalModels} from '../../packages/agent-core/src/local-model-resources-v1.mjs';
 import {createAutomaticModelSelector} from '../../packages/agent-core/src/local-model-auto-runtime-v1.mjs';
 import {readRuntimeDiagnostics} from '../../packages/agent-core/src/local-model-lifecycle-v1.mjs';
+import {createLocalInferenceQueue} from '../../packages/agent-core/src/local-model-queue-v1.mjs';
+const queuedPaths=new Set(['/api/chat/send','/api/chat/peer','/api/group/send','/api/group/debate']);
 const scenarios=[
  {id:'goals',title:'Planejamento de metas',question:'planejamento de metas',proposition:'A reserva fictícia cobre a meta?',facts:[{factId:'target',description:'Meta fictícia: 60000 centavos.'},{factId:'reserve',description:'Reserva fictícia: 30000 centavos.'}]},
  {id:'gaming',title:'Compra de jogo',question:'comprar jogo',proposition:'É prudente comprar o jogo fictício agora?',facts:[{factId:'price',description:'Jogo fictício: 18000 centavos.'},{factId:'budget',description:'Orçamento de lazer fictício: 10000 centavos.'}]},
@@ -33,6 +35,8 @@ export function createIntelligenceWorkspace(config,options={}){
  let pending=null,active=null;
  let personality=createPersonalityState('fixture');
  const automatic=options.automatic===true;
+ const queue=createLocalInferenceQueue(options.queuePolicy);
+ const queueEnabled=automatic;
  const selector=automatic?createAutomaticModelSelector(cfg,options.policy,options.resourceDependencies):null;
  const chat=createLocalModelConversations(cfg,()=>personality,selector);
  const group=createLocalModelGroup(cfg,()=>personality,selector);
@@ -55,8 +59,8 @@ export function createIntelligenceWorkspace(config,options={}){
     if(match){const svg=getWorkspacePortrait(match[1]);if(!svg)return send(404,{error:'NOT_FOUND'});
      res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8'});res.end(svg);return;}
    }
-   if(req.method==='GET'&&req.url==='/api/catalog')return send(200,{agents,cases,scenarios,token,model:cfg.model,automaticRoutingEnabled:automatic,fixtureOnly:true,liveInferenceAttested:false});
-   if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer','/api/personality/read','/api/personality/change','/api/group/read','/api/group/configure','/api/group/clear','/api/group/send','/api/group/debate','/api/resources/plan','/api/runtime/status'].includes(req.url))return send(404,{error:'NOT_FOUND'});
+   if(req.method==='GET'&&req.url==='/api/catalog')return send(200,{agents,cases,scenarios,token,model:cfg.model,automaticRoutingEnabled:automatic,queueEnabled,fixtureOnly:true,liveInferenceAttested:false});
+   if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer','/api/personality/read','/api/personality/change','/api/group/read','/api/group/configure','/api/group/clear','/api/group/send','/api/group/debate','/api/resources/plan','/api/runtime/status','/api/queue/status'].includes(req.url))return send(404,{error:'NOT_FOUND'});
    if(req.headers.origin!==origin||req.headers['x-workspace-token']!==token)return send(403,{error:'APPROVAL_CHANNEL_DENIED'});
    const b=await body(req);
    if(req.url==='/api/cancel'){
@@ -76,7 +80,34 @@ export function createIntelligenceWorkspace(config,options={}){
     if(!exact(b,[]))return send(400,{error:'INVALID_REQUEST'});
     return send(200,group.read());
    }
-   if(active)return send(409,{error:'WORKSPACE_BUSY'});
+   if(req.url==='/api/queue/status'){
+    if(!exact(b,[]))return send(400,{error:'INVALID_REQUEST'});
+    return send(200,{...queue.read(),queueEnabled});
+   }
+   if(queueEnabled&&queuedPaths.has(req.url)){
+    // Validate the envelope before queueing; core methods recheck revisions
+    // and membership at dispatch, not admission.
+    const peer=req.url==='/api/chat/peer',debate=req.url==='/api/group/debate',collective=req.url.startsWith('/api/group/');
+    const keys=debate?['turnId','sourceAgentId','targetAgentId','maxRounds','expectedRevision','fixtureOnly']:collective?['message','targetAgentId','expectedRevision','fixtureOnly']:peer?['sourceAgentId','targetAgentId','message','expectedRevision','fixtureOnly']:['agentId','message','expectedRevision','fixtureOnly'];
+    if(!exact(b,keys)||b.fixtureOnly!==true)return send(400,{error:'INVALID_REQUEST'});
+    if(active&&!queue.read().running)return send(409,{error:'WORKSPACE_BUSY'});
+    const controller=new AbortController(),abort=()=>controller.abort();
+    res.once('close',abort);
+    try{
+     const result=await queue.submit(collective?'COLLECTIVE':'INTERACTIVE',async signal=>{
+      if(signal.aborted)return {status:'CANCELLED'};
+      pending=null;active=controller;
+      try{
+       const input={...b,allowLocalInference:true};
+       return await (debate?group.debate(input,signal):collective?group.send(input,signal):peer?chat.consultPeer(input,signal):chat.send(input,signal));
+      }finally{active=null;}
+     },controller.signal);
+     if(result.status!=='EXECUTED')return send(result.status==='QUEUE_FULL'?429:409,{error:result.status});
+     if(result.value.status==='QUEUE_CANCELLED')return send(409,{error:'QUEUE_CANCELLED'});
+     return send(200,{...result.value,queueWaitMs:result.queueWaitMs});
+    }finally{res.off('close',abort);}
+   }
+   if(active||queue.read().running)return send(409,{error:'WORKSPACE_BUSY'});
    if(req.url==='/api/runtime/status'){
     if(!exact(b,[]))return send(400,{error:'INVALID_REQUEST'});
     active=new AbortController();const controller=active;

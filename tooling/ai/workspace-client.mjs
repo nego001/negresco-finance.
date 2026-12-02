@@ -23,6 +23,7 @@ function refreshPortraits(){
  if(groupState)renderGroup(groupState);
 }
 function controls(){
+ $('queue-status-button').disabled=!catalog;
  $('runtime-status-button').disabled=busy||!catalog;
  $('resource-plan').disabled=busy||!catalog||!$('resource-question').value.trim();
  $('ask').disabled=busy||!selected;$('prepare').disabled=busy||!catalog;
@@ -81,6 +82,7 @@ $('prepare').addEventListener('click',async()=>{
 $('approve').addEventListener('click',()=>execute(true));$('decline').addEventListener('click',()=>execute(false));
 $('cancel').addEventListener('click',async()=>{try{await api('/api/cancel',{});}catch(e){$('council').textContent=e.message;}});
 function showRouting(v){
+ if(Number.isFinite(v.queueWaitMs))$('queue-summary').textContent='Espera na fila: '+Math.round(v.queueWaitMs)+' ms';
  if(!v.routing)return;
  const r=v.routing;
  $('auto-routing').textContent=r.model?'Última seleção automática: '+r.model+' · estimativa de memória, resposta não verificada':'Seleção automática bloqueada: '+r.status;
@@ -282,6 +284,13 @@ $('runtime-status-button').addEventListener('click',async()=>{
   for(const m of v.residency.models)root.append(el('p',m.model+' · tamanho informado '+gib(m.reportedBytes)+' · VRAM '+gib(m.reportedVramBytes)+' · expiração '+(m.expiresAt?new Date(m.expiresAt).toLocaleString('pt-BR'):'indisponível')));
   if(v.residency.status==='RESIDENCY_REPORTED'&&!v.residency.models.length)root.append(el('p','Nenhum modelo residente informado.'));
  }catch(e){$('runtime-status-result').textContent=e.message;}finally{busy=false;controls();}
+});
+$('queue-status-button').addEventListener('click',async()=>{
+ if(!catalog)return;
+ try{
+  const v=await api('/api/queue/status',{});
+  $('queue-summary').textContent=v.queueEnabled?'Em execução: '+(v.running??'nenhuma')+' · aguardando: '+v.pendingCount+'/'+v.maxPending+' · concluídas: '+v.completed+' · expiradas: '+v.expired:'Fila automática desativada.';
+ }catch(e){$('queue-summary').textContent=e.message;}
 });
 try{
  const r=await fetch('/api/catalog');if(!r.ok)throw Error('Central indisponível');catalog=await r.json();
