@@ -8,11 +8,12 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-PR23",
-    "description": "Reconciliar PR #23 por conteúdo e requisitos, preservar governança e backlog, sem iniciar R01–R16.",
+    "id": "R00-RECONCILE-REMAINING-PRS",
+    "description": "Reconciliar demais PRs por lote de prioridade conforme inventário mestre: PRs de segurança P0 e cadeias ancestrais primeiro, com igualdade de blobs, diferenças e requisitos pendentes; revisar contenção na base candidata e critérios de integração; não promover R01.",
     "references": [
-      "PR #23",
-      "docs/R00_PR17_RECONCILIATION_2026_12_02.md"
+      "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
+      "docs/R00_PR23_RECONCILIATION_2026_12_02.md",
+      "PRs #6 #14 #125 #136 #137 #138 #140 #142 #144 #145 #147 #149"
     ]
   },
   "queue": [
@@ -189,6 +190,19 @@
       "failure_step": "contracts / Run npm test; root cause unverified",
       "catalog_conflict": "Leonardo (forecasting) historical vs Otávio (audit) current; preserve both requirements, decision R07; 17 visible unchanged",
       "status": "DOCUMENT_REQUIREMENTS_RECONCILED_IMPLEMENTATION_PENDING"
+    },
+    "pr23": {
+      "head": "177df8c2a89b0a5c762de54e51a43b8dd81d8757",
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "changed_paths": 3,
+      "historical_documents_archived": 2,
+      "current_roadmap_preserved": true,
+      "historical_ci_runs": [
+        40060961586,
+        40060958887
+      ],
+      "historical_contract_jobs_passed": 2,
+      "status": "DOCUMENT_REQUIREMENTS_RECONCILED_IMPLEMENTATION_PENDING"
     }
   },
   "remaining_R00": [
@@ -203,5 +217,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PR #17: cinco caminhos classificados, três originais arquivados, dois docs atuais preservados; S0–S8 mapeados; conflito Leonardo/Otávio registrado para R07; CI histórica falhou, sem nova execução. Próxima #23."
+  "checkpoint": "PR #23: 3 caminhos classificados, 2 documentos originais recuperados e roadmap atual preservado; 2 CIs históricas contracts success. Quatro PRs divergentes prioritárias classificadas; demais reconciliações R00 pendentes."
 }
