@@ -27,7 +27,8 @@ function context(message,turns,participants,target){
  const question=encode();check(question.length<=1600,'group prompt too large');
  return {question,historyTurnsUsed:history.length,historyOmitted:history.length<turns.length};
 }
-export function createLocalModelGroup(config,readPersonality=()=>null){
+export function createLocalModelGroup(config,readPersonality=()=>null,selectModel=null){
+ check(selectModel===null||typeof selectModel==='function','invalid model selector');
  check(typeof readPersonality==='function','invalid personality source');
  const cfg={...config};let revision=0,participants=[],turns=[],busy=false;
  const read=()=>({revision,participants:[...participants],turns:structuredClone(turns),busy,...flags});
@@ -53,19 +54,22 @@ export function createLocalModelGroup(config,readPersonality=()=>null){
   if(personality)for(const agentId of selected)resolvePersonality(personality,'fixture',agentId);
   const prompt=context(message,turns,participants,targetAgentId),replies=[];
   busy=true;
-  let status;
+  let status,route={};
   try{
+   const choice=selectModel?await selectModel('MULTI_AGENT_REVIEW',message,signal):{config:cfg,routing:null};
+   route=choice.routing?{routing:choice.routing}:{};
+   if(signal?.aborted||!choice.config)return {...outcome(signal?.aborted?'CANCELLED':'AUTO_ROUTING_BLOCKED',route),busy:false};
    for(const agentId of selected){
     if(signal?.aborted){replies.push({agentId,status:'CANCELLED',reply:null});continue;}
-    const r=await runLocalSpecialistFixture({agentId,question:prompt.question,facts:[],fixtureOnly:true,allowLocalInference:true},cfg,signal,personality);
+    const r=await runLocalSpecialistFixture({agentId,question:prompt.question,facts:[],fixtureOnly:true,allowLocalInference:true},choice.config,signal,personality);
     const state=signal?.aborted?'CANCELLED':r.status;
     replies.push({agentId,status:state,reply:state==='UNVERIFIED_MODEL_REPLY'?r.reply:null});
    }
    const successful=replies.filter(r=>r.reply!==null).length;
-   if(successful){turns.push({turnId:revision+1,message,targetAgentId,replies:structuredClone(replies)});if(turns.length>4)turns.shift();revision++;}
+   if(successful){turns.push({turnId:revision+1,message,targetAgentId,replies:structuredClone(replies),...(choice.routing?{model:choice.config.model}:{})});if(turns.length>4)turns.shift();revision++;}
    status=signal?.aborted?'CANCELLED':successful===selected.length?'GROUP_REPLIES_AVAILABLE':successful?'PARTIAL_GROUP_REPLIES':'NO_GROUP_REPLIES';
   }finally{busy=false;}
-  return outcome(status,{attempt:structuredClone(replies),historyTurnsUsed:prompt.historyTurnsUsed,historyOmitted:prompt.historyOmitted,independentCurrentTurnPrompts:true,personalityRevision:personality?.revision??null});
+  return outcome(status,{attempt:structuredClone(replies),historyTurnsUsed:prompt.historyTurnsUsed,historyOmitted:prompt.historyOmitted,independentCurrentTurnPrompts:true,personalityRevision:personality?.revision??null,...route});
  }
  async function debate(request,signal){
   check(exact(request,['turnId','sourceAgentId','targetAgentId','maxRounds','expectedRevision','fixtureOnly','allowLocalInference'])&&rev(request.turnId)&&rev(request.expectedRevision)&&request.fixtureOnly===true&&request.allowLocalInference===true,'invalid debate request');
@@ -77,12 +81,16 @@ export function createLocalModelGroup(config,readPersonality=()=>null){
   check(turn&&!turn.dialogue&&participants.includes(request.sourceAgentId)&&participants.includes(request.targetAgentId)&&revision<Number.MAX_SAFE_INTEGER,'debate requires an available group turn');
   if(signal?.aborted)return outcome('CANCELLED');
   const snapshot=readPersonality(),personality=snapshot===null?null:structuredClone(snapshot);
-  busy=true;let dialogue;
+  busy=true;let dialogue,route={};
   try{
-   dialogue=await runLocalPeerDialogue(structuredClone(turn),{sourceAgentId:request.sourceAgentId,targetAgentId:request.targetAgentId,maxRounds:request.maxRounds},cfg,personality,signal);
+   const choice=selectModel?await selectModel('MULTI_AGENT_REVIEW',turn.message,signal):{config:cfg,routing:null};
+   route=choice.routing?{routing:choice.routing}:{};
+   if(signal?.aborted||!choice.config)return {...outcome(signal?.aborted?'CANCELLED':'AUTO_ROUTING_BLOCKED'),...route,busy:false};
+   dialogue=await runLocalPeerDialogue(structuredClone(turn),{sourceAgentId:request.sourceAgentId,targetAgentId:request.targetAgentId,maxRounds:request.maxRounds},choice.config,personality,signal);
+   if(choice.routing)dialogue.model=choice.config.model;
    if(dialogue.modelCalls>0){turn.dialogue=structuredClone(dialogue);revision++;}
   }finally{busy=false;}
-  return outcome(dialogue.status,dialogue);
+  return {...outcome(dialogue.status,dialogue),...route};
  }
  return {read,configure,clear,send,debate};
 }

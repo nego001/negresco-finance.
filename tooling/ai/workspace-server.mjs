@@ -11,6 +11,7 @@ import {getWorkspacePortrait,workspacePortraitUrl} from './workspace-portraits.m
 import {createPersonalityState,resolvePersonality,changePersonality,describePersonalityOptions} from '../../packages/contracts/src/agent-personality-v1.mjs';
 import {createLocalModelGroup} from '../../packages/agent-core/src/local-model-group-v1.mjs';
 import {inspectAndPlanLocalModels} from '../../packages/agent-core/src/local-model-resources-v1.mjs';
+import {createAutomaticModelSelector} from '../../packages/agent-core/src/local-model-auto-runtime-v1.mjs';
 const scenarios=[
  {id:'goals',title:'Planejamento de metas',question:'planejamento de metas',proposition:'A reserva fictícia cobre a meta?',facts:[{factId:'target',description:'Meta fictícia: 60000 centavos.'},{factId:'reserve',description:'Reserva fictícia: 30000 centavos.'}]},
  {id:'gaming',title:'Compra de jogo',question:'comprar jogo',proposition:'É prudente comprar o jogo fictício agora?',facts:[{factId:'price',description:'Jogo fictício: 18000 centavos.'},{factId:'budget',description:'Orçamento de lazer fictício: 10000 centavos.'}]},
@@ -24,14 +25,16 @@ async function body(req){
  for await(const c of req){n+=c.length;if(n>2048)throw Error('oversized request');chunks.push(c);}
  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
-export function createIntelligenceWorkspace(config){
+export function createIntelligenceWorkspace(config,options={}){
  const cfg={...config},token=randomBytes(32).toString('hex');
  // Validate configuration before starting the listener.
  const first=scenarios[0];prepareSupervisedModelCouncil({question:first.question,proposition:first.proposition,facts:first.facts,fixtureOnly:true,allowLocalInference:true,maxCouncilMs:600000,approvalWindowMs:120000},cfg);
  let pending=null,active=null;
  let personality=createPersonalityState('fixture');
- const chat=createLocalModelConversations(cfg,()=>personality);
- const group=createLocalModelGroup(cfg,()=>personality);
+ const automatic=options.automatic===true;
+ const selector=automatic?createAutomaticModelSelector(cfg,options.policy,options.resourceDependencies):null;
+ const chat=createLocalModelConversations(cfg,()=>personality,selector);
+ const group=createLocalModelGroup(cfg,()=>personality,selector);
  const cases=listSpecialistEvaluationCases().map(({agentId,question,facts})=>({agentId,question,facts}));
  const agents=listAgentCatalog().visibleAgents.map(({id,name,title})=>({id,name,title,portraitUrl:workspacePortraitUrl(id),portraitKind:'FICTIONAL_ILLUSTRATION'}));
  const s=createServer(async(req,res)=>{
@@ -51,7 +54,7 @@ export function createIntelligenceWorkspace(config){
     if(match){const svg=getWorkspacePortrait(match[1]);if(!svg)return send(404,{error:'NOT_FOUND'});
      res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8'});res.end(svg);return;}
    }
-   if(req.method==='GET'&&req.url==='/api/catalog')return send(200,{agents,cases,scenarios,token,model:cfg.model,fixtureOnly:true,liveInferenceAttested:false});
+   if(req.method==='GET'&&req.url==='/api/catalog')return send(200,{agents,cases,scenarios,token,model:cfg.model,automaticRoutingEnabled:automatic,fixtureOnly:true,liveInferenceAttested:false});
    if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer','/api/personality/read','/api/personality/change','/api/group/read','/api/group/configure','/api/group/clear','/api/group/send','/api/group/debate','/api/resources/plan'].includes(req.url))return send(404,{error:'NOT_FOUND'});
    if(req.headers.origin!==origin||req.headers['x-workspace-token']!==token)return send(403,{error:'APPROVAL_CHANNEL_DENIED'});
    const b=await body(req);
@@ -141,10 +144,11 @@ export function createIntelligenceWorkspace(config){
  return s;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const model=process.argv[2];
- if(!model){console.error('Uso: node tooling/ai/workspace-server.mjs <modelo-local-instalado>');process.exitCode=2;}
+ const args=process.argv.slice(2),fixed=args.includes('--fixed'),tags=args.filter(x=>x!=='--fixed');
+ const model=tags[0]??'qwen2.5:1.5b';
+ if(tags.length>1){console.error('Uso: node tooling/ai/workspace-server.mjs [modelo-local-instalado] [--fixed]');process.exitCode=2;}
  else{
-  const s=createIntelligenceWorkspace({model,port:11434,timeoutMs:120000,maxTokens:768});
+  const s=createIntelligenceWorkspace({model,port:11434,timeoutMs:120000,maxTokens:768},{automatic:!fixed});
   s.listen(8787,'127.0.0.1',()=>console.log('Intelligence Workspace: http://127.0.0.1:8787 — somente cenários fictícios.'));
  }
 }

@@ -6,7 +6,8 @@ const visible=id=>getAgentProfile(id)?.visible===true;
 const validMessage=m=>typeof m==='string'&&m.trim().length>0&&m.length<=400;
 const rev=n=>Number.isSafeInteger(n)&&n>=0;
 const flags={fixtureOnly:true,persisted:false,liveInferenceAttested:false,responseTruthVerified:false,financialRecommendationApproved:false,externalExecutionAuthorized:false};
-export function createLocalModelConversations(config,readPersonality=()=>null){
+export function createLocalModelConversations(config,readPersonality=()=>null,selectModel=null){
+ check(selectModel===null||typeof selectModel==='function','invalid model selector');
  check(typeof readPersonality==='function','invalid personality source');
  const cfg={...config},threads=new Map();
  const thread=id=>{check(visible(id),'unknown specialist');if(!threads.has(id))threads.set(id,{revision:0,turns:[],busy:false});return threads.get(id);};
@@ -39,12 +40,16 @@ export function createLocalModelConversations(config,readPersonality=()=>null){
   s.busy=true;
   try{
    const context=prompt(message,s.turns);
-   const r=await runLocalSpecialistFixture({agentId,question:context.question,facts:[],fixtureOnly:true,allowLocalInference:true},cfg,signal,readPersonality());
+   const choice=selectModel?await selectModel('CONVERSATION',message,signal):{config:cfg,routing:null};
+   const route=choice.routing?{routing:choice.routing}:{};
+   if(signal?.aborted)return outcome('CANCELLED',route);
+   if(!choice.config)return outcome('AUTO_ROUTING_BLOCKED',route);
+   const r=await runLocalSpecialistFixture({agentId,question:context.question,facts:[],fixtureOnly:true,allowLocalInference:true},choice.config,signal,readPersonality());
    if(signal?.aborted)return outcome('CANCELLED');
    if(r.status==='UNVERIFIED_MODEL_REPLY'){
-    s.turns.push({turnId:s.revision+1,message,reply:r.reply});if(s.turns.length>6)s.turns.shift();s.revision++;
+    s.turns.push({turnId:s.revision+1,message,reply:r.reply,...(choice.routing?{model:choice.config.model}:{})});if(s.turns.length>6)s.turns.shift();s.revision++;
    }
-   return outcome(r.status,{historyTurnsUsed:context.historyTurnsUsed,historyOmitted:context.historyOmitted,usage:r.usage,wallMs:r.wallMs});
+   return outcome(r.status,{historyTurnsUsed:context.historyTurnsUsed,historyOmitted:context.historyOmitted,usage:r.usage,wallMs:r.wallMs,...route});
   }finally{s.busy=false;}
  }
  async function consultPeer(request,signal){

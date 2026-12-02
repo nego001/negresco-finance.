@@ -79,13 +79,19 @@ $('prepare').addEventListener('click',async()=>{
 });
 $('approve').addEventListener('click',()=>execute(true));$('decline').addEventListener('click',()=>execute(false));
 $('cancel').addEventListener('click',async()=>{try{await api('/api/cancel',{});}catch(e){$('council').textContent=e.message;}});
+function showRouting(v){
+ if(!v.routing)return;
+ const r=v.routing;
+ $('auto-routing').textContent=r.model?'Última seleção automática: '+r.model+' · estimativa de memória, resposta não verificada':'Seleção automática bloqueada: '+r.status;
+}
 function renderChat(v){
+ showRouting(v);
  chatState=v;const root=$('chat-history');root.replaceChildren();
  for(const turn of v.turns){
   const user=el('div','','chat-line chat-line-user'),userBubble=el('div','','chat-user');
   userBubble.append(el('strong','Você','message-name'),el('div',turn.message));user.append(userBubble);root.append(user);
   const reply=el('div','','chat-line'),bubble=el('div','','chat-reply');
-  bubble.append(el('strong',names(v.agentId),'message-name'),el('div',turn.reply));reply.append(avatar(v.agentId,'avatar avatar-message'),bubble);root.append(reply);
+  bubble.append(el('strong',names(v.agentId)+(turn.model?' · '+turn.model:''),'message-name'),el('div',turn.reply));reply.append(avatar(v.agentId,'avatar avatar-message'),bubble);root.append(reply);
  }
  if(!v.turns.length)root.append(el('p','Nenhuma mensagem nesta conversa.'));
  $('chat-status').textContent=v.status??'Histórico temporário · revisão humana necessária.';
@@ -103,6 +109,7 @@ async function sendChat(peer){
  try{
   const state=peer?await api('/api/chat/read',{agentId:target}):chatState;
   const v=await api(peer?'/api/chat/peer':'/api/chat/send',peer?{sourceAgentId:source,targetAgentId:target,message,expectedRevision:state.revision,fixtureOnly:true}:{agentId:source,message,expectedRevision:state.revision,fixtureOnly:true});
+  showRouting(v);
   if(v.status==='UNVERIFIED_MODEL_REPLY'){
    $('chat-message').value='';$('chat-consent').checked=false;
    if(peer){busy=false;selectAgent(catalog.agents.find(a=>a.id===target));return;}
@@ -188,6 +195,7 @@ function groupControls(){
  $('debate-start').disabled=!editable||!hasTurn||!$('debate-consent').checked||!$('debate-source').value||!$('debate-target').value||$('debate-source').value===$('debate-target').value;
 }
 function renderGroup(v){
+ showRouting(v);
  groupState=v;
  for(const c of $('group-members').querySelectorAll('input'))c.checked=v.participants.includes(c.value);
  const target=$('group-target').value;
@@ -199,7 +207,7 @@ function renderGroup(v){
   const user=el('div','','chat-line chat-line-user'),bubble=el('div','','chat-user');
   bubble.append(el('strong','Você · '+(turn.targetAgentId?names(turn.targetAgentId):'Todos'),'message-name'),el('div',turn.message));user.append(bubble);root.append(user);
   for(const r of turn.replies){
-   const line=el('div','','chat-line'),b=el('div','','chat-reply');b.append(el('strong',names(r.agentId),'message-name'),el('div',r.reply??('Sem resposta: '+r.status)));line.append(avatar(r.agentId,'avatar avatar-message'),b);root.append(line);
+   const line=el('div','','chat-line'),b=el('div','','chat-reply');b.append(el('strong',names(r.agentId)+(turn.model?' · '+turn.model:''),'message-name'),el('div',r.reply??('Sem resposta: '+r.status)));line.append(avatar(r.agentId,'avatar avatar-message'),b);root.append(line);
   }
   if(turn.dialogue){
    root.append(el('p','Debate · '+turn.dialogue.status));
@@ -260,7 +268,7 @@ $('resource-plan').addEventListener('click',async()=>{
 });
 try{
  const r=await fetch('/api/catalog');if(!r.ok)throw Error('Central indisponível');catalog=await r.json();
- $('provider').textContent='Modelo configurado: '+catalog.model+' · inferência não atestada';$('count').textContent='('+catalog.agents.length+')';
+ $('provider').textContent=(catalog.automaticRoutingEnabled?'Chat em modo automático · modelo fixo para avaliações: ':'Modelo fixo: ')+catalog.model+' · inferência não atestada';$('count').textContent='('+catalog.agents.length+')';
  for(const a of catalog.agents){const b=el('button','');b.dataset.id=a.id;const label=el('span',a.name,'contact-label');label.append(el('small',a.title));b.append(avatar(a.id),label);b.addEventListener('click',()=>selectAgent(a));$('agents').append(b);}
  for(const c of catalog.scenarios){const o=el('option',c.title);o.value=c.id;$('scenario').append(o);}
  selectAgent(catalog.agents[0]);
