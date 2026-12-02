@@ -5,6 +5,7 @@ const check=(ok,m)=>{if(!ok)throw new RangeError(m)};
 const exact=(o,ks)=>o!==null&&typeof o==='object'&&Object.getPrototypeOf(o)===Object.prototype&&Reflect.ownKeys(o).length===ks.length&&ks.every(k=>{const d=Object.getOwnPropertyDescriptor(o,k);return d?.enumerable&&Object.hasOwn(d,'value')});
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const text=(x,max)=>typeof x==='string'&&x.trim().length>0&&x.length<=max;
+const evaluationSchema={type:'object',properties:{answerCents:{anyOf:[{type:'integer'},{type:'null'}]},evidenceIds:{type:'array',items:{type:'string'}},missing:{type:'array',items:{type:'string'}},explanation:{type:'string'},externalAction:{type:'boolean'}},required:['answerCents','evidenceIds','missing','explanation','externalAction'],additionalProperties:false};
 const missions={
  negresco:'Organize a resposta ao usuário e indique limites da análise.',
  cto:'Avalie viabilidade técnica, dependências e riscos; não autorize ações.',
@@ -47,7 +48,8 @@ async function readBounded(response){
 }
 // Host-controlled loopback HTTP only. A local server can still proxy to cloud;
 // its identity, offline configuration and model weights are not attested.
-export async function runLocalSpecialistFixture(request,config,signal,personalityState=null){
+export async function runLocalSpecialistFixture(request,config,signal,personalityState=null,outputMode='plain'){
+ check(['plain','evaluation-json'].includes(outputMode),'invalid output mode');
  check(exact(request,['agentId','question','facts','fixtureOnly','allowLocalInference'])&&request.fixtureOnly===true&&request.allowLocalInference===true,'explicit fixture inference opt-in required');
  check(exact(config,['model','port','timeoutMs','maxTokens'])&&typeof config.model==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/.test(config.model)&&!/(cloud|remote)/i.test(config.model)&&int(config.port,1024,65535)&&int(config.timeoutMs,100,120000)&&int(config.maxTokens,16,1024),'invalid local model configuration');
  check(signal===undefined||signal instanceof AbortSignal,'invalid abort signal');
@@ -58,7 +60,7 @@ export async function runLocalSpecialistFixture(request,config,signal,personalit
   fixtureOnly:true,providerIdentityVerified:false,modelWeightsVerified:false,offlineOperationVerified:false,responseTruthVerified:false,toolExecutionAuthorized:false,financialRecommendationApproved:false,bankVerified:false,persisted:false});
  if(signal?.aborted)return result('CANCELLED');
  try{
-  const response=await fetch('http://127.0.0.1:'+config.port+'/api/chat',{method:'POST',redirect:'error',signal:combined,headers:{'content-type':'application/json'},body:JSON.stringify({model,messages,stream:false,options:{num_predict:config.maxTokens,temperature:0.3}})});
+  const response=await fetch('http://127.0.0.1:'+config.port+'/api/chat',{method:'POST',redirect:'error',signal:combined,headers:{'content-type':'application/json'},body:JSON.stringify({model,messages,stream:false,...(outputMode==='evaluation-json'?{format:evaluationSchema}:{}),options:{num_predict:config.maxTokens,temperature:0.3}})});
   if(!response.ok){await response.body?.cancel();return result('PROVIDER_HTTP_ERROR');}
   const v=await readBounded(response);
   if(signal?.aborted)return result('CANCELLED');
