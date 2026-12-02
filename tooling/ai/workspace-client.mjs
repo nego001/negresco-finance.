@@ -3,6 +3,7 @@ let catalog=null,selected=null,plan=null,busy=false;
 let chatState=null,chatLoad=0;
 const photos=new Map();let photoSelection=0;
 let personality=null,personalityLoad=0,personalityDraft={};
+let groupState=null;
 const names=id=>catalog.agents.find(a=>a.id===id)?.name??id;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;return x;};
 function avatar(agentId,cls='avatar'){
@@ -19,6 +20,7 @@ function refreshPortraits(){
  for(const b of $('agents').children){b.querySelector('img')?.remove();b.prepend(avatar(b.dataset.id));}
  if(selected)profileHeader(catalog.agents.find(a=>a.id===selected));
  if(chatState?.agentId===selected)renderChat(chatState);
+ if(groupState)renderGroup(groupState);
 }
 function controls(){
  $('ask').disabled=busy||!selected;$('prepare').disabled=busy||!catalog;
@@ -32,6 +34,7 @@ function controls(){
  for(const id of ['personality-preset','personality-apply','personality-reset'])$(id).disabled=!pr;
  $('personality-save').disabled=!pr||!Object.keys(personalityDraft).length;
  for(const x of $('personality-controls').querySelectorAll('input,select'))x.disabled=!pr;
+ groupControls();
  for(const b of $('agents').children)b.disabled=busy;
 }
 async function api(path,data){
@@ -171,10 +174,52 @@ async function updatePersonality(action,fields={}){
 $('personality-apply').addEventListener('click',()=>updatePersonality('APPLY_PRESET',{preset:$('personality-preset').value}));
 $('personality-save').addEventListener('click',()=>updatePersonality('PATCH',{patch:{...personalityDraft}}));
 $('personality-reset').addEventListener('click',()=>updatePersonality('RESET'));
+function groupControls(){
+ const editable=!busy&&groupState&&!groupState.busy;
+ const checks=[...$('group-members').querySelectorAll('input')],count=checks.filter(c=>c.checked).length;
+ for(const c of checks)c.disabled=!editable||groupState.turns.length>0;
+ $('group-configure').disabled=!editable||groupState.turns.length>0||count<2||count>5;
+ $('group-target').disabled=!editable||!groupState.participants.length;
+ $('group-send').disabled=!editable||groupState.participants.length<2||!$('group-consent').checked||!$('group-message').value.trim();
+ $('group-clear').disabled=!editable||groupState.turns.length===0;
+}
+function renderGroup(v){
+ groupState=v;
+ for(const c of $('group-members').querySelectorAll('input'))c.checked=v.participants.includes(c.value);
+ const target=$('group-target').value;
+ $('group-target').replaceChildren(...['',...v.participants].map(id=>{const o=el('option',id?names(id):'Todos os participantes');o.value=id;return o;}));
+ $('group-target').value=v.participants.includes(target)?target:'';
+ $('group-avatars').replaceChildren(...v.participants.map(id=>{const a=avatar(id);a.title=names(id);return a;}));
+ const root=$('group-history');root.replaceChildren();
+ for(const turn of v.turns){
+  const user=el('div','','chat-line chat-line-user'),bubble=el('div','','chat-user');
+  bubble.append(el('strong','Você · '+(turn.targetAgentId?names(turn.targetAgentId):'Todos'),'message-name'),el('div',turn.message));user.append(bubble);root.append(user);
+  for(const r of turn.replies){
+   const line=el('div','','chat-line'),b=el('div','','chat-reply');b.append(el('strong',names(r.agentId),'message-name'),el('div',r.reply??('Sem resposta: '+r.status)));line.append(avatar(r.agentId,'avatar avatar-message'),b);root.append(line);
+  }
+ }
+ if(!v.turns.length)root.append(el('p','Nenhuma mensagem no grupo.'));
+ $('group-status').textContent=v.status??'Histórico temporário · opiniões não verificadas.';
+ groupControls();
+}
+async function groupAction(path,data){
+ if(busy)return;busy=true;controls();$('group-status').textContent='Processando…';
+ try{const v=await api(path,data);renderGroup(v);
+ if(path==='/api/group/send'&&['GROUP_REPLIES_AVAILABLE','PARTIAL_GROUP_REPLIES'].includes(v.status)){$('group-message').value='';$('group-consent').checked=false;}
+ if(v.status==='NO_GROUP_REPLIES'||v.status==='CANCELLED')$('group-status').textContent=v.status+' · '+(v.attempt??[]).map(r=>names(r.agentId)+': '+r.status).join(' · ');
+ }catch(e){$('group-status').textContent=e.message;}
+ finally{busy=false;controls();}
+}
+$('group-configure').addEventListener('click',()=>groupAction('/api/group/configure',{participants:[...$('group-members').querySelectorAll('input:checked')].map(c=>c.value),expectedRevision:groupState.revision}));
+$('group-clear').addEventListener('click',()=>groupAction('/api/group/clear',{expectedRevision:groupState.revision}));
+$('group-send').addEventListener('click',()=>{if($('group-send').disabled)return;plan=null;$('plan').replaceChildren();groupAction('/api/group/send',{message:$('group-message').value.trim(),targetAgentId:$('group-target').value||null,expectedRevision:groupState.revision,fixtureOnly:true});});
+$('group-message').addEventListener('input',groupControls);$('group-consent').addEventListener('change',groupControls);
 try{
  const r=await fetch('/api/catalog');if(!r.ok)throw Error('Central indisponível');catalog=await r.json();
  $('provider').textContent='Modelo configurado: '+catalog.model+' · inferência não atestada';$('count').textContent='('+catalog.agents.length+')';
  for(const a of catalog.agents){const b=el('button','');b.dataset.id=a.id;const label=el('span',a.name,'contact-label');label.append(el('small',a.title));b.append(avatar(a.id),label);b.addEventListener('click',()=>selectAgent(a));$('agents').append(b);}
  for(const c of catalog.scenarios){const o=el('option',c.title);o.value=c.id;$('scenario').append(o);}
  selectAgent(catalog.agents[0]);
+ for(const a of catalog.agents){const label=el('label','','group-member'),c=document.createElement('input');c.type='checkbox';c.value=a.id;c.addEventListener('change',groupControls);label.append(c,avatar(a.id,'avatar avatar-message'),document.createTextNode(a.name));$('group-members').append(label);}
+ renderGroup(await api('/api/group/read',{}));
 }catch(e){$('provider').textContent=e.message;}controls();
