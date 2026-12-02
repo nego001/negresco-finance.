@@ -1,5 +1,6 @@
 import {observeLocalModelResources,inspectLocalModelInventory,planLocalModelResources} from './local-model-resources-v1.mjs';
 import {chooseModelRetention} from './local-model-lifecycle-v1.mjs';
+import {deriveHardwarePolicy} from './local-model-pressure-v1.mjs';
 const check=(ok,m)=>{if(!ok)throw new RangeError(m)};
 const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
 const known=['qwen2.5:0.5b','qwen2.5:1.5b','qwen2.5:3b','qwen2.5:7b'];
@@ -19,10 +20,11 @@ export function createAutomaticModelSelector(config,policy={},dependencies={}){
   if(signal?.aborted)return deny('CANCELLED');
   if(inventory?.status!=='INVENTORY_REPORTED')return deny('INVENTORY_UNAVAILABLE');
   const filtered={...inventory,models:inventory.models.filter(m=>allowed.has(m.model))};
-  const plan=planLocalModelResources({taskKind,question,reserveMiB,maxModelMiB,fixtureOnly:true},resources,filtered);
-  if(!plan.suggestedModel)return deny('NO_MODEL_WITHIN_ESTIMATE',{budgetBytes:plan.budgetBytes});
+  const hardware=policy.adaptiveHardware===true?deriveHardwarePolicy(resources,{reserveMiB,maxModelMiB,maxTokens:cfg.maxTokens}):null;
+  const plan=planLocalModelResources({taskKind,question,reserveMiB:hardware?.reserveMiB??reserveMiB,maxModelMiB:hardware?.maxModelMiB??maxModelMiB,fixtureOnly:true},resources,filtered);
+  if(!plan.suggestedModel)return deny('NO_MODEL_WITHIN_ESTIMATE',{budgetBytes:plan.budgetBytes,...(hardware?{hardware}:{})});
   const m=plan.models.find(m=>m.model===plan.suggestedModel);
   const lifecycle=chooseModelRetention(taskKind,plan.budgetBytes,m.estimatedMemoryBytes);
-  return {config:{...cfg,model:m.model,keepAliveSeconds:lifecycle.keepAliveSeconds},routing:{status:'AUTOMATIC_MODEL_SELECTED',model:m.model,reportedDigest:m.digest,budgetBytes:plan.budgetBytes,estimatedMemoryBytes:m.estimatedMemoryBytes,complexity:plan.complexity,lifecycle,...flags}};
+  return {config:{...cfg,model:m.model,maxTokens:hardware?.maxTokens??cfg.maxTokens,keepAliveSeconds:lifecycle.keepAliveSeconds},routing:{status:'AUTOMATIC_MODEL_SELECTED',model:m.model,reportedDigest:m.digest,budgetBytes:plan.budgetBytes,estimatedMemoryBytes:m.estimatedMemoryBytes,complexity:plan.complexity,lifecycle,...(hardware?{hardware}:{}),...flags}};
  };
 }

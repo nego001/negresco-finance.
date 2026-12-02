@@ -11,6 +11,8 @@ function resourceOK(r){return exact(r,['totalBytes','availableBytes','logicalCpu
 export async function observeLocalModelResources(){
  let totalBytes=totalmem(),availableBytes=Math.min(freemem(),totalBytes),source='HOST_OS',cgroupLimitKnown=false;
  if(platform()==='linux'){
+  // MemAvailable accounts for reclaimable page cache; fall back to freemem.
+  try{const meminfo=await readFile('/proc/meminfo','utf8'),m=/^MemAvailable:\s+(\d+)\s+kB$/m.exec(meminfo);if(m&&int(Number(m[1])*1024,0,Number.MAX_SAFE_INTEGER))availableBytes=Math.min(totalBytes,Number(m[1])*1024);}catch{}
   // Only Linux cgroup v2 root files visible to this process are read. These
   // may not represent all ancestor constraints or the Ollama process.
   source='LINUX_LIMIT_UNKNOWN';

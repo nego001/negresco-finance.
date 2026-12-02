@@ -82,6 +82,7 @@ $('prepare').addEventListener('click',async()=>{
 $('approve').addEventListener('click',()=>execute(true));$('decline').addEventListener('click',()=>execute(false));
 $('cancel').addEventListener('click',async()=>{try{await api('/api/cancel',{});}catch(e){$('council').textContent=e.message;}});
 function showRouting(v){
+ if(v.resourceGuard)renderPressure(v.resourceGuard);
  if(Number.isFinite(v.queueWaitMs))$('queue-summary').textContent='Espera na fila: '+Math.round(v.queueWaitMs)+' ms';
  if(!v.routing)return;
  const r=v.routing;
@@ -285,13 +286,23 @@ $('runtime-status-button').addEventListener('click',async()=>{
   if(v.residency.status==='RESIDENCY_REPORTED'&&!v.residency.models.length)root.append(el('p','Nenhum modelo residente informado.'));
  }catch(e){$('runtime-status-result').textContent=e.message;}finally{busy=false;controls();}
 });
-$('queue-status-button').addEventListener('click',async()=>{
- if(!catalog)return;
+function renderPressure(g){
+ if(!g)return;
+ const gib=n=>(n/1073741824).toFixed(2)+' GiB';
+ $('pressure-summary').textContent=(g.stopReason?'Interrupção solicitada: '+g.stopReason:g.active?'Monitor ativo: '+g.status:'Monitor em repouso')+(g.lastSample?' · RAM disponível '+gib(g.lastSample.availableBytes)+' · CPUs lógicas '+g.lastSample.logicalCpuCount:'')+' · '+g.samples+' amostras';
+}
+let queuePolling=false;
+async function refreshQueue(){
+ if(!catalog||queuePolling)return;
+ queuePolling=true;
  try{
   const v=await api('/api/queue/status',{});
   $('queue-summary').textContent=v.queueEnabled?'Em execução: '+(v.running??'nenhuma')+' · aguardando: '+v.pendingCount+'/'+v.maxPending+' · concluídas: '+v.completed+' · expiradas: '+v.expired:'Fila automática desativada.';
- }catch(e){$('queue-summary').textContent=e.message;}
-});
+  renderPressure(v.resourceGuard);
+ }catch(e){$('queue-summary').textContent=e.message;}finally{queuePolling=false;}
+}
+$('queue-status-button').addEventListener('click',refreshQueue);
+setInterval(()=>{if(catalog?.queueEnabled&&!document.hidden)void refreshQueue();},2000);
 try{
  const r=await fetch('/api/catalog');if(!r.ok)throw Error('Central indisponível');catalog=await r.json();
  $('provider').textContent=(catalog.automaticRoutingEnabled?'Chat em modo automático · modelo fixo para avaliações: ':'Modelo fixo: ')+catalog.model+' · inferência não atestada';$('count').textContent='('+catalog.agents.length+')';
