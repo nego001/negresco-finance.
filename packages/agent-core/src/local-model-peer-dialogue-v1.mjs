@@ -37,7 +37,7 @@ export async function runLocalPeerDialogue(turn,request,config,personality,signa
    if(signal?.aborted){status='CANCELLED';messages.push({round,agentId,targetAgentId:peer,status,opinion:null});break;}
    const opinion=r.status==='UNVERIFIED_MODEL_REPLY'?parse(r.reply,role,peer):null;
    const result=opinion?'STRUCTURED_UNVERIFIED_REPLY':r.status==='UNVERIFIED_MODEL_REPLY'?'INVALID_DIALOGUE_REPLY':r.status;
-   messages.push({round,agentId,targetAgentId:peer,status:result,opinion});
+   messages.push({round,agentId,targetAgentId:peer,status:result,opinion,...(r.runtime?{runtime:r.runtime}:{})});
    if(!opinion){status='INCOMPLETE_DIALOGUE';break;}
    if(opinion.kind==='STOP'){status='SPECIALIST_STOP_REQUESTED';break;}
    if(opinion.kind==='NEEDS_DATA'){status='ADDITIONAL_DATA_REQUIRED';break;}

@@ -49,7 +49,7 @@ export function createLocalModelConversations(config,readPersonality=()=>null,se
    if(r.status==='UNVERIFIED_MODEL_REPLY'){
     s.turns.push({turnId:s.revision+1,message,reply:r.reply,...(choice.routing?{model:choice.config.model}:{})});if(s.turns.length>6)s.turns.shift();s.revision++;
    }
-   return outcome(r.status,{historyTurnsUsed:context.historyTurnsUsed,historyOmitted:context.historyOmitted,usage:r.usage,wallMs:r.wallMs,...route});
+   return outcome(r.status,{historyTurnsUsed:context.historyTurnsUsed,historyOmitted:context.historyOmitted,usage:r.usage,wallMs:r.wallMs,...(r.runtime?{runtime:r.runtime}:{}),...route});
   }finally{s.busy=false;}
  }
  async function consultPeer(request,signal){

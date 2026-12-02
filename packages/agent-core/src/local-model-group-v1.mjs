@@ -63,7 +63,7 @@ export function createLocalModelGroup(config,readPersonality=()=>null,selectMode
     if(signal?.aborted){replies.push({agentId,status:'CANCELLED',reply:null});continue;}
     const r=await runLocalSpecialistFixture({agentId,question:prompt.question,facts:[],fixtureOnly:true,allowLocalInference:true},choice.config,signal,personality);
     const state=signal?.aborted?'CANCELLED':r.status;
-    replies.push({agentId,status:state,reply:state==='UNVERIFIED_MODEL_REPLY'?r.reply:null});
+    replies.push({agentId,status:state,reply:state==='UNVERIFIED_MODEL_REPLY'?r.reply:null,...(r.runtime?{runtime:r.runtime}:{})});
    }
    const successful=replies.filter(r=>r.reply!==null).length;
    if(successful){turns.push({turnId:revision+1,message,targetAgentId,replies:structuredClone(replies),...(choice.routing?{model:choice.config.model}:{})});if(turns.length>4)turns.shift();revision++;}

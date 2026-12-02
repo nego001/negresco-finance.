@@ -23,6 +23,7 @@ function refreshPortraits(){
  if(groupState)renderGroup(groupState);
 }
 function controls(){
+ $('runtime-status-button').disabled=busy||!catalog;
  $('resource-plan').disabled=busy||!catalog||!$('resource-question').value.trim();
  $('ask').disabled=busy||!selected;$('prepare').disabled=busy||!catalog;
  $('approve').disabled=busy||!plan;$('decline').disabled=busy||!plan;$('cancel').disabled=!busy;
@@ -83,6 +84,10 @@ function showRouting(v){
  if(!v.routing)return;
  const r=v.routing;
  $('auto-routing').textContent=r.model?'Última seleção automática: '+r.model+' · estimativa de memória, resposta não verificada':'Seleção automática bloqueada: '+r.status;
+ if(r.lifecycle)$('auto-routing').append(document.createTextNode(' · retenção solicitada: '+r.lifecycle.keepAliveSeconds+' s'));
+ const metrics=[v.runtime,...(v.attempt??[]).map(a=>a.runtime),...(v.dialogue?.messages??[]).map(a=>a.runtime)].filter(Boolean);
+ const times=metrics.map(m=>m.providerLoadMs).filter(Number.isFinite);
+ if(times.length)$('auto-routing').append(document.createTextNode(' · carregamento informado: '+Math.round(times.reduce((a,b)=>a+b,0))+' ms'));
 }
 function renderChat(v){
  showRouting(v);
@@ -266,6 +271,17 @@ $('resource-plan').addEventListener('click',async()=>{
   const root=$('resource-result');root.replaceChildren(el('strong',v.suggestedModel?'Candidato experimental: '+v.suggestedModel:v.status),el('p','Memória observada: '+gib(v.resources.availableBytes)+' disponíveis · orçamento estimado: '+gib(v.budgetBytes)),el('p','Estimativa heurística, não garantia de capacidade ou qualidade. Modelo do chat inalterado.'));
   for(const m of v.models)root.append(el('p',m.model+' · '+gib(m.estimatedMemoryBytes)+' estimados · '+(m.eligible?'Dentro do limite':'Fora do limite')));
  }catch(e){$('resource-result').textContent=e.message;}finally{busy=false;controls();}
+});
+$('runtime-status-button').addEventListener('click',async()=>{
+ if(busy||!catalog)return;
+ busy=true;controls();$('runtime-status-result').textContent='Consultando modelos residentes…';
+ try{
+  const v=await api('/api/runtime/status',{}),gib=n=>(n/1073741824).toFixed(2)+' GiB';
+  const root=$('runtime-status-result');
+  root.replaceChildren(el('p','RAM disponível observada: '+gib(v.resources.availableBytes)),el('p','Residência informada pelo Ollama: '+v.residency.status));
+  for(const m of v.residency.models)root.append(el('p',m.model+' · tamanho informado '+gib(m.reportedBytes)+' · VRAM '+gib(m.reportedVramBytes)+' · expiração '+(m.expiresAt?new Date(m.expiresAt).toLocaleString('pt-BR'):'indisponível')));
+  if(v.residency.status==='RESIDENCY_REPORTED'&&!v.residency.models.length)root.append(el('p','Nenhum modelo residente informado.'));
+ }catch(e){$('runtime-status-result').textContent=e.message;}finally{busy=false;controls();}
 });
 try{
  const r=await fetch('/api/catalog');if(!r.ok)throw Error('Central indisponível');catalog=await r.json();

@@ -1,4 +1,5 @@
 import {observeLocalModelResources,inspectLocalModelInventory,planLocalModelResources} from './local-model-resources-v1.mjs';
+import {chooseModelRetention} from './local-model-lifecycle-v1.mjs';
 const check=(ok,m)=>{if(!ok)throw new RangeError(m)};
 const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
 const known=['qwen2.5:0.5b','qwen2.5:1.5b','qwen2.5:3b','qwen2.5:7b'];
@@ -21,6 +22,7 @@ export function createAutomaticModelSelector(config,policy={},dependencies={}){
   const plan=planLocalModelResources({taskKind,question,reserveMiB,maxModelMiB,fixtureOnly:true},resources,filtered);
   if(!plan.suggestedModel)return deny('NO_MODEL_WITHIN_ESTIMATE',{budgetBytes:plan.budgetBytes});
   const m=plan.models.find(m=>m.model===plan.suggestedModel);
-  return {config:{...cfg,model:m.model},routing:{status:'AUTOMATIC_MODEL_SELECTED',model:m.model,reportedDigest:m.digest,budgetBytes:plan.budgetBytes,estimatedMemoryBytes:m.estimatedMemoryBytes,complexity:plan.complexity,...flags}};
+  const lifecycle=chooseModelRetention(taskKind,plan.budgetBytes,m.estimatedMemoryBytes);
+  return {config:{...cfg,model:m.model,keepAliveSeconds:lifecycle.keepAliveSeconds},routing:{status:'AUTOMATIC_MODEL_SELECTED',model:m.model,reportedDigest:m.digest,budgetBytes:plan.budgetBytes,estimatedMemoryBytes:m.estimatedMemoryBytes,complexity:plan.complexity,lifecycle,...flags}};
  };
 }

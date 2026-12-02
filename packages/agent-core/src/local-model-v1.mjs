@@ -1,6 +1,7 @@
 import {getAgentProfile} from '../../contracts/src/agent-catalog-v1.mjs';
 import {performance} from 'node:perf_hooks';
 import {createPersonalityState,resolvePersonality} from '../../contracts/src/agent-personality-v1.mjs';
+import {readProviderRuntime} from './local-model-lifecycle-v1.mjs';
 const check=(ok,m)=>{if(!ok)throw new RangeError(m)};
 const exact=(o,ks)=>o!==null&&typeof o==='object'&&Object.getPrototypeOf(o)===Object.prototype&&Reflect.ownKeys(o).length===ks.length&&ks.every(k=>{const d=Object.getOwnPropertyDescriptor(o,k);return d?.enumerable&&Object.hasOwn(d,'value')});
 const int=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
@@ -51,16 +52,17 @@ async function readBounded(response){
 export async function runLocalSpecialistFixture(request,config,signal,personalityState=null,outputMode='plain'){
  check(['plain','evaluation-json'].includes(outputMode),'invalid output mode');
  check(exact(request,['agentId','question','facts','fixtureOnly','allowLocalInference'])&&request.fixtureOnly===true&&request.allowLocalInference===true,'explicit fixture inference opt-in required');
- check(exact(config,['model','port','timeoutMs','maxTokens'])&&typeof config.model==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/.test(config.model)&&!/(cloud|remote)/i.test(config.model)&&int(config.port,1024,65535)&&int(config.timeoutMs,100,120000)&&int(config.maxTokens,16,1024),'invalid local model configuration');
+ check((exact(config,['model','port','timeoutMs','maxTokens'])||exact(config,['model','port','timeoutMs','maxTokens','keepAliveSeconds'])&&[0,30,60,120].includes(config.keepAliveSeconds))&&typeof config.model==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/.test(config.model)&&!/(cloud|remote)/i.test(config.model)&&int(config.port,1024,65535)&&int(config.timeoutMs,100,120000)&&int(config.maxTokens,16,1024),'invalid local model configuration');
  check(signal===undefined||signal instanceof AbortSignal,'invalid abort signal');
  const messages=buildLocalSpecialistPrompt(request.agentId,request.question,request.facts,personalityState);
  const model=config.model,agentId=request.agentId,start=performance.now();
  const deadline=AbortSignal.timeout(config.timeoutMs),combined=signal?AbortSignal.any([signal,deadline]):deadline;
- const result=(status,reply=null,usage=null)=>({schemaVersion:1,agentId,provider:'OLLAMA_LOOPBACK',model,status,reply,usage,wallMs:performance.now()-start,
-  fixtureOnly:true,providerIdentityVerified:false,modelWeightsVerified:false,offlineOperationVerified:false,responseTruthVerified:false,toolExecutionAuthorized:false,financialRecommendationApproved:false,bankVerified:false,persisted:false});
+ const lifecycle=Object.hasOwn(config,'keepAliveSeconds');
+ const result=(status,reply=null,usage=null,runtime=null)=>({schemaVersion:1,agentId,provider:'OLLAMA_LOOPBACK',model,status,reply,usage,wallMs:performance.now()-start,
+  fixtureOnly:true,providerIdentityVerified:false,modelWeightsVerified:false,offlineOperationVerified:false,responseTruthVerified:false,toolExecutionAuthorized:false,financialRecommendationApproved:false,bankVerified:false,persisted:false,...(lifecycle?{runtime:runtime??readProviderRuntime(null,config.keepAliveSeconds)}:{})});
  if(signal?.aborted)return result('CANCELLED');
  try{
-  const response=await fetch('http://127.0.0.1:'+config.port+'/api/chat',{method:'POST',redirect:'error',signal:combined,headers:{'content-type':'application/json'},body:JSON.stringify({model,messages,stream:false,...(outputMode==='evaluation-json'?{format:evaluationSchema}:{}),options:{num_predict:config.maxTokens,temperature:0.3}})});
+  const response=await fetch('http://127.0.0.1:'+config.port+'/api/chat',{method:'POST',redirect:'error',signal:combined,headers:{'content-type':'application/json'},body:JSON.stringify({model,messages,stream:false,...(lifecycle?{keep_alive:config.keepAliveSeconds}:{}),...(outputMode==='evaluation-json'?{format:evaluationSchema}:{}),options:{num_predict:config.maxTokens,temperature:0.3}})});
   if(!response.ok){await response.body?.cancel();return result('PROVIDER_HTTP_ERROR');}
   const v=await readBounded(response);
   if(signal?.aborted)return result('CANCELLED');
@@ -68,6 +70,6 @@ export async function runLocalSpecialistFixture(request,config,signal,personalit
   if(!v||v.model!==model||v.done!==true||v.done_reason!=='stop'||v.message?.role!=='assistant'||!text(v.message?.content,12000)||(v.message.tool_calls!==undefined&&(!Array.isArray(v.message.tool_calls)||v.message.tool_calls.length!==0)))return result('INVALID_PROVIDER_RESPONSE');
   const usage={promptTokens:int(v.prompt_eval_count,0,1000000)?v.prompt_eval_count:null,generatedTokens:int(v.eval_count,0,1000000)?v.eval_count:null};
   if(usage.generatedTokens!==null&&usage.generatedTokens>config.maxTokens)return result('INVALID_PROVIDER_RESPONSE');
-  return result('UNVERIFIED_MODEL_REPLY',v.message.content,usage);
+  return result('UNVERIFIED_MODEL_REPLY',v.message.content,usage,lifecycle?readProviderRuntime(v,config.keepAliveSeconds):null);
  }catch{return result(signal?.aborted?'CANCELLED':deadline.aborted?'TIMED_OUT':'PROVIDER_UNAVAILABLE_OR_INVALID');}
 }
