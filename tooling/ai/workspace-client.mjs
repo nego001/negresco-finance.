@@ -2,6 +2,7 @@ const $=id=>document.getElementById(id);
 let catalog=null,selected=null,plan=null,busy=false;
 let chatState=null,chatLoad=0;
 const photos=new Map();let photoSelection=0;
+let personality=null,personalityLoad=0,personalityDraft={};
 const names=id=>catalog.agents.find(a=>a.id===id)?.name??id;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;return x;};
 function avatar(agentId,cls='avatar'){
@@ -27,6 +28,10 @@ function controls(){
  $('chat-forward').disabled=$('chat-send').disabled||!$('chat-peer').value;
  $('chat-clear').disabled=!ready;
  $('profile-photo').disabled=busy||!selected;$('profile-reset').disabled=busy||!photos.has(selected);
+ const pr=!busy&&personality?.agentId===selected;
+ for(const id of ['personality-preset','personality-apply','personality-reset'])$(id).disabled=!pr;
+ $('personality-save').disabled=!pr||!Object.keys(personalityDraft).length;
+ for(const x of $('personality-controls').querySelectorAll('input,select'))x.disabled=!pr;
  for(const b of $('agents').children)b.disabled=busy;
 }
 async function api(path,data){
@@ -42,7 +47,7 @@ function selectAgent(agent){
  photoSelection++;$('profile-photo').value='';$('profile-status').textContent='';profileHeader(agent);
  $('chat-message').value='';$('chat-consent').checked=false;
  $('chat-peer').replaceChildren(...catalog.agents.filter(a=>a.id!==selected).map(a=>{const o=el('option',a.name);o.value=a.id;return o;}));
- loadChat(selected);controls();
+ loadChat(selected);loadPersonality(selected);controls();
 }
 function renderCouncil(v){
  const root=$('council');root.replaceChildren(el('h3','Resultado: '+v.status));
@@ -124,6 +129,48 @@ $('profile-reset').addEventListener('click',()=>{
  if(busy||!selected)return;photoSelection++;const old=photos.get(selected);photos.delete(selected);refreshPortraits();if(old)URL.revokeObjectURL(old);
  $('profile-status').textContent='Retrato padrão restaurado.';controls();
 });
+const traitLabels={formality:'Formalidade',humor:'Humor',sarcasm:'Sarcasmo',assertiveness:'Assertividade',empathy:'Empatia',creativity:'Criatividade',curiosity:'Curiosidade',energy:'Energia',patience:'Paciência',initiative:'Iniciativa',caution:'Cautela',emojiIntensity:'Emojis',allowProfanity:'Permitir palavrões',correctPortuguese:'Corrigir português',useSlang:'Usar gírias',offerClarifyingQuestions:'Fazer perguntas de esclarecimento',offerTeaching:'Oferecer explicações',language:'Idioma',regionalStyle:'Estilo regional',responseLength:'Extensão da resposta',explanationDepth:'Profundidade',disagreementStyle:'Modo de discordar',structure:'Estrutura'};
+const optionLabels={PROFESSIONAL:'Profissional',RELAXED:'Descontraído',CARIOCA:'Carioca',TEACHER:'Professor',DIRECT:'Direto',STANDARD:'Padrão',INFORMAL:'Informal',SHORT:'Curta',BALANCED:'Equilibrada',DETAILED:'Detalhada',SIMPLE:'Simples',TECHNICAL:'Técnica',GENTLE:'Gentil',SOCRATIC:'Socrática',NATURAL:'Natural',STRUCTURED:'Estruturada',STEP_BY_STEP:'Passo a passo','pt-BR':'Português (Brasil)','en-US':'Inglês','es-ES':'Espanhol'};
+function optionsInto(select,values){
+ select.replaceChildren(...values.map(value=>{const o=el('option',optionLabels[value]??value);o.value=value;return o;}));
+}
+function renderPersonality(v){
+ personality=v;personalityDraft={};$('personality-title').textContent='Personalidade de '+names(v.agentId);
+ optionsInto($('personality-preset'),v.options.presets);
+ const root=$('personality-controls');root.replaceChildren();
+ const change=(key,value)=>{if(value===v.preferences[key])delete personalityDraft[key];else personalityDraft[key]=value;controls();};
+ for(const key of v.options.traits){
+  const label=el('label','','trait-control'),heading=el('span',traitLabels[key]??key),out=el('output',String(v.preferences[key]));
+  const input=document.createElement('input');input.type='range';input.min='0';input.max='100';input.value=String(v.preferences[key]);input.setAttribute('aria-label',traitLabels[key]??key);
+  input.addEventListener('input',()=>{out.textContent=input.value;change(key,Number(input.value));});
+  const row=el('span','','trait-heading');row.append(heading,out);label.append(row,input);root.append(label);
+ }
+ for(const key of v.options.booleanFields){
+  const label=el('label','','trait-toggle'),input=document.createElement('input');input.type='checkbox';input.checked=v.preferences[key];
+  input.addEventListener('change',()=>change(key,input.checked));label.append(input,document.createTextNode(traitLabels[key]??key));root.append(label);
+ }
+ for(const [key,values] of Object.entries(v.options.options)){
+  const label=el('label',traitLabels[key]??key,'trait-control'),select=document.createElement('select');optionsInto(select,values);select.value=v.preferences[key];
+  select.addEventListener('change',()=>change(key,select.value));label.append(select);root.append(label);
+ }
+ $('personality-status').textContent='Configuração temporária · revisão '+v.revision;
+ controls();
+}
+async function loadPersonality(agentId){
+ const n=++personalityLoad;personality=null;personalityDraft={};$('personality-controls').replaceChildren();controls();
+ try{const v=await api('/api/personality/read',{agentId});if(n===personalityLoad&&selected===agentId)renderPersonality(v);}
+ catch(e){if(n===personalityLoad)$('personality-status').textContent=e.message;}finally{controls();}
+}
+async function updatePersonality(action,fields={}){
+ if(busy||!personality||personality.agentId!==selected)return;
+ busy=true;controls();
+ try{renderPersonality(await api('/api/personality/change',{agentId:selected,action,expectedRevision:personality.revision,...fields}));}
+ catch(e){$('personality-status').textContent=e.message;if(e.message==='STALE_PERSONALITY')await loadPersonality(selected);}
+ finally{busy=false;controls();}
+}
+$('personality-apply').addEventListener('click',()=>updatePersonality('APPLY_PRESET',{preset:$('personality-preset').value}));
+$('personality-save').addEventListener('click',()=>updatePersonality('PATCH',{patch:{...personalityDraft}}));
+$('personality-reset').addEventListener('click',()=>updatePersonality('RESET'));
 try{
  const r=await fetch('/api/catalog');if(!r.ok)throw Error('Central indisponível');catalog=await r.json();
  $('provider').textContent='Modelo configurado: '+catalog.model+' · inferência não atestada';$('count').textContent='('+catalog.agents.length+')';

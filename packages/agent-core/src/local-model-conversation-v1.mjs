@@ -6,7 +6,8 @@ const visible=id=>getAgentProfile(id)?.visible===true;
 const validMessage=m=>typeof m==='string'&&m.trim().length>0&&m.length<=400;
 const rev=n=>Number.isSafeInteger(n)&&n>=0;
 const flags={fixtureOnly:true,persisted:false,liveInferenceAttested:false,responseTruthVerified:false,financialRecommendationApproved:false,externalExecutionAuthorized:false};
-export function createLocalModelConversations(config){
+export function createLocalModelConversations(config,readPersonality=()=>null){
+ check(typeof readPersonality==='function','invalid personality source');
  const cfg={...config},threads=new Map();
  const thread=id=>{check(visible(id),'unknown specialist');if(!threads.has(id))threads.set(id,{revision:0,turns:[],busy:false});return threads.get(id);};
  const read=id=>{const s=thread(id);return {agentId:id,revision:s.revision,turns:structuredClone(s.turns),...flags};};
@@ -38,7 +39,7 @@ export function createLocalModelConversations(config){
   s.busy=true;
   try{
    const context=prompt(message,s.turns);
-   const r=await runLocalSpecialistFixture({agentId,question:context.question,facts:[],fixtureOnly:true,allowLocalInference:true},cfg,signal);
+   const r=await runLocalSpecialistFixture({agentId,question:context.question,facts:[],fixtureOnly:true,allowLocalInference:true},cfg,signal,readPersonality());
    if(signal?.aborted)return outcome('CANCELLED');
    if(r.status==='UNVERIFIED_MODEL_REPLY'){
     s.turns.push({turnId:s.revision+1,message,reply:r.reply});if(s.turns.length>6)s.turns.shift();s.revision++;

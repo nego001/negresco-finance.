@@ -8,6 +8,7 @@ import {listSpecialistEvaluationCases,runSpecialistEvaluation} from '../../packa
 import {prepareSupervisedModelCouncil} from '../../packages/agent-core/src/supervised-model-coordinator-v1.mjs';
 import {createLocalModelConversations} from '../../packages/agent-core/src/local-model-conversation-v1.mjs';
 import {getWorkspacePortrait,workspacePortraitUrl} from './workspace-portraits.mjs';
+import {createPersonalityState,resolvePersonality,changePersonality,describePersonalityOptions} from '../../packages/contracts/src/agent-personality-v1.mjs';
 const scenarios=[
  {id:'goals',title:'Planejamento de metas',question:'planejamento de metas',proposition:'A reserva fictícia cobre a meta?',facts:[{factId:'target',description:'Meta fictícia: 60000 centavos.'},{factId:'reserve',description:'Reserva fictícia: 30000 centavos.'}]},
  {id:'gaming',title:'Compra de jogo',question:'comprar jogo',proposition:'É prudente comprar o jogo fictício agora?',facts:[{factId:'price',description:'Jogo fictício: 18000 centavos.'},{factId:'budget',description:'Orçamento de lazer fictício: 10000 centavos.'}]},
@@ -26,7 +27,8 @@ export function createIntelligenceWorkspace(config){
  // Validate configuration before starting the listener.
  const first=scenarios[0];prepareSupervisedModelCouncil({question:first.question,proposition:first.proposition,facts:first.facts,fixtureOnly:true,allowLocalInference:true,maxCouncilMs:600000,approvalWindowMs:120000},cfg);
  let pending=null,active=null;
- const chat=createLocalModelConversations(cfg);
+ let personality=createPersonalityState('fixture');
+ const chat=createLocalModelConversations(cfg,()=>personality);
  const cases=listSpecialistEvaluationCases().map(({agentId,question,facts})=>({agentId,question,facts}));
  const agents=listAgentCatalog().visibleAgents.map(({id,name,title})=>({id,name,title,portraitUrl:workspacePortraitUrl(id),portraitKind:'FICTIONAL_ILLUSTRATION'}));
  const s=createServer(async(req,res)=>{
@@ -47,7 +49,7 @@ export function createIntelligenceWorkspace(config){
      res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8'});res.end(svg);return;}
    }
    if(req.method==='GET'&&req.url==='/api/catalog')return send(200,{agents,cases,scenarios,token,model:cfg.model,fixtureOnly:true,liveInferenceAttested:false});
-   if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer'].includes(req.url))return send(404,{error:'NOT_FOUND'});
+   if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer','/api/personality/read','/api/personality/change'].includes(req.url))return send(404,{error:'NOT_FOUND'});
    if(req.headers.origin!==origin||req.headers['x-workspace-token']!==token)return send(403,{error:'APPROVAL_CHANNEL_DENIED'});
    const b=await body(req);
    if(req.url==='/api/cancel'){
@@ -59,7 +61,18 @@ export function createIntelligenceWorkspace(config){
     if(!exact(b,['agentId']))return send(400,{error:'INVALID_REQUEST'});
     return send(200,chat.read(b.agentId));
    }
+   if(req.url==='/api/personality/read'){
+    if(!exact(b,['agentId']))return send(400,{error:'INVALID_REQUEST'});
+    return send(200,{...resolvePersonality(personality,'fixture',b.agentId),options:describePersonalityOptions()});
+   }
    if(active)return send(409,{error:'WORKSPACE_BUSY'});
+   if(req.url==='/api/personality/change'){
+    if(!b||!exact(b,b.action==='PATCH'?['agentId','action','expectedRevision','patch']:b.action==='APPLY_PRESET'?['agentId','action','expectedRevision','preset']:['agentId','action','expectedRevision'])||!['PATCH','APPLY_PRESET','RESET'].includes(b.action))return send(400,{error:'INVALID_PERSONALITY_COMMAND'});
+    const {agentId,...command}=b;
+    if(command.expectedRevision!==personality.revision)return send(409,{error:'STALE_PERSONALITY'});
+    personality=changePersonality(personality,'fixture',{...command,target:{kind:'AGENT',agentId}});
+    return send(200,{...resolvePersonality(personality,'fixture',agentId),options:describePersonalityOptions()});
+   }
    if(req.url==='/api/chat/clear'){
     if(!exact(b,['agentId','expectedRevision']))return send(400,{error:'INVALID_REQUEST'});
     return send(200,chat.clear(b.agentId,b.expectedRevision));
