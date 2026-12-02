@@ -10,6 +10,7 @@ import {createLocalModelConversations} from '../../packages/agent-core/src/local
 import {getWorkspacePortrait,workspacePortraitUrl} from './workspace-portraits.mjs';
 import {createPersonalityState,resolvePersonality,changePersonality,describePersonalityOptions} from '../../packages/contracts/src/agent-personality-v1.mjs';
 import {createLocalModelGroup} from '../../packages/agent-core/src/local-model-group-v1.mjs';
+import {inspectAndPlanLocalModels} from '../../packages/agent-core/src/local-model-resources-v1.mjs';
 const scenarios=[
  {id:'goals',title:'Planejamento de metas',question:'planejamento de metas',proposition:'A reserva fictícia cobre a meta?',facts:[{factId:'target',description:'Meta fictícia: 60000 centavos.'},{factId:'reserve',description:'Reserva fictícia: 30000 centavos.'}]},
  {id:'gaming',title:'Compra de jogo',question:'comprar jogo',proposition:'É prudente comprar o jogo fictício agora?',facts:[{factId:'price',description:'Jogo fictício: 18000 centavos.'},{factId:'budget',description:'Orçamento de lazer fictício: 10000 centavos.'}]},
@@ -51,7 +52,7 @@ export function createIntelligenceWorkspace(config){
      res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8'});res.end(svg);return;}
    }
    if(req.method==='GET'&&req.url==='/api/catalog')return send(200,{agents,cases,scenarios,token,model:cfg.model,fixtureOnly:true,liveInferenceAttested:false});
-   if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer','/api/personality/read','/api/personality/change','/api/group/read','/api/group/configure','/api/group/clear','/api/group/send','/api/group/debate'].includes(req.url))return send(404,{error:'NOT_FOUND'});
+   if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer','/api/personality/read','/api/personality/change','/api/group/read','/api/group/configure','/api/group/clear','/api/group/send','/api/group/debate','/api/resources/plan'].includes(req.url))return send(404,{error:'NOT_FOUND'});
    if(req.headers.origin!==origin||req.headers['x-workspace-token']!==token)return send(403,{error:'APPROVAL_CHANNEL_DENIED'});
    const b=await body(req);
    if(req.url==='/api/cancel'){
@@ -72,6 +73,13 @@ export function createIntelligenceWorkspace(config){
     return send(200,group.read());
    }
    if(active)return send(409,{error:'WORKSPACE_BUSY'});
+   if(req.url==='/api/resources/plan'){
+    if(!exact(b,['taskKind','question','reserveMiB','maxModelMiB','fixtureOnly'])||b.fixtureOnly!==true)return send(400,{error:'INVALID_REQUEST'});
+    active=new AbortController();const controller=active;
+    const abort=()=>controller.abort();res.once('close',abort);
+    try{return send(200,await inspectAndPlanLocalModels(b,cfg.port,controller.signal));}
+    finally{res.off('close',abort);active=null;}
+   }
    if(req.url==='/api/group/configure')return send(200,group.configure(b));
    if(req.url==='/api/group/clear'){
     if(!exact(b,['expectedRevision']))return send(400,{error:'INVALID_REQUEST'});

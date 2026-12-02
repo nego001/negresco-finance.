@@ -23,6 +23,7 @@ function refreshPortraits(){
  if(groupState)renderGroup(groupState);
 }
 function controls(){
+ $('resource-plan').disabled=busy||!catalog||!$('resource-question').value.trim();
  $('ask').disabled=busy||!selected;$('prepare').disabled=busy||!catalog;
  $('approve').disabled=busy||!plan;$('decline').disabled=busy||!plan;$('cancel').disabled=!busy;
  const ready=!busy&&chatState?.agentId===selected;
@@ -246,6 +247,17 @@ $('group-configure').addEventListener('click',()=>groupAction('/api/group/config
 $('group-clear').addEventListener('click',()=>groupAction('/api/group/clear',{expectedRevision:groupState.revision}));
 $('group-send').addEventListener('click',()=>{if($('group-send').disabled)return;plan=null;$('plan').replaceChildren();groupAction('/api/group/send',{message:$('group-message').value.trim(),targetAgentId:$('group-target').value||null,expectedRevision:groupState.revision,fixtureOnly:true});});
 $('group-message').addEventListener('input',groupControls);$('group-consent').addEventListener('change',groupControls);
+$('resource-question').addEventListener('input',controls);
+$('resource-plan').addEventListener('click',async()=>{
+ if(busy||!catalog)return;
+ busy=true;controls();$('resource-result').textContent='Consultando inventário local…';
+ try{
+  const v=await api('/api/resources/plan',{taskKind:$('resource-kind').value,question:$('resource-question').value.trim(),reserveMiB:Number($('resource-reserve').value),maxModelMiB:Number($('resource-budget').value),fixtureOnly:true});
+  const gib=n=>(n/1073741824).toFixed(2)+' GiB';
+  const root=$('resource-result');root.replaceChildren(el('strong',v.suggestedModel?'Candidato experimental: '+v.suggestedModel:v.status),el('p','Memória observada: '+gib(v.resources.availableBytes)+' disponíveis · orçamento estimado: '+gib(v.budgetBytes)),el('p','Estimativa heurística, não garantia de capacidade ou qualidade. Modelo do chat inalterado.'));
+  for(const m of v.models)root.append(el('p',m.model+' · '+gib(m.estimatedMemoryBytes)+' estimados · '+(m.eligible?'Dentro do limite':'Fora do limite')));
+ }catch(e){$('resource-result').textContent=e.message;}finally{busy=false;controls();}
+});
 try{
  const r=await fetch('/api/catalog');if(!r.ok)throw Error('Central indisponível');catalog=await r.json();
  $('provider').textContent='Modelo configurado: '+catalog.model+' · inferência não atestada';$('count').textContent='('+catalog.agents.length+')';
