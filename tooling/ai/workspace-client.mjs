@@ -1,20 +1,31 @@
 const $=id=>document.getElementById(id);
 let catalog=null,selected=null,plan=null,busy=false;
+let chatState=null,chatLoad=0;
 const names=id=>catalog.agents.find(a=>a.id===id)?.name??id;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;return x;};
 function controls(){
  $('ask').disabled=busy||!selected;$('prepare').disabled=busy||!catalog;
  $('approve').disabled=busy||!plan;$('decline').disabled=busy||!plan;$('cancel').disabled=!busy;
+ const ready=!busy&&chatState?.agentId===selected;
+ $('chat-send').disabled=!ready||!$('chat-consent').checked||!$('chat-message').value.trim();
+ $('chat-forward').disabled=$('chat-send').disabled||!$('chat-peer').value;
+ $('chat-clear').disabled=!ready;
+ for(const b of $('agents').children)b.disabled=busy;
 }
 async function api(path,data){
  const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json','x-workspace-token':catalog.token},body:JSON.stringify(data)});
  const v=await r.json();if(!r.ok)throw Error(v.error??'Falha na solicitação');return v;
 }
 function selectAgent(agent){
+ if(busy)return;
  selected=agent.id;$('agent-title').textContent=agent.name+' — '+agent.title;
  const c=catalog.cases.find(c=>c.agentId===agent.id);$('question').textContent=c.question;
  $('facts').replaceChildren(...c.facts.map(f=>el('li',f.description)));
- $('answer').replaceChildren();for(const b of $('agents').children)b.setAttribute('aria-pressed',String(b.dataset.id===selected));controls();
+ $('answer').replaceChildren();for(const b of $('agents').children)b.setAttribute('aria-pressed',String(b.dataset.id===selected));
+ $('chat-title').textContent='Conversa com '+agent.name;
+ $('chat-message').value='';$('chat-consent').checked=false;
+ $('chat-peer').replaceChildren(...catalog.agents.filter(a=>a.id!==selected).map(a=>{const o=el('option',a.name);o.value=a.id;return o;}));
+ loadChat(selected);controls();
 }
 function renderCouncil(v){
  const root=$('council');root.replaceChildren(el('h3','Resultado: '+v.status));
@@ -42,6 +53,39 @@ $('prepare').addEventListener('click',async()=>{
 });
 $('approve').addEventListener('click',()=>execute(true));$('decline').addEventListener('click',()=>execute(false));
 $('cancel').addEventListener('click',async()=>{try{await api('/api/cancel',{});}catch(e){$('council').textContent=e.message;}});
+function renderChat(v){
+ chatState=v;const root=$('chat-history');root.replaceChildren();
+ for(const turn of v.turns){root.append(el('div',turn.message,'chat-user'),el('div',turn.reply,'chat-reply'));}
+ if(!v.turns.length)root.append(el('p','Nenhuma mensagem nesta conversa.'));
+ $('chat-status').textContent=v.status??'Histórico temporário · revisão humana necessária.';
+}
+async function loadChat(agentId){
+ const n=++chatLoad;chatState=null;$('chat-history').replaceChildren();controls();
+ try{const v=await api('/api/chat/read',{agentId});if(n===chatLoad&&selected===agentId)renderChat(v);}
+ catch(e){if(n===chatLoad)$('chat-status').textContent=e.message;}finally{controls();}
+}
+async function sendChat(peer){
+ if(busy||!chatState||chatState.agentId!==selected||!$('chat-consent').checked)return;
+ const message=$('chat-message').value.trim(),source=selected,target=peer?$('chat-peer').value:source;
+ if(!message||!target)return;
+ busy=true;plan=null;$('plan').replaceChildren();controls();$('chat-status').textContent='Consultando…';
+ try{
+  const state=peer?await api('/api/chat/read',{agentId:target}):chatState;
+  const v=await api(peer?'/api/chat/peer':'/api/chat/send',peer?{sourceAgentId:source,targetAgentId:target,message,expectedRevision:state.revision,fixtureOnly:true}:{agentId:source,message,expectedRevision:state.revision,fixtureOnly:true});
+  if(v.status==='UNVERIFIED_MODEL_REPLY'){
+   $('chat-message').value='';$('chat-consent').checked=false;
+   if(peer){busy=false;selectAgent(catalog.agents.find(a=>a.id===target));return;}
+  }
+  if(!peer)renderChat(v);else $('chat-status').textContent=v.status;
+ }catch(e){$('chat-status').textContent=e.message;}finally{busy=false;controls();}
+}
+$('chat-message').addEventListener('input',controls);$('chat-consent').addEventListener('change',controls);$('chat-peer').addEventListener('change',controls);
+$('chat-send').addEventListener('click',()=>sendChat(false));$('chat-forward').addEventListener('click',()=>sendChat(true));
+$('chat-clear').addEventListener('click',async()=>{
+ if(busy||!chatState||chatState.agentId!==selected)return;
+ busy=true;controls();try{renderChat(await api('/api/chat/clear',{agentId:selected,expectedRevision:chatState.revision}));}
+ catch(e){$('chat-status').textContent=e.message;}finally{busy=false;controls();}
+});
 try{
  const r=await fetch('/api/catalog');if(!r.ok)throw Error('Central indisponível');catalog=await r.json();
  $('provider').textContent='Modelo configurado: '+catalog.model+' · inferência não atestada';$('count').textContent='('+catalog.agents.length+')';

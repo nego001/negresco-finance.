@@ -1,0 +1,3 @@
+# AI-06.7 — Conversational Workspace
+Run the existing local workspace with an installed Ollama model: node tooling/ai/workspace-server.mjs <model-tag>.
+The chat supports typed synthetic questions up to 400 characters, separate in-memory histories per specialist, a maximum of six completed turns retained, bounded context projection, explicit peer consultation without forwarding source history, and clearing. The API validates expected revisions and rejects overlapping sends. No disk persistence or verified owner authentication. The checkbox is a user declaration, not a detector of personal information. All model outputs remain unverified. Browser rendering and actual model inference are still pending validation. HTTP tests use simulated responses.
