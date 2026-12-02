@@ -1,8 +1,24 @@
 const $=id=>document.getElementById(id);
 let catalog=null,selected=null,plan=null,busy=false;
 let chatState=null,chatLoad=0;
+const photos=new Map();let photoSelection=0;
 const names=id=>catalog.agents.find(a=>a.id===id)?.name??id;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;return x;};
+function avatar(agentId,cls='avatar'){
+ const a=catalog.agents.find(a=>a.id===agentId),img=document.createElement('img');
+ img.className=cls;img.alt='';img.src=photos.get(agentId)??a.portraitUrl;img.decoding='async';
+ img.addEventListener('error',()=>{if(img.getAttribute('src')!==a.portraitUrl)img.src=a.portraitUrl;},{once:true});
+ return img;
+}
+function profileHeader(agent){
+ $('chat-title').textContent=agent.name;$('chat-role').textContent=agent.title+' · Assistente IA';
+ const root=$('chat-profile');root.querySelector('img')?.remove();root.prepend(avatar(agent.id,'avatar avatar-large'));
+}
+function refreshPortraits(){
+ for(const b of $('agents').children){b.querySelector('img')?.remove();b.prepend(avatar(b.dataset.id));}
+ if(selected)profileHeader(catalog.agents.find(a=>a.id===selected));
+ if(chatState?.agentId===selected)renderChat(chatState);
+}
 function controls(){
  $('ask').disabled=busy||!selected;$('prepare').disabled=busy||!catalog;
  $('approve').disabled=busy||!plan;$('decline').disabled=busy||!plan;$('cancel').disabled=!busy;
@@ -10,6 +26,7 @@ function controls(){
  $('chat-send').disabled=!ready||!$('chat-consent').checked||!$('chat-message').value.trim();
  $('chat-forward').disabled=$('chat-send').disabled||!$('chat-peer').value;
  $('chat-clear').disabled=!ready;
+ $('profile-photo').disabled=busy||!selected;$('profile-reset').disabled=busy||!photos.has(selected);
  for(const b of $('agents').children)b.disabled=busy;
 }
 async function api(path,data){
@@ -22,7 +39,7 @@ function selectAgent(agent){
  const c=catalog.cases.find(c=>c.agentId===agent.id);$('question').textContent=c.question;
  $('facts').replaceChildren(...c.facts.map(f=>el('li',f.description)));
  $('answer').replaceChildren();for(const b of $('agents').children)b.setAttribute('aria-pressed',String(b.dataset.id===selected));
- $('chat-title').textContent='Conversa com '+agent.name;
+ photoSelection++;$('profile-photo').value='';$('profile-status').textContent='';profileHeader(agent);
  $('chat-message').value='';$('chat-consent').checked=false;
  $('chat-peer').replaceChildren(...catalog.agents.filter(a=>a.id!==selected).map(a=>{const o=el('option',a.name);o.value=a.id;return o;}));
  loadChat(selected);controls();
@@ -31,8 +48,8 @@ function renderCouncil(v){
  const root=$('council');root.replaceChildren(el('h3','Resultado: '+v.status));
  if(!v.council)return;
  root.append(el('p','Respostas não verificadas · divergências: '+v.council.disagreements.length+' · revisão humana necessária'));
- for(const a of v.council.assessments){const box=el('div','','opinion');box.append(el('strong',names(a.agentId)+' — '+(a.opinion?.position??a.status)),el('p',a.opinion?.reason??'Sem avaliação disponível.'));root.append(box);}
- for(const a of v.council.reviews){const box=el('div','','opinion');box.append(el('strong',names(a.agentId)+' revisou '+names(a.targetAgentId)+' — '+(a.opinion?.verdict??a.status)),el('p',a.opinion?.reason??'Sem revisão disponível.'));root.append(box);}
+ for(const a of v.council.assessments){const box=el('div','','opinion');const head=el('div','','opinion-header');head.append(avatar(a.agentId,'avatar avatar-message'),el('strong',names(a.agentId)+' — '+(a.opinion?.position??a.status)));box.append(head,el('p',a.opinion?.reason??'Sem avaliação disponível.'));root.append(box);}
+ for(const a of v.council.reviews){const box=el('div','','opinion');const head=el('div','','opinion-header');head.append(avatar(a.agentId,'avatar avatar-message'),el('strong',names(a.agentId)+' revisou '+names(a.targetAgentId)+' — '+(a.opinion?.verdict??a.status)));box.append(head,el('p',a.opinion?.reason??'Sem revisão disponível.'));root.append(box);}
 }
 async function execute(action){
  if(!plan||busy)return;const digest=plan.planDigest;plan=null;busy=true;controls();$('council').textContent='Processando…';
@@ -55,7 +72,12 @@ $('approve').addEventListener('click',()=>execute(true));$('decline').addEventLi
 $('cancel').addEventListener('click',async()=>{try{await api('/api/cancel',{});}catch(e){$('council').textContent=e.message;}});
 function renderChat(v){
  chatState=v;const root=$('chat-history');root.replaceChildren();
- for(const turn of v.turns){root.append(el('div',turn.message,'chat-user'),el('div',turn.reply,'chat-reply'));}
+ for(const turn of v.turns){
+  const user=el('div','','chat-line chat-line-user'),userBubble=el('div','','chat-user');
+  userBubble.append(el('strong','Você','message-name'),el('div',turn.message));user.append(userBubble);root.append(user);
+  const reply=el('div','','chat-line'),bubble=el('div','','chat-reply');
+  bubble.append(el('strong',names(v.agentId),'message-name'),el('div',turn.reply));reply.append(avatar(v.agentId,'avatar avatar-message'),bubble);root.append(reply);
+ }
  if(!v.turns.length)root.append(el('p','Nenhuma mensagem nesta conversa.'));
  $('chat-status').textContent=v.status??'Histórico temporário · revisão humana necessária.';
 }
@@ -86,10 +108,26 @@ $('chat-clear').addEventListener('click',async()=>{
  busy=true;controls();try{renderChat(await api('/api/chat/clear',{agentId:selected,expectedRevision:chatState.revision}));}
  catch(e){$('chat-status').textContent=e.message;}finally{busy=false;controls();}
 });
+$('profile-photo').addEventListener('change',async()=>{
+ const file=$('profile-photo').files[0],id=selected,n=++photoSelection;
+ if(!file||!id||busy)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>2*1024*1024){$('profile-status').textContent='Use JPG, PNG ou WebP de até 2 MB.';$('profile-photo').value='';return;}
+ const url=URL.createObjectURL(file),img=new Image();img.src=url;
+ try{await img.decode();if(img.naturalWidth<1||img.naturalHeight<1||img.naturalWidth>4096||img.naturalHeight>4096)throw Error('invalid image');
+  if(n!==photoSelection||id!==selected||busy){URL.revokeObjectURL(url);return;}
+  const old=photos.get(id);photos.set(id,url);refreshPortraits();if(old)URL.revokeObjectURL(old);
+  $('profile-status').textContent='Foto local atualizada.';controls();
+ }catch{URL.revokeObjectURL(url);if(n===photoSelection)$('profile-status').textContent='Não foi possível abrir a foto.';}
+ finally{if(n===photoSelection)$('profile-photo').value='';}
+});
+$('profile-reset').addEventListener('click',()=>{
+ if(busy||!selected)return;photoSelection++;const old=photos.get(selected);photos.delete(selected);refreshPortraits();if(old)URL.revokeObjectURL(old);
+ $('profile-status').textContent='Retrato padrão restaurado.';controls();
+});
 try{
  const r=await fetch('/api/catalog');if(!r.ok)throw Error('Central indisponível');catalog=await r.json();
  $('provider').textContent='Modelo configurado: '+catalog.model+' · inferência não atestada';$('count').textContent='('+catalog.agents.length+')';
- for(const a of catalog.agents){const b=el('button',a.name);b.dataset.id=a.id;b.append(el('small',a.title));b.addEventListener('click',()=>selectAgent(a));$('agents').append(b);}
+ for(const a of catalog.agents){const b=el('button','');b.dataset.id=a.id;const label=el('span',a.name,'contact-label');label.append(el('small',a.title));b.append(avatar(a.id),label);b.addEventListener('click',()=>selectAgent(a));$('agents').append(b);}
  for(const c of catalog.scenarios){const o=el('option',c.title);o.value=c.id;$('scenario').append(o);}
  selectAgent(catalog.agents[0]);
 }catch(e){$('provider').textContent=e.message;}controls();

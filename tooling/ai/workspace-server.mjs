@@ -7,6 +7,7 @@ import {listAgentCatalog} from '../../packages/contracts/src/agent-catalog-v1.mj
 import {listSpecialistEvaluationCases,runSpecialistEvaluation} from '../../packages/agent-core/src/local-specialist-evaluation-v1.mjs';
 import {prepareSupervisedModelCouncil} from '../../packages/agent-core/src/supervised-model-coordinator-v1.mjs';
 import {createLocalModelConversations} from '../../packages/agent-core/src/local-model-conversation-v1.mjs';
+import {getWorkspacePortrait,workspacePortraitUrl} from './workspace-portraits.mjs';
 const scenarios=[
  {id:'goals',title:'Planejamento de metas',question:'planejamento de metas',proposition:'A reserva fictícia cobre a meta?',facts:[{factId:'target',description:'Meta fictícia: 60000 centavos.'},{factId:'reserve',description:'Reserva fictícia: 30000 centavos.'}]},
  {id:'gaming',title:'Compra de jogo',question:'comprar jogo',proposition:'É prudente comprar o jogo fictício agora?',facts:[{factId:'price',description:'Jogo fictício: 18000 centavos.'},{factId:'budget',description:'Orçamento de lazer fictício: 10000 centavos.'}]},
@@ -27,18 +28,23 @@ export function createIntelligenceWorkspace(config){
  let pending=null,active=null;
  const chat=createLocalModelConversations(cfg);
  const cases=listSpecialistEvaluationCases().map(({agentId,question,facts})=>({agentId,question,facts}));
- const agents=listAgentCatalog().visibleAgents.map(({id,name,title})=>({id,name,title}));
+ const agents=listAgentCatalog().visibleAgents.map(({id,name,title})=>({id,name,title,portraitUrl:workspacePortraitUrl(id),portraitKind:'FICTIONAL_ILLUSTRATION'}));
  const s=createServer(async(req,res)=>{
   res.setHeader('cache-control','no-store');
   res.setHeader('x-content-type-options','nosniff');
   res.setHeader('referrer-policy','no-referrer');
-  res.setHeader('content-security-policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  res.setHeader('content-security-policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   const send=(status,data)=>{if(!res.destroyed){res.writeHead(status,{'content-type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}};
   const host='127.0.0.1:'+s.address().port,origin='http://'+host;
   if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin)return send(403,{error:'ORIGIN_DENIED'});
   try{
    if(req.method==='GET'&&Object.hasOwn(pages,req.url)){
     const [file,type]=pages[req.url];res.writeHead(200,{'content-type':type});res.end(await readFile(new URL(file,import.meta.url)));return;
+   }
+   if(req.method==='GET'){
+    const match=/^\/portraits\/([a-z-]+)\.svg$/.exec(req.url);
+    if(match){const svg=getWorkspacePortrait(match[1]);if(!svg)return send(404,{error:'NOT_FOUND'});
+     res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8'});res.end(svg);return;}
    }
    if(req.method==='GET'&&req.url==='/api/catalog')return send(200,{agents,cases,scenarios,token,model:cfg.model,fixtureOnly:true,liveInferenceAttested:false});
    if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer'].includes(req.url))return send(404,{error:'NOT_FOUND'});
