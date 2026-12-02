@@ -8,13 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-PUBLICATION-FIREWALL-POSTMERGE",
-    "description": "Conferir CI e build Debug no SHA de merge da #85, verificar ausência de novas releases; somente após aprovação prosseguir à reconciliação #146/#148/#17/#23. Manter produção HOLD.",
+    "id": "R00-RECONCILE-PR148",
+    "description": "Reconciliar PR #148 por árvore, comportamento e evidência exata, mantendo as pendências #146 de ferramentas e QA vinculadas a R01/R03; não ativar workflow antigo nem avançar gate.",
     "references": [
-      "PR #85",
-      "CI 46805035199",
-      "Android 46805035229",
-      "Issue #86"
+      "PR #148",
+      "docs/R00_PR146_RECONCILIATION_2026_12_02.md"
     ]
   },
   "queue": [
@@ -124,7 +122,7 @@
       "static_checks_passed": 12,
       "static_checks_total": 12,
       "merged": true,
-      "main_containment": "INTEGRATED_POST_MERGE_CI_PENDING",
+      "main_containment": "INTEGRATED_POST_MERGE_CI_APPROVED",
       "release_count": 23,
       "asset_count": 76,
       "asset_downloads": 18,
@@ -136,22 +134,37 @@
         {
           "id": 46805035199,
           "name": "CI",
-          "status": "queued",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 46805035229,
           "name": "Android APK (V3.1 candidate)",
-          "status": "queued",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
       "release_count_after_merge": 23,
-      "asset_count_after_merge": 76
+      "asset_count_after_merge": 76,
+      "debug_signature_and_ota_disabled_steps": "success",
+      "stable_signing_denial_step": "skipped (not requested)"
+    },
+    "pr146": {
+      "head": "c6378c68db74c4f138bc5f838e4295df69a35769",
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "changed_paths": 8,
+      "identical": 1,
+      "divergent_with_aad_fix_preserved": 1,
+      "missing_historical_doc_archived": 1,
+      "missing_tools_deferred": 5,
+      "ci_run": 46482033781,
+      "ci_jobs_passed": 9,
+      "physical_evidence": "historical user-reported V6; reservations retained",
+      "status": "RECONCILED_BY_DISPOSITION_NOT_FULLY_INTEGRATED"
     }
   },
   "remaining_R00": [
-    "Validar CI pós-merge #85 e preservar evidências; revisão histórica #86 permanece pendente",
+    "Firewall #85 integrado e CI pós-merge aprovada; #86 revisão histórica e porte seletivo da contenção à candidata experimental ainda pendentes",
     "Reconciliar PRs divergentes e demais PRs por conteúdo",
     "Mapear critérios e evidências de integração por SHA",
     "Encerrar R00 somente após critérios da auditoria mestre"
@@ -162,5 +175,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PR #85 integrada com autorização do proprietário; árvore main igual ao HEAD revisado. Pós-merge CI/Android ainda sem homologação final. Nenhum avanço de gate."
+  "checkpoint": "Firewall pós-merge 2/2 aprovado. #146 oito caminhos classificados; evidência histórica preservada; ferramentas antigas não ativadas e QA físico pendente. Próximo #148."
 }
