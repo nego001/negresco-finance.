@@ -8,12 +8,13 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-PUBLICATION-FIREWALL-DECISION",
-    "description": "Obter autorização específica do proprietário para integração da PR #85 (contenção da main), revalidar HEAD/base e risco de disparo de workflows antes de qualquer merge; preservar releases e seguir reconciliação apenas na R00.",
+    "id": "R00-PUBLICATION-FIREWALL-POSTMERGE",
+    "description": "Conferir CI e build Debug no SHA de merge da #85, verificar ausência de novas releases; somente após aprovação prosseguir à reconciliação #146/#148/#17/#23. Manter produção HOLD.",
     "references": [
       "PR #85",
-      "Issue #86",
-      "docs/R00_PUBLICATION_FIREWALL_REVIEW_2026_12_02.md"
+      "CI 46805035199",
+      "Android 46805035229",
+      "Issue #86"
     ]
   },
   "queue": [
@@ -122,17 +123,35 @@
       ],
       "static_checks_passed": 12,
       "static_checks_total": 12,
-      "merged": false,
-      "main_containment": "PENDING_EXPLICIT_AUTHORIZATION",
+      "merged": true,
+      "main_containment": "INTEGRATED_POST_MERGE_CI_PENDING",
       "release_count": 23,
       "asset_count": 76,
       "asset_downloads": 18,
       "apk_downloads": 10,
-      "digests_independently_verified": false
+      "digests_independently_verified": false,
+      "merge_commit": "e17e62073d506b1beadb1da6a04f435cad5a67dd",
+      "tree_matches_reviewed_head": true,
+      "post_merge_runs": [
+        {
+          "id": 46805035199,
+          "name": "CI",
+          "status": "queued",
+          "conclusion": null
+        },
+        {
+          "id": 46805035229,
+          "name": "Android APK (V3.1 candidate)",
+          "status": "queued",
+          "conclusion": null
+        }
+      ],
+      "release_count_after_merge": 23,
+      "asset_count_after_merge": 76
     }
   },
   "remaining_R00": [
-    "Integrar contenção de publicação #85 somente com autorização específica; revisar risco e tratamento histórico #86; preservar evidências",
+    "Validar CI pós-merge #85 e preservar evidências; revisão histórica #86 permanece pendente",
     "Reconciliar PRs divergentes e demais PRs por conteúdo",
     "Mapear critérios e evidências de integração por SHA",
     "Encerrar R00 somente após critérios da auditoria mestre"
@@ -143,5 +162,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "Revisão estática e CI histórica do firewall #85 conferidas; metadados das 23 prereleases inventariados; contenção efetiva da main não integrada. Nenhum gate promovido."
+  "checkpoint": "PR #85 integrada com autorização do proprietário; árvore main igual ao HEAD revisado. Pós-merge CI/Android ainda sem homologação final. Nenhum avanço de gate."
 }
