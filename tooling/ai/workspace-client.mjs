@@ -182,6 +182,9 @@ function groupControls(){
  $('group-target').disabled=!editable||!groupState.participants.length;
  $('group-send').disabled=!editable||groupState.participants.length<2||!$('group-consent').checked||!$('group-message').value.trim();
  $('group-clear').disabled=!editable||groupState.turns.length===0;
+ const hasTurn=Boolean($('debate-turn').value);
+ for(const id of ['debate-turn','debate-source','debate-target','debate-rounds','debate-consent'])$(id).disabled=!editable||!hasTurn;
+ $('debate-start').disabled=!editable||!hasTurn||!$('debate-consent').checked||!$('debate-source').value||!$('debate-target').value||$('debate-source').value===$('debate-target').value;
 }
 function renderGroup(v){
  groupState=v;
@@ -197,11 +200,40 @@ function renderGroup(v){
   for(const r of turn.replies){
    const line=el('div','','chat-line'),b=el('div','','chat-reply');b.append(el('strong',names(r.agentId),'message-name'),el('div',r.reply??('Sem resposta: '+r.status)));line.append(avatar(r.agentId,'avatar avatar-message'),b);root.append(line);
   }
+  if(turn.dialogue){
+   root.append(el('p','Debate · '+turn.dialogue.status));
+   for(const r of turn.dialogue.messages){
+    const line=el('div','','chat-line'),b=el('div','','chat-reply');
+    b.append(el('strong',names(r.agentId)+' → '+names(r.targetAgentId)+' · '+(r.opinion?.kind??r.status),'message-name'),el('div',r.opinion?.text??'Sem resposta válida.'));
+    line.append(avatar(r.agentId,'avatar avatar-message'),b);root.append(line);
+   }
+  }
  }
  if(!v.turns.length)root.append(el('p','Nenhuma mensagem no grupo.'));
+ const old=$('debate-turn').value,eligible=v.turns.filter(t=>!t.dialogue&&t.replies.filter(r=>r.reply!==null).length>=2);
+ $('debate-turn').replaceChildren(...eligible.map(t=>{const o=el('option','Rodada '+t.turnId);o.value=String(t.turnId);return o;}));
+ if(eligible.some(t=>String(t.turnId)===old))$('debate-turn').value=old;
+ debateParticipants();
  $('group-status').textContent=v.status??'Histórico temporário · opiniões não verificadas.';
  groupControls();
 }
+function debateParticipants(){
+ const turn=groupState?.turns.find(t=>String(t.turnId)===$('debate-turn').value);
+ const ids=turn?.replies.filter(r=>r.reply!==null).map(r=>r.agentId)??[];
+ for(const key of ['debate-source','debate-target']){
+  const old=$(key).value;$(key).replaceChildren(...ids.map(id=>{const o=el('option',names(id));o.value=id;return o;}));
+  if(ids.includes(old))$(key).value=old;else if(key==='debate-target'&&ids.length>1)$(key).value=ids[1];
+ }
+ groupControls();
+}
+$('debate-turn').addEventListener('change',()=>{$('debate-consent').checked=false;debateParticipants();});
+for(const id of ['debate-source','debate-target','debate-rounds'])$(id).addEventListener('change',()=>{$('debate-consent').checked=false;groupControls();});
+$('debate-consent').addEventListener('change',groupControls);
+$('debate-start').addEventListener('click',()=>{
+ if($('debate-start').disabled)return;
+ const data={turnId:Number($('debate-turn').value),sourceAgentId:$('debate-source').value,targetAgentId:$('debate-target').value,maxRounds:Number($('debate-rounds').value),expectedRevision:groupState.revision,fixtureOnly:true};
+ $('debate-consent').checked=false;plan=null;$('plan').replaceChildren();groupAction('/api/group/debate',data);
+});
 async function groupAction(path,data){
  if(busy)return;busy=true;controls();$('group-status').textContent='Processando…';
  try{const v=await api(path,data);renderGroup(v);

@@ -1,5 +1,6 @@
 import {getAgentProfile} from '../../contracts/src/agent-catalog-v1.mjs';
 import {runLocalSpecialistFixture} from './local-model-v1.mjs';
+import {runLocalPeerDialogue} from './local-model-peer-dialogue-v1.mjs';
 import {resolvePersonality} from '../../contracts/src/agent-personality-v1.mjs';
 const check=(v,m)=>{if(!v)throw new RangeError(m)};
 const exact=(o,k)=>o!==null&&typeof o==='object'&&Object.getPrototypeOf(o)===Object.prototype&&Reflect.ownKeys(o).length===k.length&&k.every(x=>{const d=Object.getOwnPropertyDescriptor(o,x);return d?.enumerable&&Object.hasOwn(d,'value')});
@@ -66,5 +67,22 @@ export function createLocalModelGroup(config,readPersonality=()=>null){
   }finally{busy=false;}
   return outcome(status,{attempt:structuredClone(replies),historyTurnsUsed:prompt.historyTurnsUsed,historyOmitted:prompt.historyOmitted,independentCurrentTurnPrompts:true,personalityRevision:personality?.revision??null});
  }
- return {read,configure,clear,send};
+ async function debate(request,signal){
+  check(exact(request,['turnId','sourceAgentId','targetAgentId','maxRounds','expectedRevision','fixtureOnly','allowLocalInference'])&&rev(request.turnId)&&rev(request.expectedRevision)&&request.fixtureOnly===true&&request.allowLocalInference===true,'invalid debate request');
+  check(signal===undefined||signal instanceof AbortSignal,'invalid signal');
+  const outcome=(status,dialogue=null)=>({status,...read(),dialogue});
+  if(busy)return outcome('GROUP_BUSY');
+  if(request.expectedRevision!==revision)return outcome('STALE_GROUP');
+  const turn=turns.find(t=>t.turnId===request.turnId);
+  check(turn&&!turn.dialogue&&participants.includes(request.sourceAgentId)&&participants.includes(request.targetAgentId)&&revision<Number.MAX_SAFE_INTEGER,'debate requires an available group turn');
+  if(signal?.aborted)return outcome('CANCELLED');
+  const snapshot=readPersonality(),personality=snapshot===null?null:structuredClone(snapshot);
+  busy=true;let dialogue;
+  try{
+   dialogue=await runLocalPeerDialogue(structuredClone(turn),{sourceAgentId:request.sourceAgentId,targetAgentId:request.targetAgentId,maxRounds:request.maxRounds},cfg,personality,signal);
+   if(dialogue.modelCalls>0){turn.dialogue=structuredClone(dialogue);revision++;}
+  }finally{busy=false;}
+  return outcome(dialogue.status,dialogue);
+ }
+ return {read,configure,clear,send,debate};
 }

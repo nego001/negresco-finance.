@@ -51,7 +51,7 @@ export function createIntelligenceWorkspace(config){
      res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8'});res.end(svg);return;}
    }
    if(req.method==='GET'&&req.url==='/api/catalog')return send(200,{agents,cases,scenarios,token,model:cfg.model,fixtureOnly:true,liveInferenceAttested:false});
-   if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer','/api/personality/read','/api/personality/change','/api/group/read','/api/group/configure','/api/group/clear','/api/group/send'].includes(req.url))return send(404,{error:'NOT_FOUND'});
+   if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel','/api/chat/read','/api/chat/send','/api/chat/clear','/api/chat/peer','/api/personality/read','/api/personality/change','/api/group/read','/api/group/configure','/api/group/clear','/api/group/send','/api/group/debate'].includes(req.url))return send(404,{error:'NOT_FOUND'});
    if(req.headers.origin!==origin||req.headers['x-workspace-token']!==token)return send(403,{error:'APPROVAL_CHANNEL_DENIED'});
    const b=await body(req);
    if(req.url==='/api/cancel'){
@@ -76,6 +76,13 @@ export function createIntelligenceWorkspace(config){
    if(req.url==='/api/group/clear'){
     if(!exact(b,['expectedRevision']))return send(400,{error:'INVALID_REQUEST'});
     return send(200,group.clear(b.expectedRevision));
+   }
+   if(req.url==='/api/group/debate'){
+    if(!exact(b,['turnId','sourceAgentId','targetAgentId','maxRounds','expectedRevision','fixtureOnly'])||b.fixtureOnly!==true)return send(400,{error:'INVALID_REQUEST'});
+    pending=null;active=new AbortController();const controller=active;
+    const abort=()=>controller.abort();res.once('close',abort);
+    try{return send(200,await group.debate({...b,allowLocalInference:true},controller.signal));}
+    finally{res.off('close',abort);active=null;}
    }
    if(req.url==='/api/group/send'){
     if(!exact(b,['message','targetAgentId','expectedRevision','fixtureOnly'])||b.fixtureOnly!==true)return send(400,{error:'INVALID_REQUEST'});
