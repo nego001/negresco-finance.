@@ -91,7 +91,8 @@ function renderChat(v){
   const user=el('div','','chat-line chat-line-user'),userBubble=el('div','','chat-user');
   userBubble.append(el('strong','Você','message-name'),el('div',turn.message));user.append(userBubble);root.append(user);
   const reply=el('div','','chat-line'),bubble=el('div','','chat-reply');
-  bubble.append(el('strong',names(v.agentId)+(turn.model?' · '+turn.model:''),'message-name'),el('div',turn.reply));reply.append(avatar(v.agentId,'avatar avatar-message'),bubble);root.append(reply);
+  const name=el('strong',names(v.agentId),'message-name');if(turn.model)name.append(document.createTextNode(' · '+turn.model));
+  bubble.append(name,el('div',turn.reply));reply.append(avatar(v.agentId,'avatar avatar-message'),bubble);root.append(reply);
  }
  if(!v.turns.length)root.append(el('p','Nenhuma mensagem nesta conversa.'));
  $('chat-status').textContent=v.status??'Histórico temporário · revisão humana necessária.';
