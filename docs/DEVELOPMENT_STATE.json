@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-PR142-APK-VERIFICATION-REVIEW",
-    "description": "Reconciliar PR #142 M218, igualdade dos verificadores e divergência CI.yml; revisar evidência de assinatura/identidade offline, vínculo de digest e certificado, limitações e critérios R03. Depois #145. Sem execução de publicação ou promoção.",
+    "id": "R00-PR145-NATIVE-FINANCE-REVIEW",
+    "description": "Revisar 10 divergências da PR #145, ledger, formulários, atividades Debug e painéis; correlacionar #146/#147/#148/#149, evidência CI e QA físico; preservar escopo sintético, mapear critérios R01/R05 sem promover gate.",
     "references": [
-      "PR #142",
-      "docs/R00_PR125_GUARDIAO_REVIEW_2026_12_02.md"
+      "PR #145",
+      "docs/R00_PR142_APK_VERIFICATION_REVIEW_2026_12_02.md"
     ]
   },
   "queue": [
@@ -385,6 +385,37 @@
         120,
         126
       ]
+    },
+    "pr142_behavior": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "head": "f43afb79b69ec4b6de5552a4671c4e722ec18ff3",
+      "paths": 4,
+      "identical": 3,
+      "divergent": 1,
+      "missing": 0,
+      "status": "RECONCILED_HISTORICAL_OFFLINE_TESTS_VERIFIED_REAL_SDK_QA_PENDING",
+      "historical_tests": [
+        {
+          "run": 46332593674,
+          "job": 141565601236,
+          "passed": 7
+        },
+        {
+          "run": 46802644122,
+          "job": 143192693536,
+          "passed": 7
+        }
+      ],
+      "new_tests": 0,
+      "real_signed_apk_verified": false,
+      "release_authorization": false,
+      "limitations": [
+        "trusted independent pins and SDK required",
+        "output limit checked after capture",
+        "ZIP inventory materialized before bound",
+        "source symlink check not atomic",
+        "provenance and physical QA separate"
+      ]
     }
   },
   "remaining_R00": [
@@ -399,5 +430,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PR #125: 11 divergências classificadas, logs históricos recuperados #120 print e #126 navegação; M118 Debug 2/2 PDFs e Home mesmo PID; oito casos R01 pendentes; próxima #142."
+  "checkpoint": "PR #142 reconciliada: 3 blobs iguais, CI divergente preserva M218, logs 7/7 nos dois SHAs; SDK real e proveniência pendentes R03; próxima #145."
 }
