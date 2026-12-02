@@ -15,6 +15,7 @@ import {createAutomaticModelSelector} from '../../packages/agent-core/src/local-
 import {readRuntimeDiagnostics} from '../../packages/agent-core/src/local-model-lifecycle-v1.mjs';
 import {createLocalInferenceQueue} from '../../packages/agent-core/src/local-model-queue-v1.mjs';
 import {createResourcePressureMonitor} from '../../packages/agent-core/src/local-model-pressure-v1.mjs';
+import {observeHostEnergy} from '../../packages/agent-core/src/local-model-energy-v1.mjs';
 const queuedPaths=new Set(['/api/chat/send','/api/chat/peer','/api/group/send','/api/group/debate']);
 const scenarios=[
  {id:'goals',title:'Planejamento de metas',question:'planejamento de metas',proposition:'A reserva fictícia cobre a meta?',facts:[{factId:'target',description:'Meta fictícia: 60000 centavos.'},{factId:'reserve',description:'Reserva fictícia: 30000 centavos.'}]},
@@ -38,9 +39,10 @@ export function createIntelligenceWorkspace(config,options={}){
  const automatic=options.automatic===true;
  const queue=createLocalInferenceQueue(options.queuePolicy);
  const queueEnabled=automatic;
- const hardwarePolicy={...options.policy,adaptiveHardware:true,maxTokens:cfg.maxTokens};
- const guard=createResourcePressureMonitor({observe:options.resourceDependencies?.observe,policy:hardwarePolicy,intervalMs:options.pressureIntervalMs??2000});
- const selector=automatic?createAutomaticModelSelector(cfg,hardwarePolicy,options.resourceDependencies):null;
+ const energyObserver=options.resourceDependencies?.observeEnergy??(options.resourceDependencies?.observe?null:observeHostEnergy);
+ const hardwarePolicy={...options.policy,adaptiveHardware:true,adaptiveEnergy:Boolean(energyObserver),maxTokens:cfg.maxTokens};
+ const guard=createResourcePressureMonitor({observe:options.resourceDependencies?.observe,policy:hardwarePolicy,observeEnergy:energyObserver,intervalMs:options.pressureIntervalMs??2000});
+ const selector=automatic?createAutomaticModelSelector(cfg,hardwarePolicy,{...options.resourceDependencies,observeEnergy:energyObserver}):null;
  const chat=createLocalModelConversations(cfg,()=>personality,selector);
  const group=createLocalModelGroup(cfg,()=>personality,selector);
  const cases=listSpecialistEvaluationCases().map(({agentId,question,facts})=>({agentId,question,facts}));

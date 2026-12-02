@@ -1,6 +1,7 @@
 import {observeLocalModelResources,inspectLocalModelInventory,planLocalModelResources} from './local-model-resources-v1.mjs';
 import {chooseModelRetention} from './local-model-lifecycle-v1.mjs';
 import {deriveHardwarePolicy} from './local-model-pressure-v1.mjs';
+import {deriveEnergyPolicy} from './local-model-energy-v1.mjs';
 const check=(ok,m)=>{if(!ok)throw new RangeError(m)};
 const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
 const known=['qwen2.5:0.5b','qwen2.5:1.5b','qwen2.5:3b','qwen2.5:7b'];
@@ -15,16 +16,19 @@ export function createAutomaticModelSelector(config,policy={},dependencies={}){
   const flags={automaticRoutingEnabled:true,capacityGuaranteed:false,qualityVerified:false,financialRecommendationApproved:false,offlineOperationVerified:false};
   const deny=(status,extra={})=>({config:null,routing:{status,model:null,...extra,...flags}});
   if(signal?.aborted)return deny('CANCELLED');
-  let resources,inventory;
-  try{[resources,inventory]=await Promise.all([observe(),inspect(cfg.port,signal)]);}catch{return deny('RESOURCE_OBSERVATION_FAILED');}
+  let resources,inventory,energyObservation=null;
+  try{[resources,inventory,energyObservation]=await Promise.all([observe(),inspect(cfg.port,signal),dependencies.observeEnergy?Promise.resolve().then(()=>dependencies.observeEnergy()).catch(()=>null):Promise.resolve(null)]);}catch{return deny('RESOURCE_OBSERVATION_FAILED');}
   if(signal?.aborted)return deny('CANCELLED');
   if(inventory?.status!=='INVENTORY_REPORTED')return deny('INVENTORY_UNAVAILABLE');
   const filtered={...inventory,models:inventory.models.filter(m=>allowed.has(m.model))};
   const hardware=policy.adaptiveHardware===true?deriveHardwarePolicy(resources,{reserveMiB,maxModelMiB,maxTokens:cfg.maxTokens}):null;
+  const energy=policy.adaptiveEnergy===true?deriveEnergyPolicy(energyObservation,hardware?.maxTokens??cfg.maxTokens):null;
+  if(energy?.criticalReason)return deny('ENERGY_PREFLIGHT_BLOCKED',{energy});
   const plan=planLocalModelResources({taskKind,question,reserveMiB:hardware?.reserveMiB??reserveMiB,maxModelMiB:hardware?.maxModelMiB??maxModelMiB,fixtureOnly:true},resources,filtered);
   if(!plan.suggestedModel)return deny('NO_MODEL_WITHIN_ESTIMATE',{budgetBytes:plan.budgetBytes,...(hardware?{hardware}:{})});
-  const m=plan.models.find(m=>m.model===plan.suggestedModel);
+  const m=energy?.preferSmallModel?plan.models.find(m=>m.eligible):plan.models.find(m=>m.model===plan.suggestedModel);
   const lifecycle=chooseModelRetention(taskKind,plan.budgetBytes,m.estimatedMemoryBytes);
-  return {config:{...cfg,model:m.model,maxTokens:hardware?.maxTokens??cfg.maxTokens,keepAliveSeconds:lifecycle.keepAliveSeconds},routing:{status:'AUTOMATIC_MODEL_SELECTED',model:m.model,reportedDigest:m.digest,budgetBytes:plan.budgetBytes,estimatedMemoryBytes:m.estimatedMemoryBytes,complexity:plan.complexity,lifecycle,...(hardware?{hardware}:{}),...flags}};
+  if(energy?.keepAliveZero)lifecycle.keepAliveSeconds=0;
+  return {config:{...cfg,model:m.model,maxTokens:energy?.maxTokens??hardware?.maxTokens??cfg.maxTokens,keepAliveSeconds:lifecycle.keepAliveSeconds},routing:{status:'AUTOMATIC_MODEL_SELECTED',model:m.model,reportedDigest:m.digest,budgetBytes:plan.budgetBytes,estimatedMemoryBytes:m.estimatedMemoryBytes,complexity:plan.complexity,lifecycle,...(hardware?{hardware}:{}),...(energy?{energy}:{}),...flags}};
  };
 }

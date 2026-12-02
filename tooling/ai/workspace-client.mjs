@@ -290,6 +290,7 @@ function renderPressure(g){
  if(!g)return;
  const gib=n=>(n/1073741824).toFixed(2)+' GiB';
  $('pressure-summary').textContent=(g.stopReason?'Interrupção solicitada: '+g.stopReason:g.active?'Monitor ativo: '+g.status:'Monitor em repouso')+(g.lastSample?' · RAM disponível '+gib(g.lastSample.availableBytes)+' · CPUs lógicas '+g.lastSample.logicalCpuCount:'')+' · '+g.samples+' amostras';
+ if(g.energy){const e=g.energy.telemetry,show=(n,s)=>n===null?'indisponível':n.toFixed(0)+s;$('pressure-summary').append(document.createTextNode(' · CPU '+show(e.cpuBusyPercent,'%')+' · temperatura '+show(e.cpuTemperatureC,' °C')+' · bateria '+show(e.batteryPercent,'%')+' · energia '+g.energy.mode));}
 }
 let queuePolling=false;
 async function refreshQueue(){
