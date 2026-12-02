@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "policy_approved_on": "2026-12-02",
+  "project": "Negresco Finance",
+  "source_of_truth_branch": "audit/ordered-resumption-20261202",
+  "technical_baseline": "a9501d6431182e19513a24df141ff41cccababc5",
+  "audit_master_commit": "5bc678325959780584485b26448764756610008d",
+  "production": "HOLD",
+  "active_gate": "R00",
+  "next_action": {
+    "id": "R00-PUBLICATION-FIREWALL",
+    "description": "Revisar a PR #85 e os caminhos de publicação APK/OTA da main em contexto isolado, antes da reconciliação restante; não fazer merge nem publicar.",
+    "references": [
+      "PR #85",
+      "Issue #86"
+    ]
+  },
+  "queue": [
+    {
+      "id": "R00",
+      "title": "Auditoria e consolidação",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "R01",
+      "title": "Armazenamento e segurança nativa",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R02",
+      "title": "Integridade e recuperação",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R03",
+      "title": "Assinatura e homologação física",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R04",
+      "title": "Negresco Identity & Account",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R05",
+      "title": "Ecossistema financeiro",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R06",
+      "title": "Inteligência financeira",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R07",
+      "title": "Fundamentos dos agentes",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R08",
+      "title": "NCIF Ultimate",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R09",
+      "title": "Guardião das IAs",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R10",
+      "title": "Inteligência artificial real",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R11",
+      "title": "Documentos e pesquisas",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R12",
+      "title": "Experiência avançada das IAs",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R13",
+      "title": "Negresco Academy Ultimate",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R14",
+      "title": "Homologação inteligente",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R15",
+      "title": "Integrações externas",
+      "status": "LOCKED"
+    },
+    {
+      "id": "R16",
+      "title": "Experiência Ultimate e lançamento",
+      "status": "LOCKED"
+    }
+  ],
+  "completed_gates": [],
+  "evidence": {
+    "ci_run": 46802644122,
+    "required_jobs_passed": 6,
+    "required_jobs_total": 6,
+    "skipped_jobs": 3,
+    "open_prs": 115,
+    "open_issues": 19,
+    "branches_at_audit": 403
+  },
+  "remaining_R00": [
+    "Revisar firewall e risco de releases",
+    "Reconciliar PRs divergentes e demais PRs por conteúdo",
+    "Mapear critérios e evidências de integração por SHA",
+    "Encerrar R00 somente após critérios da auditoria mestre"
+  ],
+  "rules": {
+    "advance_only_after_verified_closure": true,
+    "owner_explicit_authorization_for_order_change": true,
+    "new_ideas_backlog_only": true,
+    "no_automatic_merge_or_publication": true
+  },
+  "checkpoint": "Inventário estrutural e CI final confirmados; revisão de conteúdo e segurança ainda pendente."
+}

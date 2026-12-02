@@ -1,5 +1,9 @@
 # Negresco Finance
 
+## Governança de desenvolvimento — 02/12/2026
+
+**Produção em HOLD. Etapa ativa: R00.** Antes de desenvolver, consulte [AGENTS.md](AGENTS.md), a [ordem obrigatória R00–R16](docs/DEVELOPMENT_ORDER.md), o [estado de execução](docs/DEVELOPMENT_STATE.json) e a [auditoria mestre](docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md). As descrições históricas de APK e OTA abaixo não autorizam publicação nem instalação. Nenhuma fase pode ser antecipada.
+
 Aplicativo financeiro modular em desenvolvimento. **V3.1 é uma versão candidata para testes**, não um aplicativo bancário pronto para operações reais.
 
 ## Estado atual
