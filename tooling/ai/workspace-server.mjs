@@ -1,0 +1,80 @@
+import {createServer} from 'node:http';
+import {randomBytes} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
+import {listAgentCatalog} from '../../packages/contracts/src/agent-catalog-v1.mjs';
+import {listSpecialistEvaluationCases,runSpecialistEvaluation} from '../../packages/agent-core/src/local-specialist-evaluation-v1.mjs';
+import {prepareSupervisedModelCouncil} from '../../packages/agent-core/src/supervised-model-coordinator-v1.mjs';
+const scenarios=[
+ {id:'goals',title:'Planejamento de metas',question:'planejamento de metas',proposition:'A reserva fictícia cobre a meta?',facts:[{factId:'target',description:'Meta fictícia: 60000 centavos.'},{factId:'reserve',description:'Reserva fictícia: 30000 centavos.'}]},
+ {id:'gaming',title:'Compra de jogo',question:'comprar jogo',proposition:'É prudente comprar o jogo fictício agora?',facts:[{factId:'price',description:'Jogo fictício: 18000 centavos.'},{factId:'budget',description:'Orçamento de lazer fictício: 10000 centavos.'}]},
+ {id:'cash',title:'Fluxo de caixa',question:'fluxo de caixa',proposition:'A renda fictícia cobre as despesas informadas?',facts:[{factId:'income',description:'Renda fictícia: 120000 centavos.'},{factId:'expenses',description:'Despesas fictícias: 85000 centavos.'}]}
+];
+const pages={'/':['workspace.html','text/html; charset=utf-8'],'/workspace-client.mjs':['workspace-client.mjs','text/javascript; charset=utf-8'],'/workspace.css':['workspace.css','text/css; charset=utf-8']};
+const exact=(x,keys)=>x&&Object.getPrototypeOf(x)===Object.prototype&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+async function body(req){
+ if(req.headers['content-type']!=='application/json')throw Error('invalid content type');
+ const chunks=[];let n=0;
+ for await(const c of req){n+=c.length;if(n>2048)throw Error('oversized request');chunks.push(c);}
+ return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+export function createIntelligenceWorkspace(config){
+ const cfg={...config},token=randomBytes(32).toString('hex');
+ // Validate configuration before starting the listener.
+ const first=scenarios[0];prepareSupervisedModelCouncil({question:first.question,proposition:first.proposition,facts:first.facts,fixtureOnly:true,allowLocalInference:true,maxCouncilMs:600000,approvalWindowMs:120000},cfg);
+ let pending=null,active=null;
+ const cases=listSpecialistEvaluationCases().map(({agentId,question,facts})=>({agentId,question,facts}));
+ const agents=listAgentCatalog().visibleAgents.map(({id,name,title})=>({id,name,title}));
+ const s=createServer(async(req,res)=>{
+  res.setHeader('cache-control','no-store');
+  res.setHeader('x-content-type-options','nosniff');
+  res.setHeader('referrer-policy','no-referrer');
+  res.setHeader('content-security-policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  const send=(status,data)=>{if(!res.destroyed){res.writeHead(status,{'content-type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}};
+  const host='127.0.0.1:'+s.address().port,origin='http://'+host;
+  if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin)return send(403,{error:'ORIGIN_DENIED'});
+  try{
+   if(req.method==='GET'&&Object.hasOwn(pages,req.url)){
+    const [file,type]=pages[req.url];res.writeHead(200,{'content-type':type});res.end(await readFile(new URL(file,import.meta.url)));return;
+   }
+   if(req.method==='GET'&&req.url==='/api/catalog')return send(200,{agents,cases,scenarios,token,model:cfg.model,fixtureOnly:true,liveInferenceAttested:false});
+   if(req.method!=='POST'||!['/api/individual','/api/plan','/api/approve','/api/cancel'].includes(req.url))return send(404,{error:'NOT_FOUND'});
+   if(req.headers.origin!==origin||req.headers['x-workspace-token']!==token)return send(403,{error:'APPROVAL_CHANNEL_DENIED'});
+   const b=await body(req);
+   if(req.url==='/api/cancel'){
+    if(!exact(b,[]))return send(400,{error:'INVALID_REQUEST'});
+    if(active){active.abort();return send(200,{status:'CANCELLATION_REQUESTED'});}
+    pending=null;return send(200,{status:'PLAN_DISCARDED'});
+   }
+   if(active)return send(409,{error:'WORKSPACE_BUSY'});
+   if(req.url==='/api/plan'){
+    const c=exact(b,['scenarioId'])&&scenarios.find(c=>c.id===b.scenarioId);
+    if(!c)return send(400,{error:'INVALID_SCENARIO'});
+    pending=prepareSupervisedModelCouncil({question:c.question,proposition:c.proposition,facts:c.facts,fixtureOnly:true,allowLocalInference:true,maxCouncilMs:600000,approvalWindowMs:120000},cfg);
+    return send(200,pending.plan);
+   }
+   if(req.url==='/api/individual'){
+    if(!exact(b,['agentId'])||!cases.some(c=>c.agentId===b.agentId))return send(400,{error:'INVALID_SPECIALIST'});
+    pending=null;active=new AbortController();const controller=active;
+    const abort=()=>controller.abort();res.once('close',abort);
+    try{return send(200,await runSpecialistEvaluation([b.agentId],cfg,controller.signal));}
+    finally{res.off('close',abort);active=null;}
+   }
+   if(!exact(b,['planDigest','approved'])||typeof b.approved!=='boolean'||!pending||pending.plan.planDigest!==b.planDigest)return send(409,{error:'PLAN_NOT_CURRENT'});
+   const plan=pending;pending=null;active=new AbortController();const controller=active;
+   const abort=()=>controller.abort();res.once('close',abort);
+   try{return send(200,await plan.execute(b,controller.signal));}
+   finally{res.off('close',abort);active=null;}
+  }catch{return send(400,{error:'WORKSPACE_REQUEST_FAILED'});}
+ });
+ return s;
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const model=process.argv[2];
+ if(!model){console.error('Uso: node tooling/ai/workspace-server.mjs <modelo-local-instalado>');process.exitCode=2;}
+ else{
+  const s=createIntelligenceWorkspace({model,port:11434,timeoutMs:120000,maxTokens:768});
+  s.listen(8787,'127.0.0.1',()=>console.log('Intelligence Workspace: http://127.0.0.1:8787 — somente cenários fictícios.'));
+ }
+}
