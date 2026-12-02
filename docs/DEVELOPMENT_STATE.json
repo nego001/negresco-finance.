@@ -8,12 +8,12 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-REMAINING-PRS",
-    "description": "Reconciliar demais PRs por lote de prioridade conforme inventário mestre: PRs de segurança P0 e cadeias ancestrais primeiro, com igualdade de blobs, diferenças e requisitos pendentes; revisar contenção na base candidata e critérios de integração; não promover R01.",
+    "id": "R00-PR-SECURITY-DIFF-REVIEW",
+    "description": "Revisar divergências de segurança das PRs #6 e #14 primeiro: bloqueio, envelope, bridge, Gradle, workflows e contratos. Depois #125, #142 e #145; preservar evidência M211/M212 e #147, reconciliar demais PRs e candidata sem promover gate.",
     "references": [
-      "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_PR23_RECONCILIATION_2026_12_02.md",
-      "PRs #6 #14 #125 #136 #137 #138 #140 #142 #144 #145 #147 #149"
+      "docs/R00_PRIORITY_SECURITY_PR_BATCH_2026_12_02.md",
+      "PR #6",
+      "PR #14"
     ]
   },
   "queue": [
@@ -203,6 +203,125 @@
       ],
       "historical_contract_jobs_passed": 2,
       "status": "DOCUMENT_REQUIREMENTS_RECONCILED_IMPLEMENTATION_PENDING"
+    },
+    "priority_pr_batch": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 6,
+          "head": "731e772ea5a9a363f2111c0c1913c628ec907fa6",
+          "paths": 65,
+          "equal": 51,
+          "changed": 14,
+          "ci_success_run": 39376392294,
+          "gate": "R01/R03"
+        },
+        {
+          "pr": 14,
+          "head": "e9a0002a53f767b4ad793b14b40b30c61979b73a",
+          "paths": 283,
+          "equal": 258,
+          "changed": 25,
+          "ci_success_run": 40070600259,
+          "gate": "R01/R02/R03"
+        },
+        {
+          "pr": 125,
+          "head": "0df39d87f53bc4dea41ba4e8eb68e62141c97e3c",
+          "paths": 52,
+          "equal": 41,
+          "changed": 11,
+          "ci_success_run": 42380297322,
+          "gate": "R01"
+        },
+        {
+          "pr": 136,
+          "head": "0eacb6f8d0ec2037069de11ddc5441ef189d9ab8",
+          "paths": 3,
+          "equal": 2,
+          "changed": 1,
+          "ci_success_run": 46329873302,
+          "gate": "R01"
+        },
+        {
+          "pr": 137,
+          "head": "9ca8b9030fc2f4f5fc34f7ab7074da2ff14e2d84",
+          "paths": 4,
+          "equal": 2,
+          "changed": 2,
+          "ci_success_run": 46330117383,
+          "gate": "R01/R02"
+        },
+        {
+          "pr": 138,
+          "head": "04f0f5c25c0c7756ac0b06affb29414f0e0a82b2",
+          "paths": 5,
+          "equal": 5,
+          "changed": 0,
+          "ci_success_run": 46330500034,
+          "gate": "R02"
+        },
+        {
+          "pr": 140,
+          "head": "7c1cd1de928cd7ebe358bc67df0677ab5a734ec6",
+          "paths": 3,
+          "equal": 3,
+          "changed": 0,
+          "ci_success_run": 46332171616,
+          "gate": "R01/R03"
+        },
+        {
+          "pr": 142,
+          "head": "f43afb79b69ec4b6de5552a4671c4e722ec18ff3",
+          "paths": 4,
+          "equal": 3,
+          "changed": 1,
+          "ci_success_run": 46332593674,
+          "gate": "R03"
+        },
+        {
+          "pr": 144,
+          "head": "2506fcdfdd1a684254e9e1de3143ee7bad808c67",
+          "paths": 9,
+          "equal": 9,
+          "changed": 0,
+          "ci_success_run": 46333961656,
+          "gate": "R03"
+        },
+        {
+          "pr": 145,
+          "head": "13e6d60f6ed5b504e2cc8c0cfed11dcea029612e",
+          "paths": 44,
+          "equal": 34,
+          "changed": 10,
+          "ci_success_run": 46346210096,
+          "gate": "R01"
+        },
+        {
+          "pr": 147,
+          "head": "bcce4af35e77ca9800ee6003ff63969eebab91cc",
+          "paths": 2,
+          "equal": 1,
+          "changed": 1,
+          "ci_success_run": 46430358435,
+          "gate": "R01"
+        },
+        {
+          "pr": 149,
+          "head": "bc0c644d1b0449311770d08b955414d973943ad5",
+          "paths": 19,
+          "equal": 19,
+          "changed": 0,
+          "ci_success_run": 46503242014,
+          "gate": "R05/R06"
+        }
+      ],
+      "paths": 493,
+      "equal": 428,
+      "changed": 65,
+      "missing": 0,
+      "status": "STRUCTURAL_COMPARISON_COMPLETE_BEHAVIOR_REVIEW_PENDING",
+      "pdf_failure_run": 42380293358
     }
   },
   "remaining_R00": [
@@ -217,5 +336,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PR #23: 3 caminhos classificados, 2 documentos originais recuperados e roadmap atual preservado; 2 CIs históricas contracts success. Quatro PRs divergentes prioritárias classificadas; demais reconciliações R00 pendentes."
+  "checkpoint": "12 PRs P0 comparadas estruturalmente: 493 ocorrências, 428 iguais, 65 divergentes, 0 ausentes. M211/M212 evolução textual observada; #125 falha histórica same-process preservada. Próximo: revisão comportamental #6/#14."
 }
