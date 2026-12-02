@@ -8,13 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-PR125-GUARDIAO-DIFF-REVIEW",
-    "description": "Revisar as 11 divergências da PR #125 Guardião/PDF, investigar evidência histórica same-process 42380293358 e vincular falhas #120/#126 à matriz de QA R01. Depois #142/#145. Não executar release nem promover R01.",
+    "id": "R00-PR142-APK-VERIFICATION-REVIEW",
+    "description": "Reconciliar PR #142 M218, igualdade dos verificadores e divergência CI.yml; revisar evidência de assinatura/identidade offline, vínculo de digest e certificado, limitações e critérios R03. Depois #145. Sem execução de publicação ou promoção.",
     "references": [
-      "PR #125",
-      "Issue #120",
-      "Issue #126",
-      "docs/R00_PR6_PR14_BEHAVIOR_REVIEW_B_2026_12_02.md"
+      "PR #142",
+      "docs/R00_PR125_GUARDIAO_REVIEW_2026_12_02.md"
     ]
   },
   "queue": [
@@ -352,6 +350,41 @@
       "candidate_ota_manual_enabled": true,
       "ci_emulators_condition": "pull_request",
       "release_controls": "preserve lockfile/audit/provenance/ZIP/OTA verification while removing publication capability under HOLD"
+    },
+    "pr125_behavior": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "head": "0df39d87f53bc4dea41ba4e8eb68e62141c97e3c",
+      "changed_paths": 11,
+      "status": "STATIC_REVIEW_COMPLETE_RUNTIME_VALIDATION_PENDING",
+      "ci_history": {
+        "run": 42380297322,
+        "success_jobs": 9
+      },
+      "navigation_failure": {
+        "run": 42380293358,
+        "job": 128426313835,
+        "first_receipt": "PASS",
+        "second_cycle": "BLOCK_BEFORE_SECOND_EXPORT",
+        "geometry_before_export": "three-tabs-thin"
+      },
+      "print_failure": {
+        "run": 42155990322,
+        "job": 127690550373,
+        "category": "ui-loading-app-foreground"
+      },
+      "m118_debug": {
+        "run": 45678493765,
+        "job": 139432378840,
+        "pdfs": 2,
+        "home_returns": 2,
+        "same_pid": true
+      },
+      "qa_matrix_cases": 8,
+      "new_tests_executed": 0,
+      "open_issues": [
+        120,
+        126
+      ]
     }
   },
   "remaining_R00": [
@@ -366,5 +399,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "Partes A/B #6/#14 concluídas por revisão estática, oito controles de regressão de revogação pendentes em R01, firewall candidata pendente; próxima #125. Sem testes novos."
+  "checkpoint": "PR #125: 11 divergências classificadas, logs históricos recuperados #120 print e #126 navegação; M118 Debug 2/2 PDFs e Home mesmo PID; oito casos R01 pendentes; próxima #142."
 }
