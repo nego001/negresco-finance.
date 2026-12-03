@@ -8,11 +8,12 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-PR145-NATIVE-FINANCE-REVIEW",
-    "description": "Revisar 10 divergências da PR #145, ledger, formulários, atividades Debug e painéis; correlacionar #146/#147/#148/#149, evidência CI e QA físico; preservar escopo sintético, mapear critérios R01/R05 sem promover gate.",
+    "id": "R00-RECONCILE-PUBLICATION-CHAIN",
+    "description": "Retomar demais PRs do inventário mestre: reconciliar cadeia de controles de publicação #34–#44 por HEAD, conteúdo, testes e política HOLD; revisar issues relacionadas #86/#83, sem executar publicação. Depois demais lotes, contenção seletiva e consolidação.",
     "references": [
-      "PR #145",
-      "docs/R00_PR142_APK_VERIFICATION_REVIEW_2026_12_02.md"
+      "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
+      "docs/R00_PR145_NATIVE_FINANCE_REVIEW_2026_12_03.md",
+      "PRs #34–#44"
     ]
   },
   "queue": [
@@ -416,6 +417,48 @@
         "source symlink check not atomic",
         "provenance and physical QA separate"
       ]
+    },
+    "pr145_behavior": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "head": "13e6d60f6ed5b504e2cc8c0cfed11dcea029612e",
+      "paths": 44,
+      "identical": 34,
+      "divergent": 10,
+      "missing": 0,
+      "status": "STATIC_REVIEW_COMPLETE_RUNTIME_VALIDATION_PENDING",
+      "ci_history": [
+        {
+          "pr": 145,
+          "run": 46346210096,
+          "jobs_success": 9,
+          "junit": {
+            "total": 196,
+            "passed": 190,
+            "failed_or_errors": 0,
+            "skipped": 6
+          },
+          "job": 141611983515
+        },
+        {
+          "pr": 147,
+          "run": 46430358435,
+          "jobs_success": 9
+        },
+        {
+          "pr": 148,
+          "run": 46497580167,
+          "jobs_success": 9
+        },
+        {
+          "pr": 149,
+          "run": 46503242014,
+          "jobs_success": 9
+        }
+      ],
+      "qa_matrix_cases": 9,
+      "new_tests_executed": 0,
+      "physical_current_candidate_verified": false,
+      "goals_and_scenarios": "EPHEMERAL_SYNTHETIC_ONLY"
     }
   },
   "remaining_R00": [
@@ -430,5 +473,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PR #142 reconciliada: 3 blobs iguais, CI divergente preserva M218, logs 7/7 nos dois SHAs; SDK real e proveniência pendentes R03; próxima #145."
+  "checkpoint": "PR #145 revisada: 10/10 divergências classificadas, CI histórica 9/9, 190/196 instrumentados, 6 skipped, #147/#148/#149 CI 9/9; 9 controles QA pendentes R01/R05/R06. Próxima cadeia #34–#44 do inventário mestre."
 }
