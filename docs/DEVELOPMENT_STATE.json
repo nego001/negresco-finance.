@@ -8,12 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-PUBLICATION-CHAIN",
-    "description": "Retomar demais PRs do inventário mestre: reconciliar cadeia de controles de publicação #34–#44 por HEAD, conteúdo, testes e política HOLD; revisar issues relacionadas #86/#83, sem executar publicação. Depois demais lotes, contenção seletiva e consolidação.",
+    "id": "R00-RECONCILE-PUBLICATION-CHAIN-NEXT",
+    "description": "Retomar cadeia de publicação/supply chain a partir da PR #45 conforme inventário mestre, comparar conteúdo e controles, preservar #83/#86 pendentes e preparar matriz de contenção candidata. Sem publicação, sem avançar R01.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_PR145_NATIVE_FINANCE_REVIEW_2026_12_03.md",
-      "PRs #34–#44"
+      "docs/R00_PUBLICATION_CHAIN_34_44_2026_12_03.md"
     ]
   },
   "queue": [
@@ -459,6 +458,113 @@
       "new_tests_executed": 0,
       "physical_current_candidate_verified": false,
       "goals_and_scenarios": "EPHEMERAL_SYNTHETIC_ONLY"
+    },
+    "publication_chain_34_44": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 34,
+          "head": "9055604f3955e4d18aadd2bcefb8e9bea129af8b",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        },
+        {
+          "pr": 35,
+          "head": "72a6be64e666e9d3b14a0369240557ad0cc7d46d",
+          "paths": 5,
+          "equal": 2,
+          "different": 3
+        },
+        {
+          "pr": 36,
+          "head": "96e028e9ee5a3909f7108080a1a5cf7900582e66",
+          "paths": 3,
+          "equal": 1,
+          "different": 2
+        },
+        {
+          "pr": 37,
+          "head": "9ad9b6a12c9488c02b2afb7e25f7b8ec90fd65f7",
+          "paths": 6,
+          "equal": 3,
+          "different": 3
+        },
+        {
+          "pr": 38,
+          "head": "071e2d8be8ddd042f5718a009c4680eb01c784e0",
+          "paths": 4,
+          "equal": 0,
+          "different": 4
+        },
+        {
+          "pr": 39,
+          "head": "cceff563b39334cbb53d716de154fc9cd95060d2",
+          "paths": 6,
+          "equal": 2,
+          "different": 4
+        },
+        {
+          "pr": 40,
+          "head": "12f570a7e3fd5b85bc0cbe7d64f79975685fd9",
+          "paths": 4,
+          "equal": 1,
+          "different": 3
+        },
+        {
+          "pr": 41,
+          "head": "2f71095b65a49f51f9ec90510600c44cb2fa78b1",
+          "paths": 5,
+          "equal": 3,
+          "different": 2
+        },
+        {
+          "pr": 42,
+          "head": "bd577e1146ab6d4ad27a5acbb21ce37c09a849e7",
+          "paths": 4,
+          "equal": 2,
+          "different": 2
+        },
+        {
+          "pr": 43,
+          "head": "32956ade222f312906a9d8c98db54d9658d65be0",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        },
+        {
+          "pr": 44,
+          "head": "e5a880a73ab87fa5370046703c020fc3de724da7",
+          "paths": 5,
+          "equal": 2,
+          "different": 3
+        }
+      ],
+      "paths": 50,
+      "equal": 22,
+      "different": 28,
+      "missing": 0,
+      "status": "STRUCTURAL_AND_FOCUSED_CONTROL_REVIEW_COMPLETE",
+      "historical_contracts": {
+        "run": 46802644122,
+        "job": 143192693536,
+        "passed": 2825,
+        "failed": 0,
+        "skipped": 0
+      },
+      "release_snapshot": {
+        "releases": 23,
+        "assets": 76,
+        "api_digests_matching_ledger": 76,
+        "immutable_false": 23,
+        "asset_downloads": 18
+      },
+      "node_forge": {
+        "lock_version": "1.4.4",
+        "integrity_present": true,
+        "current_advisory_revalidated": false
+      },
+      "new_tests": 0
     }
   },
   "remaining_R00": [
@@ -473,5 +579,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PR #145 revisada: 10/10 divergências classificadas, CI histórica 9/9, 190/196 instrumentados, 6 skipped, #147/#148/#149 CI 9/9; 9 controles QA pendentes R01/R05/R06. Próxima cadeia #34–#44 do inventário mestre."
+  "checkpoint": "PRs #34–#44: 50 ocorrências, 22 iguais, 28 divergentes, nenhuma ausente; controles de publicação preservados por leitura focada; contratos históricos 2825/2825; 23 releases immutable=false, 76 digests API coincidentes; #83/#86 abertas. Próximo lote a partir de #45."
 }
