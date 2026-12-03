@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-PUBLICATION-CHAIN-NEXT",
-    "description": "Retomar cadeia de publicação/supply chain a partir da PR #45 conforme inventário mestre, comparar conteúdo e controles, preservar #83/#86 pendentes e preparar matriz de contenção candidata. Sem publicação, sem avançar R01.",
+    "id": "R00-RECONCILE-OTA-CHAIN-57-68",
+    "description": "Reconciliar PRs #57–#68 (assinatura OTA, runtime, canal, XML/recursos compilados, APK baixado e override); preparar contenção sem executar EAS, publicação ou assinatura estável. Depois cadeia supply chain #69–#82/#84, demais itens e candidata.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_PUBLICATION_CHAIN_34_44_2026_12_03.md"
+      "docs/R00_PUBLICATION_CHAIN_45_56_2026_12_03.md"
     ]
   },
   "queue": [
@@ -565,6 +565,111 @@
         "current_advisory_revalidated": false
       },
       "new_tests": 0
+    },
+    "publication_chain_45_56": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 45,
+          "head": "faa41fdd1d3b5be0b5fd06d197254531281055f2",
+          "paths": 4,
+          "equal": 1,
+          "different": 3
+        },
+        {
+          "pr": 46,
+          "head": "782c39bdab3a71d61fb86d63f3befbe457bba065",
+          "paths": 7,
+          "equal": 6,
+          "different": 1
+        },
+        {
+          "pr": 47,
+          "head": "248f13ec15b864896138a5cc3078b00af517dcbe",
+          "paths": 5,
+          "equal": 3,
+          "different": 2
+        },
+        {
+          "pr": 48,
+          "head": "569f718a03b87f56414eb0ed1f687e2e33a967cd",
+          "paths": 4,
+          "equal": 2,
+          "different": 2
+        },
+        {
+          "pr": 49,
+          "head": "578f70ddfba6db2d261a87a505a6ccf06c95d766",
+          "paths": 4,
+          "equal": 2,
+          "different": 2
+        },
+        {
+          "pr": 50,
+          "head": "e572be7675e30e5df0beab577759e04a02beb466",
+          "paths": 6,
+          "equal": 3,
+          "different": 3
+        },
+        {
+          "pr": 51,
+          "head": "f58c0f6ed94196ab941695488f6cd4d71f3e3f98",
+          "paths": 4,
+          "equal": 1,
+          "different": 3
+        },
+        {
+          "pr": 52,
+          "head": "5cbe6be64dac28fce49cedbbba3fb8e5434513d4",
+          "paths": 8,
+          "equal": 5,
+          "different": 3
+        },
+        {
+          "pr": 53,
+          "head": "f19e8853c8fcd333e468ae7534af062fac6eb8dd",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        },
+        {
+          "pr": 54,
+          "head": "cc9d984400b47e5770f53fe23d456730b8dafd7a",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        },
+        {
+          "pr": 55,
+          "head": "8550904e40f1b47007ba80e65c2436098c5f3a8d",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        },
+        {
+          "pr": 56,
+          "head": "989d42c3d17a0e41d3c5fbaa1b20549fec6c4929",
+          "paths": 3,
+          "equal": 2,
+          "different": 1
+        }
+      ],
+      "paths": 57,
+      "equal": 34,
+      "different": 23,
+      "missing": 0,
+      "status": "STRUCTURAL_AND_FOCUSED_CONTROL_REVIEW_COMPLETE",
+      "historical_contracts": {
+        "run": 46802644122,
+        "job": 143192693536,
+        "passed": 2825,
+        "failed": 0,
+        "skipped": 0
+      },
+      "individual_head_ci_reviewed": false,
+      "new_tests": 0,
+      "compiled_policy": "SOURCE_AND_CONTRACTS_PRESERVED_REAL_DEVICE_QA_PENDING",
+      "ota": "PREVIEW_ENABLED_IN_FROZEN_CONFIG_CONTAINMENT_PENDING"
     }
   },
   "remaining_R00": [
@@ -579,5 +684,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #34–#44: 50 ocorrências, 22 iguais, 28 divergentes, nenhuma ausente; controles de publicação preservados por leitura focada; contratos históricos 2825/2825; 23 releases immutable=false, 76 digests API coincidentes; #83/#86 abertas. Próximo lote a partir de #45."
+  "checkpoint": "PRs #45–#56: 57 ocorrências, 34 iguais, 23 divergentes, zero ausentes; controles REST/manifesto/rede/backup compilado preservados por revisão focada, testes históricos 2825/2825; OTA preview ainda habilitada na base. Próximo lote #57–#68."
 }
