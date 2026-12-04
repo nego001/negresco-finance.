@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -53,7 +54,7 @@ test('independent installation and tampering contracts',t=>{
  assert.throws(()=>run(['verify',f.modules,f.lock,commit,f.report]),/did not reproduce/);
 });
 test('workflow verifies call-site inventory on second pinned npm ci before APK-only audit',()=>{
- const yaml=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+ const yaml=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
  const cap=yaml.indexOf('      - name: Capture RSA signature-verification call-site candidates');
  const upload=yaml.indexOf('      - name: Upload host import report only');
  const verify=yaml.indexOf('      - name: Reverify RSA signature-verification call-site candidates');

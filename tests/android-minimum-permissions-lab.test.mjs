@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import {originalManifest,verifyActiveDependencyState} from './helpers/guardiao_dependency_state_m143.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import {randomBytes} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 
 const app=JSON.parse(readFileSync('apps/mobile/app.json','utf8')).expo;
-const workflow=readFileSync('.github/workflows/forge-141-minimum-android-permissions.yml','utf8');
+const workflow=readFileSync('tooling/android/fixtures/r00-secondary-distribution-firewall/forge-141-minimum-android-permissions.yml.txt','utf8');
 const script='tooling/android/verify_compiled_minimum_permissions.py';
 const block=['android.permission.SYSTEM_ALERT_WINDOW','android.permission.WRITE_EXTERNAL_STORAGE','android.permission.READ_EXTERNAL_STORAGE','android.permission.READ_MEDIA_IMAGES'];
 test('permission removal is exclusively in this independent lab',()=>{

@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
@@ -40,7 +41,7 @@ test('modified upstream proof fails on independent recheck',t=>{
  const v=run(['verify',...f.args]);assert.notEqual(v.status,0);assert.match(v.stderr,/BLOCK/);
 });
 test('workflow retains independent APK audit and no production publishing',()=>{
- const wf=readFileSync('.github/workflows/forge-141-android-candidate.yml','utf8');
+ const wf=readFileSync('tooling/android/fixtures/r00-secondary-distribution-firewall/forge-141-android-candidate.yml.txt','utf8');
  assert.match(wf,/lab\/p01-forge-141-android-candidate-v1/);
  assert.match(wf,/forge_141_candidate_apk_inventory\.py capture/);
  assert.match(wf,/forge_141_candidate_apk_inventory\.py verify/);

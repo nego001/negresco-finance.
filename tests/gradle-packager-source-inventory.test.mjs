@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -64,7 +65,7 @@ test('missing, empty or forged map fails closed',t=>{
  assert.throws(()=>countMap(wrong),/not canonical/);
 });
 test('same-build Gradle packager map is captured after Hermes and checked in independent job',()=>{
- const wf=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+ const wf=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
  assert.match(wf,/lab\/p01-gradle-packager-js-map-inventory-v1/);
  assert.match(wf,/android\/app\/build\/intermediates\/sourcemaps\/react\/release\/index\.android\.bundle\.packager\.map/);
  const hash=wf.indexOf('      - name: Hash exact Hermes JS bytecode inside verified APK');

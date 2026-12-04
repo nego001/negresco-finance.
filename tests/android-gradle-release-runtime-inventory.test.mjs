@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -176,7 +177,7 @@ test('reject symlinked source or evidence and existing overwrite',t=>{
   assert.throws(()=>verify(f.report,f.apk,commit,fake),/missing, linked, nonregular or oversized/);
 });
 test('read-only downloaded workflow rederives native graph before binary OTA audit',()=>{
-  const wf=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+  const wf=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
   assert.match(wf,/lab\/p01-android-gradle-runtime-inventory-v1/);
   const a=wf.indexOf('  assemble-combined-lab-apk:');
   const b=wf.indexOf('  reverify-downloaded-combined-apk:');

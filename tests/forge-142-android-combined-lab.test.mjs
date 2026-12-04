@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import {originalManifest,verifyActiveDependencyState} from './helpers/guardiao_dependency_state_m143.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,7 +58,7 @@ test('new or withdrawn advisory triggers failure, not suppression',t=>{
  assert.throws(()=>make(...f.args.slice(0,9)),/advisory/);
 });
 test('Android integration requires double origin, compiled protections and no production publish',()=>{
- const s=readFileSync('.github/workflows/forge-142-android-minimum-permissions.yml','utf8');
+ const s=readFileSync('tooling/android/fixtures/r00-secondary-distribution-firewall/forge-142-android-minimum-permissions.yml.txt','utf8');
  assert.match(s,/lab\/p01-forge-142-android-minimum-permissions-v1/);
  assert.match(s,/forge_142_registry_provenance\.cjs capture/);
  assert.match(s,/forge_142_registry_provenance\.cjs verify/);

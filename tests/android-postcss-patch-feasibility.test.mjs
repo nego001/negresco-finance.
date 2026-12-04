@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import {originalManifest,verifyActiveDependencyState} from './helpers/guardiao_dependency_state_m143.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 const require=createRequire(import.meta.url);
 const {assess}=require('../tooling/android/assess_postcss_patch_candidate.cjs');
-const workflow=readFileSync(resolve('.github/workflows/postcss-advisory-lab.yml'),'utf8');
+const workflow=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/postcss-advisory-lab.yml.txt'),'utf8');
 
 const version=(v)=>({version:v,resolved:'https://registry.npmjs.org/fixture/-/fixture-'+v+'.tgz',integrity:'sha512-'+Buffer.alloc(64,0).toString('base64')});
 const basePackages={

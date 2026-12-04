@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -49,7 +50,7 @@ test('source lock or APK evidence tampering fails closed',t=>{
  writeFileSync(f.lock,JSON.stringify(bad));assert.throws(()=>produce(f.maps,f.lock,f.hermes,head),/vulnerable npm graph changed/);
 });
 test('CI must export source maps without uploading raw source maps',()=>{
- const s=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+ const s=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
  assert.match(s,/lab\/p01-metro-js-module-inventory-v1/);
  assert.match(s,/npx expo export --platform android --source-maps --no-bytecode/);
  assert.match(s,/metro_source_name_inventory\.cjs capture/);
@@ -85,7 +86,7 @@ test('independent downloaded report verifier binds exact APK, lock, Hermes and r
 });
 
 test('the separate verifier runs after independent Hermes APK verification',()=>{
- const s=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+ const s=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
  const a=s.indexOf('      - name: Reverify downloaded APK Hermes JS payload and native provenance');
  const b=s.indexOf('      - name: Revalidate Metro summary against downloaded APK and npm graph');
  const c=s.indexOf('      - name: Reaudit compiled preview runtime');

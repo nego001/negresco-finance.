@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -123,7 +124,7 @@ test('malformed or linked package artifacts fail closed',t=>{
   assert.throws(()=>validateInputs(f.apk,f.lockFile,f.reportFile,commit),/unparseable JSON/);
 });
 test('workflow captures provenance after APK hashing and rechecks before reading compiled OTA',()=>{
-  const wf=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+  const wf=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
   const producer=wf.slice(wf.indexOf('  assemble-combined-lab-apk:'),wf.indexOf('  reverify-downloaded-combined-apk:'));
   const verifier=wf.slice(wf.indexOf('  reverify-downloaded-combined-apk:'));
   assert.match(producer,/verify_combined_apk_provenance\.cjs capture/);

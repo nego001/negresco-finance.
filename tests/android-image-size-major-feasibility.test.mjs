@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -5,7 +6,7 @@ import {resolve} from 'node:path';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {compare}=require('../tooling/android/compare_image_size_major.cjs');
-const workflow=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+const workflow=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
 function fakeEntry(version){
   return {version,integrity:'sha512-'+Buffer.alloc(64,7).toString('base64'),
     resolved:'https://registry.npmjs.org/fixture/-/fixture-'+version+'.tgz'};

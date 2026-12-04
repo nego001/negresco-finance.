@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -158,7 +159,7 @@ test('report cannot claim release approval or hide advisory graph while preservi
  assert.throws(()=>verify(...params(f)),/downloaded node-forge dependency paths differ/);
 });
 test('independent downloaded APK workflow verifies routes before inspecting compiled OTA',()=>{
- const wf=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+ const wf=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
  assert.match(wf,/lab\/p01-verified-node-forge-dependency-paths-v1/);
  const b=wf.slice(wf.indexOf('  assemble-combined-lab-apk:'),wf.indexOf('  reverify-downloaded-combined-apk:'));
  const v=wf.slice(wf.indexOf('  reverify-downloaded-combined-apk:'));

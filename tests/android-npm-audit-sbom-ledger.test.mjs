@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -152,7 +153,7 @@ test('symlinked and duplicated JSON audit reports cannot pass',t=>{
  blocked(f,/unparseable\/duplicate-key npm audit/);
 });
 test('workflow generates and independently re-verifies advisory ledger from exact downloaded inputs',()=>{
- const workflow=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+ const workflow=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
  assert.match(workflow,/lab\/p01-downloaded-sbom-advisory-ledger-v1/);
  const build=workflow.slice(workflow.indexOf('  assemble-combined-lab-apk:'),workflow.indexOf('  reverify-downloaded-combined-apk:'));
  const check=workflow.slice(workflow.indexOf('  reverify-downloaded-combined-apk:'));

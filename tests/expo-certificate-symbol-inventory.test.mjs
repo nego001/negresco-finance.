@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -57,7 +58,7 @@ test('malformed installed source fails closed',t=>{
  assert.throws(()=>scan(folder),/unsafe source file/);
 });
 test('workflow runs in both isolated npm jobs and preserves final APK-only reauditor',()=>{
- const wf=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+ const wf=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
  const capture=wf.indexOf('      - name: Capture installed Expo certificate API symbol references');
  const upload=wf.indexOf('      - name: Upload host import report only');
  const verify=wf.indexOf('      - name: Re-derive Expo certificate API symbol references after fresh npm install');

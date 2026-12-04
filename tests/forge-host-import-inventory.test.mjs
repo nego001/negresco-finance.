@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -62,7 +63,7 @@ test('source symlinks and lock version drift are rejected',t=>{
  assert.throws(()=>report(f.modules,f.lock,commit),/version changed/);
 });
 test('workflow has two separate npm ci jobs, only a report artifact, and no build publication',()=>{
- const wf=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+ const wf=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
  assert.match(wf,/lab\/p01-forge-host-import-inventory-v1/);
  assert.match(wf,/  host-forge-imports:/);
  assert.match(wf,/  verify-host-forge-imports:/);

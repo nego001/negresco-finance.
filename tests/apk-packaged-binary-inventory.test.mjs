@@ -1,3 +1,4 @@
+// R00: historical lab contract; active deny-only workflow is tested separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -116,7 +117,7 @@ test('rejects wrong Gradle-to-APK/commit binding and refuse rewriting evidence',
   assert.match(capture(f).stderr,/refusing to overwrite/);
 });
 test('GitHub Action audits same downloaded APK without installing dependencies',()=>{
-  const wf=readFileSync(resolve('.github/workflows/image-size-major-lab.yml'),'utf8');
+  const wf=readFileSync(resolve('tooling/android/fixtures/r00-secondary-distribution-firewall/image-size-major-lab.yml.txt'),'utf8');
   assert.match(wf,/lab\/p01-apk-packaged-binary-inventory-v1/);
   const prod=wf.slice(wf.indexOf('  assemble-combined-lab-apk:'),wf.indexOf('  reverify-downloaded-combined-apk:'));
   const verifier=wf.slice(wf.indexOf('  reverify-downloaded-combined-apk:'));
