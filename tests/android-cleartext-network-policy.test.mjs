@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync,symlinkSync,unlinkSync} from 'node:fs';
@@ -77,7 +78,7 @@ test('network policy symlinks must be rejected',async t=>{
   await assert.rejects(()=>value.writePolicy({...value,modRequest:{platformProjectRoot:dir}}),/network policy changed or linked/);
 });
 
-const wf=readFileSync(new URL('../.github/workflows/android-apk.yml',import.meta.url),'utf8');
+const wf=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
 const pub=wf.slice(wf.indexOf('  publish-test-prerelease:'));
 test('native build and privileged publisher independently pin cleartext policy',()=>{
   assert.match(wf,/net\.NETWORK_SECURITY_FILE,net\.NETWORK_SECURITY_XML/);

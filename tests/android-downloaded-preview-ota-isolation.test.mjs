@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -7,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 
 const tool=resolve('tooling/android/verify_compiled_preview_ota.py');
 const source=readFileSync(tool,'utf8');
-const workflow=readFileSync(resolve('.github/workflows/android-apk.yml'),'utf8');
+const workflow=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
 const job=workflow.slice(workflow.indexOf('  verify-downloaded-ota-runtime:'),workflow.indexOf('  publish-test-prerelease:'));
 const name='      - name: Audit downloaded compiled Expo preview channel (read only)';
 const step=job.slice(job.indexOf(name));

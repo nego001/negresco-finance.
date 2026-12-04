@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -5,7 +6,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 
-const wf=readFileSync(new URL('../.github/workflows/android-apk.yml',import.meta.url),'utf8');
+const wf=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
 const begin=wf.indexOf('          # Resource packaging can remap XML paths');
 const scriptStart=wf.indexOf("          node <<'NODE'\n",begin);
 const scriptEnd=wf.indexOf('\n          NODE',scriptStart);

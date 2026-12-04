@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync, writeFileSync, rmSync, chmodSync, readFileSync} from 'node:fs';
@@ -178,7 +179,7 @@ for(const [label,opts,reason] of [
 }
 
 test('APK build refuses to upload when compiled network XML audit fails',()=>{
-  const wf=readFileSync(new URL('../.github/workflows/android-apk.yml',import.meta.url),'utf8');
+  const wf=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
   const build=wf.slice(wf.indexOf('  build-test-apk:'),wf.indexOf('  publish-test-prerelease:'));
   const verify=build.indexOf('verify_compiled_network_policy.py "$APK" "$BUILD_TOOLS/aapt2"');
   const upload=build.indexOf('uses: actions/upload-artifact@v4');

@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import {verifyDistributionRoute} from './helpers/guardiao_distribution_contract_m160.mjs';
 import {originalManifest,verifyActiveDependencyState} from './helpers/guardiao_dependency_state_m143.mjs';
 import test from 'node:test';
@@ -6,7 +7,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const workflow=readFileSync(resolve('.github/workflows/mobile-npm-lock-review.yml'),'utf8');
-const stable=readFileSync(resolve('.github/workflows/android-apk.yml'),'utf8');
+const stable=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
 const pkg=JSON.parse(readFileSync(resolve('apps/mobile/package.json'),'utf8'));
 
 test('lockfile candidate workflow is lab-branch push only and never dispatches production',()=>{
