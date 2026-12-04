@@ -16,7 +16,15 @@
     "source_config_checked": 23,
     "preview_ota_source": 21,
     "priority_ci_log_hash_matches": 2,
-    "independent_binary_verified": 0
+    "independent_binary_verified": 0,
+    "historical_original_builds_located": 23,
+    "original_tag_build_hash_matches": 21,
+    "original_tag_build_hash_mismatches": 2,
+    "later_matching_builds": 2,
+    "current_declared_apk_digest_matches_some_historical_build": 23,
+    "debug_certificate_identity_logged": 7,
+    "certificate_identity_not_logged": 16,
+    "generated_manifest_preview_ota_matching_builds": 22
   },
   "releases": [
     {
@@ -57,7 +65,15 @@
           "github_digest": "sha256:3c68c2165c53ff59fd522b771e0148ca633cf21d3c6d2c5ecea2b126cf825d1f"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39178831925,
+        "job": 117827064117,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "5097122848252b302a3d3d25a3523224f055188f64807395158afc41c7461b88",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -112,7 +128,8 @@
         "apk_hash_matches_api": true,
         "signature": "DEBUG_V2",
         "certificate_sha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
-        "ota_generated_manifest": "ENABLED_PREVIEW"
+        "ota_generated_manifest": "ENABLED_PREVIEW",
+        "logged_apk_sha256": "51a923bc771bfff320282d6aa8206a4053d6d19e25f033769b82a4910503826c"
       },
       "independent_binary_verification": false,
       "production": "HOLD"
@@ -162,7 +179,15 @@
           "github_digest": "sha256:772585968df4c9f0db445749c853c2feb04c956c1417fa771f2ef926fa54c7af"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39183858494,
+        "job": 117842069422,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "83e43792ff268e9cf3d8249703740d073b2514f2e7340b1218b6143b74cf050c",
+        "signature": "DEBUG_V2",
+        "certificate_sha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -211,7 +236,15 @@
           "github_digest": "sha256:96272d73e396f508bf625cf10493598b57a3ac68dfa429d5e8ff3862498388a2"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39185574044,
+        "job": 117847191277,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "312248231dfc4d97a02b12e935aa328765d1413a3494e616ab1132fbf5622250",
+        "signature": "DEBUG_V2",
+        "certificate_sha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -260,7 +293,15 @@
           "github_digest": "sha256:5e61d47555e09deedc1162b9402858b40503ac3e18c0cfef4658e39f08343a88"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39190129786,
+        "job": 117860896835,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "f3f84e30d578161bd5d981e2dfb6cf3abb2e84ab0b0da9e9fe739df441e452a3",
+        "signature": "DEBUG_V2",
+        "certificate_sha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -309,7 +350,15 @@
           "github_digest": "sha256:b5dc61a7e1d32f4cf76a96400fa27b91487f5745695baec90345cc23d7706cb7"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39180555345,
+        "job": 117832450448,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "52f0a9da489e625c6f4e0196bd0aa42211fd8cf50bef808edb0ae9fdd1fc1b64",
+        "signature": "DEBUG_V2",
+        "certificate_sha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -358,7 +407,15 @@
           "github_digest": "sha256:350f08a9cf9eaca30a97f49a0aed6e75a72a0f30203b8a4c145a7c62511c16ef"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39191401642,
+        "job": 117864922536,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "bc920f06d87f145847b3a910614bf2c66f7dc38e9caf12f179bdabebcfbd047c",
+        "signature": "DEBUG_V2",
+        "certificate_sha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -407,7 +464,15 @@
           "github_digest": "sha256:6638f6dabebb210375b03a6d021709dcb9d03baaf457681c801c4040a8930057"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39188139930,
+        "job": 117854820536,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "9afbb1a9d871f4eb60cf9db53e703c86b49a6e228c45407b97c9fe8e8156325f",
+        "signature": "DEBUG_V2",
+        "certificate_sha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -449,7 +514,15 @@
           "github_digest": "sha256:4e870c774db23db89d8bcf409cabb13debb9c7605b9c9490f55408218432e6cf"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39178760055,
+        "job": 117826855314,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "f8109f0cb31616ce7a89f9991caa966ce5445db7d85adbaf138c9804acf0a6db",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -491,7 +564,15 @@
           "github_digest": "sha256:974f2f2e2c8d3717946dccc4d75b339857ac429155d181c8a238c60bb7f73e80"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39178355541,
+        "job": 117825629040,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "6f7336fe3e72980ba5f7e79c3cca60594717d063d681703a0f5dc8a397ccac51",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -533,7 +614,15 @@
           "github_digest": "sha256:bb79f9d558c31e3ea96956973d0f42cd56c55c7e4a2e61a3df217aff060e4d99"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39177372103,
+        "job": 117822718425,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "4068465234560d9b2fa740e81e304ebb812b6b9b5e7b773ee9189fbf3defdded",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -575,7 +664,15 @@
           "github_digest": "sha256:1c1ffe73dd132d04273ddd196a5f9ae399f124706517ef0b156e6a54eb1c6d48"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39177298920,
+        "job": 117822498634,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "1b31330acf705ba2cc238383963d28a3a4619c06a2c9c2cebead41ce1c6a1878",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -617,7 +714,15 @@
           "github_digest": "sha256:20fd007871be3b2b8e0aed56b24ff24524bfebda4faf49a5f09e8376ca8b0a9e"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39177259797,
+        "job": 117822379363,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "80d8366181014092ed8544b9f1b1f55c6df05b41fb7a5baba3be0a6d3c36ca75",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -659,7 +764,15 @@
           "github_digest": "sha256:565b874d3916eeddb744ee4a4e9f38eab3c75e4aef9bc90fd04e05e983fcf767"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39178317974,
+        "job": 117825517712,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "e9deabd6b5751a0a2242705b7a72f8f606ed12e6ebec1a4515cf55484a0a1df3",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -701,7 +814,15 @@
           "github_digest": "sha256:26956ce5dfdfdc0fe38925325d52340ab3c352ec1d230c6b1bb8c73fc4b64019"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39178233743,
+        "job": 117825267287,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "dd8a36b1b696ecd4a7fc18159b196da6db0fcb1a41fe1be8f4624a5cda301304",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -743,7 +864,15 @@
           "github_digest": "sha256:4f4c43f45c5b0b6624b7821833b1e2063bf74372b540cf1f5b3ab0679fe1936f"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39177380306,
+        "job": 117822743134,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "d8c3425484907b843a1a666b2e82610dc68261d91a36ed5ab64f6a5e8d755524",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -785,7 +914,15 @@
           "github_digest": "sha256:f6b6a18af82482afb08c0d5a91f141ae8d92131eb39233a01e52c15a752340e7"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39178207312,
+        "job": 117825185866,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "07a18bbaad0da8cd7c25767f8b5d962b87f1e99df30e43b271759c0924e798d7",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -827,7 +964,15 @@
           "github_digest": "sha256:89a0f929e0f73d7a3ce1dafbcf3658ee75b283bfe149bfc504bb29d05384e1c8"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39177361493,
+        "job": 117822685394,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "66e4f1e2356cea482cbf0fc2131a5880947bbf5d5695d3aafc5a76aed77babf0",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -874,7 +1019,8 @@
         "job": 117816052008,
         "apk_hash_matches_api": true,
         "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
-        "ota_generated_manifest": "ENABLED_PREVIEW"
+        "ota_generated_manifest": "ENABLED_PREVIEW",
+        "logged_apk_sha256": "78bf8028f2ede764203af41c3ee9152d46113251eb92879e413875b7c61f506e"
       },
       "independent_binary_verification": false,
       "production": "HOLD"
@@ -917,7 +1063,15 @@
           "github_digest": "sha256:5c5657aef1529e23ce7c680fb50a5fe58045c2b7c7f40844905785b337d0d2a6"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39178659566,
+        "job": 117826553861,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "554a08223786f068ec851016bee6eb9e848cb5ef0e6a973163e5091a324f695f",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -959,7 +1113,15 @@
           "github_digest": "sha256:acfd5aeef5c5483764aa90650ed38b2c5b87cc3c27be7487c1b1da33523ab594"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39178282562,
+        "job": 117825409416,
+        "apk_hash_matches_api": true,
+        "logged_apk_sha256": "d69a6c409f029f55d80ab4d63750aa18b942a6d7f39b72745b44dd5f69184f8d",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
       "independent_binary_verification": false,
       "production": "HOLD"
     },
@@ -1001,9 +1163,34 @@
           "github_digest": "sha256:386d168642e4da1e0cb726a6213ce8b493b8a483e636a09a3cf13917884c6947"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39152274587,
+        "job": 117748178551,
+        "apk_hash_matches_api": false,
+        "logged_apk_sha256": "88041ee99c7536cc191e8cb946c41b5aedd535431750c49a9549127b7f8c6931",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "NOT_OBSERVED"
+      },
       "independent_binary_verification": false,
-      "production": "HOLD"
+      "production": "HOLD",
+      "replacement_build": {
+        "commit": "98ce3af663cf9ce803ff51923b8f1932704c44e5",
+        "run": 39162197774,
+        "job": 117777655064,
+        "original_hash": "88041ee99c7536cc191e8cb946c41b5aedd535431750c49a9549127b7f8c6931",
+        "replacement_hash": "2b5cc6fa53184df890c9af07c839369af4e02b4e2f95fea6279e95bb8bfd95f2",
+        "asset_created": "2026-10-18T20:19:43Z",
+        "upload_log_at": "2026-10-18T20:19:42.4431215Z",
+        "compiled_package": "com.negresco.finance",
+        "compiled_version": "0.2.0",
+        "compiled_versionCode": 2,
+        "source_ota": "ENABLED_PREVIEW_ON_LOAD",
+        "generated_manifest_ota": "ENABLED_PREVIEW",
+        "apk_hash_matches_api": true,
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "status": "TAG_COMMIT_DIFFERS_FROM_MATCHING_LATER_BUILD"
+      }
     },
     {
       "id": 416605556,
@@ -1043,9 +1230,35 @@
           "github_digest": "sha256:d06609917dbd224fef58e543778ece2029fda0193bb614c13a2ede6150c9e357"
         }
       ],
-      "historical_build": null,
+      "historical_build": {
+        "run": 39150979823,
+        "job": 117744392955,
+        "apk_hash_matches_api": false,
+        "logged_apk_sha256": "8326e49fffdb77f100ec690240745667706e6f401bdc9e641086d02b0732eb3a",
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "certificate_sha256": null,
+        "ota_generated_manifest": "NOT_OBSERVED"
+      },
       "independent_binary_verification": false,
-      "production": "HOLD"
+      "production": "HOLD",
+      "replacement_build": {
+        "commit": "a3e36862d131f32de34fe8f93e30cd1fce3db89f",
+        "run": 39152260806,
+        "job": 117748137577,
+        "original_hash": "8326e49fffdb77f100ec690240745667706e6f401bdc9e641086d02b0732eb3a",
+        "replacement_hash": "caf5771d63575a21e575f70f253d7860ddea67996581208689fefdbc9af6ae5c",
+        "asset_created": "2026-10-18T18:07:59Z",
+        "upload_log_at": "2026-10-18T18:07:58.5222339Z",
+        "compiled_package": "com.negresco.finance",
+        "compiled_version": "0.2.0",
+        "compiled_versionCode": 2,
+        "source_ota": "ENABLED_WITHOUT_ENDPOINT_IN_SOURCE",
+        "generated_manifest_ota": "NOT_OBSERVED",
+        "apk_hash_matches_api": true,
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "status": "TAG_COMMIT_DIFFERS_FROM_MATCHING_LATER_BUILD"
+      }
     }
-  ]
+  ],
+  "build_log_review_on": "2026-12-04"
 }

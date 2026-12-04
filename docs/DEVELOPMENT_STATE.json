@@ -8,10 +8,10 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-RELEASE-CI-86",
-    "description": "Completar a correlação dos logs históricos de build/publicação das 21 releases restantes da issue #86 (duas prioritárias já reconciliadas), registrar identidade e hashes quando observáveis e limites; sem download/alteração de releases. Depois portar seletivamente firewall #85 para candidata experimental, conferir critérios por SHA e pendências da fila mestre.",
+    "id": "R00-PORT-PUBLICATION-FIREWALL-85",
+    "description": "Comparar firewall #85 integrado na main com workflows da base experimental congelada; elaborar e aplicar porte seletivo em branch candidata de consolidação sem tocar main, sem ativar publicação, assinatura estável ou OTA; preservar M148, isolamento nativo e evidência moderna. Verificar diferenças e contratos antes de avançar. Manter #86 aberta e bloquear as duas P0 com proveniência divergente.",
     "references": [
-      "docs/R00_HISTORICAL_RELEASES_86_2026_12_04.md",
+      "docs/R00_HISTORICAL_BUILD_PROVENANCE_86_2026_12_04.md",
       "docs/security/r00_historical_releases_86_inventory.json",
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md"
     ]
@@ -2142,7 +2142,7 @@
     "historical_releases_86": {
       "base": "a9501d6431182e19513a24df141ff41cccababc5",
       "issue": 86,
-      "status": "METADATA_AND_SOURCE_RECONCILED_BINARY_AND_OWNER_DISPOSITION_PENDING",
+      "status": "BUILD_LOGS_CORRELATED_P0_TAG_PROVENANCE_BREAK_BINARY_AND_OWNER_DISPOSITION_PENDING",
       "releases": 23,
       "assets": 76,
       "apks": 23,
@@ -2170,12 +2170,53 @@
       },
       "new_tests": 0,
       "remaining": [
-        "21 remaining historical build log reconciliations",
-        "independent APK/ZIP checksum, signing certificate and compiled OTA verification under explicit authorized QA",
-        "identify actual testers/shared links; no inference from counters",
-        "owner decision on warning/withdrawal/draft preserving data and certificate compatibility",
-        "port firewall #85 and consolidate missing controls; keep #83/#86 open"
-      ]
+        "P0 tag-to-current-asset divergence: preserve evidence, owner disposition and independent binary verification",
+        "all 23 APK/ZIP/checksum independent verification still pending",
+        "16 certificate identities unknown in logs; trusted signing provenance and compiled OTA pending",
+        "identify test recipients; no inference from downloads",
+        "port #85 and reconcile missing controls"
+      ],
+      "historical_build_review": {
+        "original_runs": 23,
+        "later_runs": 2,
+        "original_hash_matches": 21,
+        "tag_provenance_breaks": 2,
+        "all_declared_apk_digests_correlated": 23,
+        "debug_certificate_logged": 7,
+        "unknown_certificate": 16,
+        "preview_ota_generated_manifest": 22,
+        "independent_binary_verifications": 0,
+        "replacements": {
+          "v0.1.0-p0": {
+            "commit": "a3e36862d131f32de34fe8f93e30cd1fce3db89f",
+            "run": 39152260806,
+            "job": 117748137577,
+            "original_hash": "8326e49fffdb77f100ec690240745667706e6f401bdc9e641086d02b0732eb3a",
+            "replacement_hash": "caf5771d63575a21e575f70f253d7860ddea67996581208689fefdbc9af6ae5c",
+            "asset_created": "2026-10-18T18:07:59Z",
+            "upload_log_at": "2026-10-18T18:07:58.5222339Z",
+            "compiled_package": "com.negresco.finance",
+            "compiled_version": "0.2.0",
+            "compiled_versionCode": 2,
+            "source_ota": "ENABLED_WITHOUT_ENDPOINT_IN_SOURCE",
+            "generated_manifest_ota": "NOT_OBSERVED"
+          },
+          "v0.2.0-p0": {
+            "commit": "98ce3af663cf9ce803ff51923b8f1932704c44e5",
+            "run": 39162197774,
+            "job": 117777655064,
+            "original_hash": "88041ee99c7536cc191e8cb946c41b5aedd535431750c49a9549127b7f8c6931",
+            "replacement_hash": "2b5cc6fa53184df890c9af07c839369af4e02b4e2f95fea6279e95bb8bfd95f2",
+            "asset_created": "2026-10-18T20:19:43Z",
+            "upload_log_at": "2026-10-18T20:19:42.4431215Z",
+            "compiled_package": "com.negresco.finance",
+            "compiled_version": "0.2.0",
+            "compiled_versionCode": 2,
+            "source_ota": "ENABLED_PREVIEW_ON_LOAD",
+            "generated_manifest_ota": "ENABLED_PREVIEW"
+          }
+        }
+      }
     }
   },
   "remaining_R00": [
@@ -2190,5 +2231,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "R00.28: 23 prereleases/76 assets, 18 downloads (10 APK em duas versões), 23 tags e configs correlacionadas, 21 fontes OTA preview, duas CI históricas hash APK igual metadado; zero binários revalidados. 115/115 PRs mestre referenciadas em evidence, não equivalência integral. #86 aberta, próxima 21 logs históricos."
+  "checkpoint": "R00.29: 23 builds originais localizadas, 21 hashes coincidem com tag, duas P0 sobrescritas em builds posteriores identificadas com hash atual correspondente; 23/23 digest correlacionado, 7 certificados Debug registrados, 16 desconhecidos, 22 manifestos gerados preview. Sem nova verificação binária; #86 aberta. Próximo porte seletivo #85."
 }
