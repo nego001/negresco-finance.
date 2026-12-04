@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -24,7 +25,7 @@ test('P0 source has a React Native entrypoint',()=>{
  assert.match(app,/export default function App\(/);
 });
 test('P0 build produces a standalone APK artifact',()=>{
- const workflow=readFileSync(new URL('../.github/workflows/android-apk.yml',import.meta.url),'utf8');
+ const workflow=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
  assert.match(workflow,/assembleRelease/);
  assert.match(workflow,/app-release\.apk/);
  assert.match(workflow,/upload-artifact@v4/);
@@ -44,7 +45,7 @@ test('3.1.3 preview uses a separate OTA runtime from older native builds',()=>{
 });
 
 test('Android distribution artifact survives a GitHub Releases permission denial',()=>{
- const workflow=readFileSync(new URL('../.github/workflows/android-apk.yml',import.meta.url),'utf8');
+ const workflow=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
  assert.match(workflow,/Preserve full release bundle as Actions artifact/);
  assert.match(workflow,/negresco-finance-v313-security-preview/);
  assert.match(workflow,/apps\/mobile\/APK-SIGNATURE\.txt/);

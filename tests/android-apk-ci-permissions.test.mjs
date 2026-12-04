@@ -1,8 +1,9 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const workflow = readFileSync(new URL('../.github/workflows/android-apk.yml', import.meta.url), 'utf8');
+const workflow = readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt', import.meta.url), 'utf8');
 const buildBegin = workflow.indexOf('  build-test-apk:');
 const publishBegin = workflow.indexOf('  publish-test-prerelease:');
 const build = workflow.slice(buildBegin,publishBegin);

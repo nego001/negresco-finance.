@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import {verifyDistributionRoute} from './helpers/guardiao_distribution_contract_m160.mjs';
 import {originalManifest,verifyActiveDependencyState} from './helpers/guardiao_dependency_state_m143.mjs';
 import test from 'node:test';
@@ -108,7 +109,7 @@ test('reject oversized and incomplete lockfile JSON',t=>{
   reject(fixture(t,undefined,{rawLock:'{"lockfileVersion":3,'}),/cannot parse package-lock\.json/);
 });
 test('workflow has stable-only npm ci with mandatory lock verification',()=>{
-  const wf=readFileSync(resolve('.github/workflows/android-apk.yml'),'utf8');
+  const wf=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
   const first=wf.indexOf('      - name: Require reviewed npm lockfile before any stable Android candidate');
   const lab=wf.indexOf('      - name: Install JS dependencies');
   const stable=wf.indexOf('      - name: Install reviewed stable JS dependencies without resolving changes');

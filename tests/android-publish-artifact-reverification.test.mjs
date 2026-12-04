@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
@@ -6,7 +7,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 
-const workflow = readFileSync(new URL('../.github/workflows/android-apk.yml', import.meta.url), 'utf8');
+const workflow = readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt', import.meta.url), 'utf8');
 const start = workflow.indexOf('      - name: Reverify downloaded release certificate and ZIP identity\n');
 const end = workflow.indexOf('      - name: Independently audit downloaded compiled network XML\n', start);
 const job = workflow.slice(workflow.indexOf('  publish-test-prerelease:'));

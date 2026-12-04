@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync,symlinkSync} from 'node:fs';
@@ -115,7 +116,7 @@ test('auditor CLI blocks violation and returns success only after clean scan',t=
   assert.match(r.stderr,/BLOCK: App.tsx:1/);
 });
 test('APK workflow explicitly invokes the firewall before Expo prebuild',()=>{
-  const workflow=readFileSync(resolve('.github/workflows/android-apk.yml'),'utf8');
+  const workflow=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
   const verify=workflow.indexOf('      - name: Audit production app OTA runtime override boundary');
   const prebuild=workflow.indexOf('      - name: Generate native Android project');
   assert.ok(verify>0&&prebuild>verify);
