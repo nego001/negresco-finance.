@@ -1,0 +1,1153 @@
+{
+  "scope": "direct textual triage only; no execution or transitive qualification",
+  "base": "dcd54d33fee11902ed0bf9a48218a0cb6b9b8bc8",
+  "cumulative": {
+    "triaged": 133,
+    "total": 174,
+    "remaining": 41
+  },
+  "errors": [],
+  "rows": [
+    {
+      "path": ".github/workflows/guardiao-debug-window-root-frame-lab.yml",
+      "sha": "6a99451f49abe0bbcd032ee5358958692c6ef2aa",
+      "trigger": "name: Guardiao Debug API28 independent root frame versus window insets (readonly)\non:\n  push:\n    branches:\n      - lab/p01-guardiao-debug-window-root-frame-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 42,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 63,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 65,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 69,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 72,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 73,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 41,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 43,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 47,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 82,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 88,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 103,
+          "text": "script: python3 tooling/android/guardiao_debug_window_root_frame_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-debug-yoga-native-compare-lab.yml",
+      "sha": "d5e406a2abce1198174bf7386d59e6e5e9f58636",
+      "trigger": "name: Guardiao Debug API28 Yoga versus native testID diagnostic\non:\n  push:\n    branches:\n      - lab/p01-guardiao-debug-yoga-native-compare-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 42,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 63,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 65,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 69,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 72,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 73,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 41,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 43,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 47,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 82,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 88,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 93,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 115,
+          "text": "script: python3 tooling/android/guardiao_debug_yoga_native_compare_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-debug-zindex-one-compat-m93.yml",
+      "sha": "82a761b47fb30c14eb369a35e0b56df110aaff2f",
+      "trigger": "name: Guardiao Debug zIndex-one compatibility M93\non:\n  push:\n    branches:\n      - lab/p01-guardiao-debug-zindex-one-compat-m93-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 52,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 73,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 75,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 79,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 82,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 83,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 40,
+          "text": "python3 tooling/android/guardiao_debug_zindex_one_compat_m93.py apply"
+        },
+        {
+          "line": 51,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 53,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 57,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 61,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 92,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 98,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 103,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 118,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-accessibility-windows-after-null-root.yml",
+      "sha": "f8810ae878f825ee7af17958e2c75ee5ac4cd107",
+      "trigger": "name: Guardiao API28 post-null-root accessibility windows diagnostic\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-accessibility-windows-after-null-root-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_api28_accessibility_windows_after_null_root_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-dump-stream-shapes.yml",
+      "sha": "e20ebf7343afd03a8d8fd9af0f4204a1d8ca98aa",
+      "trigger": "name: Guardiao API28 bounded stdout stderr shape diagnostic\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-dump-stream-shapes-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_api28_dump_stream_shapes_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-null-root-focus-correlation.yml",
+      "sha": "d2845888e71e6724eb738de4f01849a8618f7950",
+      "trigger": "name: Guardiao API28 null root post-failure focus diagnostic\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-null-root-focus-correlation-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_api28_null_root_focus_correlation_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-persistent-ui-automation-selftest.yml",
+      "sha": "57896d4fff7479e07cd80475a1dc81e5cc72f4d8",
+      "trigger": "name: Guardiao Android9 persistent UiAutomation synthetic reference\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-persistent-ui-automation-selftest-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 37,
+          "text": "bash tooling/android/a11y-persistent-lab/build_self_instrumentation.sh"
+        },
+        {
+          "line": 52,
+          "text": "script: python3 tooling/android/guardiao_api28_persistent_ui_automation_smoke.py ${{ matrix.mode }}"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-unique-xml-capture-gate.yml",
+      "sha": "47cfc085d842cd88271ed288fd3c57be655c5cad",
+      "trigger": "name: Guardiao API28 unique UI XML capture fail-closed diagnosis\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-unique-xml-capture-gate-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_api28_unique_xml_capture_gate_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-native-ancestor-readonly-lab.yml",
+      "sha": "ba8a45f1b0071050252e69af95491a4299bdc762",
+      "trigger": "name: Guardiao Debug API28 native ancestor clipping diagnostic (readonly)\non:\n  push:\n    branches:\n      - lab/p01-guardiao-native-ancestor-readonly-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 42,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 63,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 65,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 69,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 72,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 73,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 41,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 43,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 47,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 82,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 88,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 103,
+          "text": "script: python3 tooling/android/guardiao_native_ancestor_readonly_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-v5-api28-chooser-xml-reuse.yml",
+      "sha": "ef3ff3e255ffe1aecd48019435a15dfa2b471454",
+      "trigger": "name: Guardiao v5 API28 chooser XML reuse diagnosis\non:\n  push:\n    branches:\n      - lab/p01-guardiao-v5-api28-chooser-xml-reuse-diagnostic-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_v5_api28_chooser_xml_reuse_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-v5-api28-footer-sibling-cold-stress.yml",
+      "sha": "7676f96751a64649df0288a5fbaf9abc6ec6f579",
+      "trigger": "name: Guardiao v5 API28 scoped footer sibling stress\non:\n  push:\n    branches:\n      - lab/p01-guardiao-v5-api28-footer-sibling-cold-stress-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_v5_api28_footer_sibling_cold_stress_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-v5-api28-foreign-surface-snapshots.yml",
+      "sha": "2cf3d8511e9ffd5788f4361587c52e413f18e8b4",
+      "trigger": "name: Guardiao v5 API28 foreign accessibility surface diagnosis\non:\n  push:\n    branches:\n      - lab/p01-guardiao-v5-api28-foreign-surface-snapshots-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_v5_api28_foreign_surface_snapshots_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-v5-api28-framework-node-shapes.yml",
+      "sha": "e46cb05e9c101261524fd8431716b4b8a1afd706",
+      "trigger": "name: Guardiao v5 API28 framework accessibility node shape diagnosis\non:\n  push:\n    branches:\n      - lab/p01-guardiao-v5-api28-framework-node-shapes-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_v5_api28_framework_node_shapes_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-v5-api28-framework-resource-signals.yml",
+      "sha": "03235341d09b1e57eb34b05427cf82acbf6ca9be",
+      "trigger": "name: Guardiao v5 API28 framework resolver and chooser resource diagnosis\non:\n  push:\n    branches:\n      - lab/p01-guardiao-v5-api28-framework-resource-signals-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_v5_api28_framework_resource_signals_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-v5-api28-home-cardinality-snapshots.yml",
+      "sha": "2585903cedd2651812f5ad4d26f05ff0a6430f07",
+      "trigger": "name: Guardiao v5 API28 Home label cardinality diagnosis\non:\n  push:\n    branches:\n      - lab/p01-guardiao-v5-api28-home-cardinality-snapshots-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_v5_api28_home_cardinality_snapshots_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-v5-api28-pre-snapshot-focus.yml",
+      "sha": "23a0cd2d8409bbea9468242fc8a42db653aac4a1",
+      "trigger": "name: Guardiao v5 API28 pre snapshot window focus diagnosis\non:\n  push:\n    branches:\n      - lab/p01-guardiao-v5-api28-pre-snapshot-focus-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_v5_api28_pre_snapshot_focus_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-v5-api28-resolver-focus-readonly.yml",
+      "sha": "4fe4c4382cb03141e100f73f1de54d965422c541",
+      "trigger": "name: Guardiao v5 API28 resolver focus readonly diagnostic\non:\n  push:\n    branches:\n      - lab/p01-guardiao-v5-api28-resolver-focus-readonly-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 27,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-security-preview\n          run-id: 43789332636\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Verify SHA of test-only candidate and stage without rebuild or data clearing\n        run: |\n          set -euo pipefail"
+        }
+      ],
+      "build": [
+        {
+          "line": 37,
+          "text": "APK=test-apk/Negresco-Finance-V3.1.3-preview.apk"
+        },
+        {
+          "line": 40,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/Negresco-Finance-V3.1.3-preview.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 41,
+          "text": "install -D -m 0600 \"$APK\" test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 42,
+          "text": "echo '0eb3d43a1190c60c8f5cd55f0b9d7a276026e6959886b9cdf3d2d07a4ffb30f4  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 54,
+          "text": "APK=test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 56,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 57,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose --print-certs \"$APK\" > /tmp/negresco-candidate-signature"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 64,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 86,
+          "text": "script: python3 tooling/android/guardiao_v5_api28_resolver_focus_readonly_lab.py"
+        }
+      ]
+    }
+  ]
+}
