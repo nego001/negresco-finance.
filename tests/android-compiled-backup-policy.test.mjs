@@ -1,3 +1,4 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -124,7 +125,7 @@ for(const [scenario,options,reason] of [
   test('compiled backup audit rejects: '+scenario,t=>fails(t,options,reason));
 }
 test('APK workflow requires this compiled backup audit before any artifact upload',()=>{
-  const wf=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
+  const wf=readHistoricalAndroidWorkflow();
   const build=wf.slice(wf.indexOf('  build-test-apk:'),wf.indexOf('  publish-test-prerelease:'));
   const audit=build.indexOf('verify_compiled_backup_policy.py "$APK" "$BUILD_TOOLS/aapt2"');
   assert.ok(audit>0 && build.indexOf('uses: actions/upload-artifact@v4')>audit);

@@ -1,3 +1,4 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -173,7 +174,7 @@ test('compiled runtime guard rejects duplicate resources.arsc archive entries',t
   rejects(trial(t,{duplicate:true}),/resources.arsc must be unique/);
 });
 test('compiled runtime audit must execute before APK artifact upload',()=>{
-  const wf=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
+  const wf=readHistoricalAndroidWorkflow();
   const segment=wf.slice(wf.indexOf('  build-test-apk:'),wf.indexOf('  publish-test-prerelease:'));
   const check=segment.indexOf('      - name: Audit compiled Expo OTA runtime resource');
   const upload=segment.indexOf('      - name: Upload standalone APK');

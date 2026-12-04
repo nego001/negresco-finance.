@@ -1,3 +1,4 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -125,7 +126,7 @@ test('signed policy rejects symlinked certificate input',t=>{
   deny(f,/symlink in certificate path/);
 });
 test('Android workflow verifies generated OTA policy after source gate and before signing',()=>{
-  const workflow=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
+  const workflow=readHistoricalAndroidWorkflow();
   const build=workflow.slice(workflow.indexOf('  build-test-apk:'),workflow.indexOf('  publish-test-prerelease:'));
   const source=build.indexOf('      - name: Require signed Expo OTA or embedded-only code for stable release');
   const native=build.indexOf('      - name: Verify generated Android OTA manifest before stable signing');

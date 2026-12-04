@@ -1,9 +1,10 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const wf=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
+const wf=readHistoricalAndroidWorkflow();
 const pub=wf.slice(wf.indexOf('      - name: Stage private draft and publish only after complete verified upload'));
 const publish=pub.indexOf('gh release edit "$TAG" --draft=false');
 const after=pub.slice(publish);

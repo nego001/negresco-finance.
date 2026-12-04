@@ -1,3 +1,4 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -195,7 +196,7 @@ test('compiled APK rejects source/config disagreement about enabled OTA',t=>{
   deny(fixture(t,{updates:{...UPDATE,enabled:false}}),/embedded-only compiled APK must disable/);
 });
 test('native APK workflow orders compiled OTA inspection before uploads and only stable gate on main dispatch',()=>{
-  const w=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
+  const w=readHistoricalAndroidWorkflow();
   const build=w.slice(w.indexOf('  build-test-apk:'),w.indexOf('  publish-test-prerelease:'));
   const parsed=build.indexOf('      - name: Parse compiled OTA metadata in laboratory APK');
   const gate=build.indexOf('      - name: Verify compiled OTA policy for stable APK');

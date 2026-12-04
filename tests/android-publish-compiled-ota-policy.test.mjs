@@ -1,3 +1,4 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {X509Certificate,createHash} from 'node:crypto';
 
-const workflow=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
+const workflow=readHistoricalAndroidWorkflow();
 const name='      - name: Independently audit downloaded compiled OTA policy';
 const next='      - name: Stage private draft and publish only after complete verified upload';
 const begin=workflow.indexOf(name);

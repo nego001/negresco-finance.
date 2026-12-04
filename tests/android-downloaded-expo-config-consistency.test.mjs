@@ -1,3 +1,4 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import {spawnSync} from 'node:child_process';
 
 const sourcePath=resolve('tooling/android/verify_packaged_expo_config.py');
 const source=readFileSync(sourcePath,'utf8');
-const workflow=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
+const workflow=readHistoricalAndroidWorkflow();
 const job=workflow.slice(workflow.indexOf('  verify-downloaded-ota-runtime:'),
                          workflow.indexOf('  publish-test-prerelease:'));
 const stepName='      - name: Independently cross-check downloaded Expo app.config OTA asset';

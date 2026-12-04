@@ -1,3 +1,4 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,7 +109,7 @@ test('certificate nearing expiry blocks stable publication',t=>{
   assert.throws(()=>verify(f.file),/not valid for at least 30 more days/);
 });
 test('published release workflow runs signature gate before any stable signing or upload',()=>{
-  const yml=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
+  const yml=readHistoricalAndroidWorkflow();
   const build=yml.slice(yml.indexOf('  build-test-apk:'),yml.indexOf('  publish-test-prerelease:'));
   const check=build.indexOf('      - name: Require signed Expo OTA or embedded-only code for stable release');
   const signer=build.indexOf('      - name: Build standalone test APK');

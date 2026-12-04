@@ -8,7 +8,7 @@ permissions:
 jobs:
   rehearsal:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -25,6 +25,12 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/guardiao_distribution_route_m159.test.mjs tests/guardiao_distribution_contract_m160.test.mjs tests/guardiao_distribution_activation_m161.test.mjs tests/r00-publication-firewall-hold.test.mjs tests/r00-m159-inert-rehearsal.test.mjs
+          node --test tests/r00-historical-differential-pilot.test.mjs
+          git diff --exit-code -- .github/workflows tooling/android/fixtures/r00-publication-firewall
+      - name: Compare all 42 known historical contract files in both modes
+        run: |
+          set -euo pipefail
+          node tooling/android/r00_historical_differential_pilot.mjs
           git diff --exit-code -- .github/workflows tooling/android/fixtures/r00-publication-firewall
       - name: Rehearse exact reviewed install and prebuild from proposed route
         working-directory: apps/mobile

@@ -1,3 +1,4 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const script = fileURLToPath(new URL('../tooling/android/verify_release_bundle_consistency.py', import.meta.url));
-const workflow = readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt', import.meta.url), 'utf8');
+const workflow = readHistoricalAndroidWorkflow();
 const apkName = 'Negresco-Finance-V3.1.3-preview.apk';
 const zipName = 'Negresco-Finance-V3.1.3-preview.zip';
 const sha = data => createHash('sha256').update(data).digest('hex');

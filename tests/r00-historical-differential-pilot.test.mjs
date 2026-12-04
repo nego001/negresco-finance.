@@ -17,8 +17,8 @@ test('R00 historical selector accepts only two pinned inert fixtures',()=>{
 });
 
 test('R00 differential pilot inventory is explicit and each file uses historical selector',()=>{
- assert.equal(pilotFiles.length,5);
- assert.equal(new Set(pilotFiles).size,5);
+ assert.equal(pilotFiles.length,42);
+ assert.equal(new Set(pilotFiles).size,42);
  for(const p of pilotFiles){
   assert.match(p,/^tests\/[a-z0-9_-]+\.test\.mjs$/);
   assert.match(read(p).toString('utf8'),/readHistoricalAndroidWorkflow\(\)/);

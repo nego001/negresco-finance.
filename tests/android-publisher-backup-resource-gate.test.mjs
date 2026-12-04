@@ -1,9 +1,10 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const workflow=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
+const workflow=readHistoricalAndroidWorkflow();
 const job=workflow.slice(workflow.indexOf('  publish-test-prerelease:'));
 const check=job.indexOf('function policyResource(name)');
 const signer=job.indexOf('apksigner" verify --verbose');
