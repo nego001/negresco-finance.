@@ -1,0 +1,668 @@
+{
+  "scope": "direct textual triage only; no execution or transitive qualification",
+  "base": "1e2c6784bc7b592f54168d5ae2890017b81f1440",
+  "cumulative": {
+    "triaged": 150,
+    "total": 174,
+    "remaining": 24
+  },
+  "errors": [],
+  "rows": [
+    {
+      "path": ".github/workflows/ai-06-11-real-model-benchmark.yml",
+      "sha": "c626de0359435f9a6da7ff3b86dc4cc4ada51c3e",
+      "trigger": "name: AI-06.11 Real Model Benchmark\non:\n  push:\n    branches:\n      - phase3/ai-06-11-real-model-benchmark",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 54,
+          "block": "        uses: actions/upload-artifact@v4\n        with:\n          name: ai-06-11-real-model-evidence\n          path: ${{ runner.temp }}/model-evidence/\n          retention-days: 7\n          if-no-files-found: error\n"
+        }
+      ],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 43,
+          "text": "node tooling/ai/real-model-benchmark.mjs \"$MODEL\" \"$RUNNER_TEMP/model-evidence/benchmark.json\""
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/ai-06-12-model-comparison.yml",
+      "sha": "3b3bfcbc78d142850d0e9a180f5ceb1c81d01871",
+      "trigger": "name: AI-06.12 Larger Model Benchmark\non:\n  push:\n    branches:\n      - phase3/ai-06-12-model-comparison",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 54,
+          "block": "        uses: actions/upload-artifact@v4\n        with:\n          name: ai-06-12-real-model-evidence\n          path: ${{ runner.temp }}/model-evidence/\n          retention-days: 7\n          if-no-files-found: error\n"
+        }
+      ],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 43,
+          "text": "node tooling/ai/real-model-benchmark.mjs \"$MODEL\" \"$RUNNER_TEMP/model-evidence/benchmark.json\""
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/ai-06-13-structured-hybrid.yml",
+      "sha": "542c97fad0a0fd6135db286b283a957badadd769",
+      "trigger": "name: AI-06.13 Structured Hybrid Benchmark\non:\n  push:\n    branches:\n      - phase3/ai-06-13-structured-hybrid",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 54,
+          "block": "        uses: actions/upload-artifact@v4\n        with:\n          name: ai-06-13-structured-model-evidence\n          path: ${{ runner.temp }}/model-evidence/\n          retention-days: 7\n          if-no-files-found: error\n"
+        }
+      ],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 43,
+          "text": "node tooling/ai/real-model-benchmark.mjs \"$MODEL\" \"$RUNNER_TEMP/model-evidence/benchmark.json\" evaluation-json"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/ai-06-14-self-correction.yml",
+      "sha": "6f2ce033799b96f83774b640c5434cfffe32195d",
+      "trigger": "name: AI-06.14 Self-Correction Benchmark\non:\n  push:\n    branches:\n      - phase3/ai-06-14-self-correction",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 54,
+          "block": "        uses: actions/upload-artifact@v4\n        with:\n          name: ai-06-14-self-correction-evidence\n          path: ${{ runner.temp }}/model-evidence/\n          retention-days: 7\n          if-no-files-found: error\n"
+        }
+      ],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 43,
+          "text": "node tooling/ai/self-correction-benchmark.mjs \"$MODEL\" \"$RUNNER_TEMP/model-evidence/revision.json\""
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/ai-06-15-adaptive-models.yml",
+      "sha": "0bcfc3db7f07fc336bcdbf07896b310be811050c",
+      "trigger": "name: AI-06.15 Adaptive Model Benchmark\non:\n  push:\n    branches:\n      - phase3/ai-06-15-adaptive-models",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 56,
+          "block": "        uses: actions/upload-artifact@v4\n        with:\n          name: ai-06-15-adaptive-model-evidence\n          path: ${{ runner.temp }}/model-evidence/\n          retention-days: 7\n          if-no-files-found: error\n"
+        }
+      ],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 45,
+          "text": "node tooling/ai/adaptive-model-benchmark.mjs \"$MODEL\" \"$CANDIDATE\" \"$RUNNER_TEMP/model-evidence/adaptive.json\""
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-active-layout-contracts-m146.yml",
+      "sha": "4834be6c94407087945c8c0b33bc1776b177860b",
+      "trigger": "name: Guardiao active layout contracts M146\non:\n  push:\n    branches:\n      - lab/p01-guardiao-active-layout-contracts-m146-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 56,
+          "text": "node tooling/android/guardiao_contract_evidence_m142.mjs \"$RUNNER_TEMP/m146-original.tap\" \"$(cat \"$RUNNER_TEMP/m146-original.status\")\" \"$RUNNER_TEMP/m146-candidate.tap\" \"$status\" | tee \"$RUNNER_TEMP/m146-differential.json\""
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-android-collection48-pdf-text-lab.yml",
+      "sha": "70e0f854ac573ddefd4b85a6d18a5d7bcdbdc818",
+      "trigger": "name: Guardiao 48-digit invalid collection PDF Android API 26-28 (lab only)\non:\n  push:\n    branches:\n      - lab/p01-guardiao-android-invalid-arrecadacao-48-v1\n      - lab/p01-guardiao-arrecadacao48-receipt-audit-v1\n      - lab/p01-guardiao-api28-timeout-categories-v1",
+      "permissions": [
+        {
+          "line": 8,
+          "text": "permissions:"
+        },
+        {
+          "line": 9,
+          "text": "contents: read"
+        },
+        {
+          "line": 10,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 28,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          name: negresco-finance-v313-test-apk\n          run-id: 40617164086\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Pin exact financial APK bytes; no rebuild of finance application\n        run: |\n          set -euo pipefail\n          echo '29e248742e365c4dd7a8c668a23153d43a89b8be02828620bbc5851775986b4a  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict\n          test -s test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 79,
+          "block": "        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: guardiao-android-collection48-pdf-text-api-${{ matrix.api }}-unreviewed\n          path: guardiao-android-real-pdf-text-receipt.json\n          if-no-files-found: error\n          retention-days: 2\n  receipt-pair-gate:\n    name: Reopen both published Android receipts in an isolated lab job\n    needs: android-real-pdf-text\n    runs-on: ubuntu-22.04\n    timeout-minutes: 5\n    steps:"
+        },
+        {
+          "line": 95,
+          "block": "        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093\n        with:\n          pattern: guardiao-android-collection48-pdf-text-api-*-unreviewed\n          path: receipt-pair\n          merge-multiple: false\n      - name: Reject missing, swapped or extra post-upload receipt files\n        run: python3 tooling/android/verify_collection48_receipt_pair.py receipt-pair\n"
+        }
+      ],
+      "build": [
+        {
+          "line": 38,
+          "text": "echo '29e248742e365c4dd7a8c668a23153d43a89b8be02828620bbc5851775986b4a  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 39,
+          "text": "test -s test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 53,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 75,
+          "text": "script: python3 tooling/android/guardiao_android_collection48_invalid_pdf_emulator_smoke.py"
+        },
+        {
+          "line": 77,
+          "text": "run: python3 tooling/android/verify_collection48_receipt.py ${{ matrix.api }} guardiao-android-real-pdf-text-receipt.json"
+        },
+        {
+          "line": 101,
+          "text": "run: python3 tooling/android/verify_collection48_receipt_pair.py receipt-pair"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-android-real-pdf-text-lab.yml",
+      "sha": "17c4a018fc2e1c8c9d01eaa2f4ba609ae5f232e4",
+      "trigger": "name: Guardiao real Android app PDF semantic text API 26-28 (lab only)\non:\n  push:\n    branches:\n      - lab/p01-guardiao-android-export-pdf-text-api26-28-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 26,
+          "block": "        uses: actions/download-artifact@v4\n        with:\n          name: negresco-finance-v313-test-apk\n          run-id: 40617164086\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n          path: test-apk\n      - name: Pin exact financial APK bytes; no rebuild of finance application\n        run: |\n          set -euo pipefail\n          echo '29e248742e365c4dd7a8c668a23153d43a89b8be02828620bbc5851775986b4a  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict\n          test -s test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        },
+        {
+          "line": 75,
+          "block": "        uses: actions/upload-artifact@v4\n        with:\n          name: guardiao-android-real-pdf-text-api-${{ matrix.api }}-unreviewed\n          path: guardiao-android-real-pdf-text-receipt.json\n          if-no-files-found: error\n          retention-days: 2\n"
+        }
+      ],
+      "build": [
+        {
+          "line": 36,
+          "text": "echo '29e248742e365c4dd7a8c668a23153d43a89b8be02828620bbc5851775986b4a  test-apk/android/app/build/outputs/apk/release/app-release.apk' | sha256sum --check --strict"
+        },
+        {
+          "line": 37,
+          "text": "test -s test-apk/android/app/build/outputs/apk/release/app-release.apk"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 51,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 73,
+          "text": "script: python3 tooling/android/guardiao_android_export_pdf_text_emulator_smoke.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-audit-remediation-m124.yml",
+      "sha": "f6417aa4a716b7aa56b997570e93ca5b291caadc",
+      "trigger": "name: Guardiao conservative dependency remediation M124\non:\n  push:\n    branches:\n      - lab/p01-guardiao-audit-remediation-m124-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 76,
+          "block": "      - uses: actions/upload-artifact@v4\n        with:\n          name: m124-eligible-lock-candidate\n          path: ${{ runner.temp }}/m124-eligible/\n          if-no-files-found: ignore\n          retention-days: 7\n"
+        }
+      ],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 32,
+          "text": "node tooling/android/verify_guardiao_lock_m119.mjs apps/mobile/package.json apps/mobile/package-lock.json"
+        },
+        {
+          "line": 46,
+          "text": "node ../../tooling/android/guardiao_locked_audit_m123.mjs \"$RUNNER_TEMP/m124-$1-raw.json\" \"$status\" package-lock.json > \"$RUNNER_TEMP/m124-$1.json\""
+        },
+        {
+          "line": 55,
+          "text": "node ../../tooling/android/verify_guardiao_lock_m119.mjs package.json package-lock.json"
+        },
+        {
+          "line": 57,
+          "text": "node ../../tooling/android/guardiao_audit_remediation_m124.mjs package.json \"$RUNNER_TEMP/m124-original.json\" package-lock.json \"$RUNNER_TEMP/m124-before.json\" \"$RUNNER_TEMP/m124-after.json\" > \"$RUNNER_TEMP/m124-summary.json\""
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-historical-safe-insets-m145.yml",
+      "sha": "6af5a37d4c99d95e08ab80f61fb61820595ef609",
+      "trigger": "name: Guardiao historical safe insets migration M145\non:\n  push:\n    branches:\n      - lab/p01-guardiao-historical-safe-insets-m145-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 56,
+          "text": "node tooling/android/guardiao_contract_evidence_m142.mjs \"$RUNNER_TEMP/m145-original.tap\" \"$(cat \"$RUNNER_TEMP/m145-original.status\")\" \"$RUNNER_TEMP/m145-candidate.tap\" \"$status\" | tee \"$RUNNER_TEMP/m145-differential.json\""
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-historical-source-m139.yml",
+      "sha": "433e4aed446e0870cceb30ba1778944136e20f94",
+      "trigger": "name: Guardiao immutable historical source M139\non:\n  push:\n    branches:\n      - lab/p01-guardiao-historical-source-m139-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": []
+    },
+    {
+      "path": ".github/workflows/guardiao-historical-transform-migration-m144.yml",
+      "sha": "a81a61d95069d44e9ed60974bff75f8970dc2299",
+      "trigger": "name: Guardiao historical transform migration M144\non:\n  push:\n    branches:\n      - lab/p01-guardiao-historical-transform-m144-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 56,
+          "text": "node tooling/android/guardiao_contract_evidence_m142.mjs \"$RUNNER_TEMP/m144-original.tap\" \"$(cat \"$RUNNER_TEMP/m144-original.status\")\" \"$RUNNER_TEMP/m144-candidate.tap\" \"$status\" | tee \"$RUNNER_TEMP/m144-differential.json\""
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-lock-persistence-m121.yml",
+      "sha": "dea469b20b95724550aa820ec5a88ddb10dfa693",
+      "trigger": "name: Guardiao lock persistence M121\non:\n  push:\n    branches:\n      - lab/p01-guardiao-lock-persistence-m121-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 25,
+          "block": "        uses: actions/download-artifact@v4\n        with:\n          name: m119-mobile-dependency-lock-candidate\n          path: ${{ runner.temp }}/m121-lock\n          run-id: 45688506254\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n      - name: Verify exact candidate in disposable checkout\n        run: |\n          set -euo pipefail\n          test \"$GITHUB_REF\" = refs/heads/lab/p01-guardiao-lock-persistence-m121-v1\n          test ! -e apps/mobile/package-lock.json"
+        }
+      ],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 45,
+          "text": "node tooling/android/verify_guardiao_lock_m119.mjs apps/mobile/package.json apps/mobile/package-lock.json"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-locked-audit-m123.yml",
+      "sha": "a0dc65dc1f94006bb689a2a4ecd9b0e70e904a66",
+      "trigger": "name: Guardiao locked dependency audit M123\non:\n  push:\n    branches:\n      - lab/p01-guardiao-locked-audit-m123-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 32,
+          "text": "node tooling/android/verify_guardiao_lock_m119.mjs apps/mobile/package.json apps/mobile/package-lock.json"
+        },
+        {
+          "line": 43,
+          "text": "node ../../tooling/android/guardiao_locked_audit_m123.mjs \"$RUNNER_TEMP/m123-audit.json\" \"$status\" package-lock.json"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-locked-dependencies-m119.yml",
+      "sha": "aac9f6723e9c315bab6e7b7be193cb95baf4dd86",
+      "trigger": "name: Guardiao mobile locked dependencies M119\non:\n  push:\n    branches:\n      - lab/p01-guardiao-locked-dependencies-m119-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 47,
+          "block": "        uses: actions/upload-artifact@v4\n        with:\n          name: m119-mobile-dependency-lock-candidate\n          path: apps/mobile/package-lock.json\n          if-no-files-found: error\n          retention-days: 7\n"
+        }
+      ],
+      "build": [],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 24,
+          "text": "run: python3 tooling/android/guardiao_locked_dependencies_m119.py apply"
+        },
+        {
+          "line": 34,
+          "text": "node ../../tooling/android/verify_guardiao_lock_m119.mjs package.json package-lock.json"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-locked-runtime-m120.yml",
+      "sha": "0ee1895028f7fc0f89336c04712039782d656c91",
+      "trigger": "name: Guardiao locked Android 9 runtime M120\non:\n  push:\n    branches:\n      - lab/p01-guardiao-locked-runtime-m120-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        },
+        {
+          "line": 8,
+          "text": "actions: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 52,
+          "block": "        uses: actions/download-artifact@v4\n        with:\n          name: m119-mobile-dependency-lock-candidate\n          path: ${{ runner.temp }}/m120-lock\n          run-id: 45688506254\n          repository: nego001/negresco-finance.\n          github-token: ${{ github.token }}\n      - name: Verify candidate lock bytes and manifest before installation\n        working-directory: apps/mobile\n        run: |\n          set -euo pipefail\n          test ! -e package-lock.json"
+        }
+      ],
+      "build": [
+        {
+          "line": 84,
+          "text": "./node_modules/.bin/expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 106,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 108,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 112,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 115,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 116,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 50,
+          "text": "python3 tooling/android/guardiao_post_receipt_focus_m118.py apply"
+        },
+        {
+          "line": 69,
+          "text": "node ../../tooling/android/verify_guardiao_lock_m119.mjs package.json package-lock.json"
+        },
+        {
+          "line": 83,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 85,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 90,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 94,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 125,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 131,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 136,
+          "text": "bash tooling/android/pdf-receiver-lab/build_receiving_apk.sh"
+        },
+        {
+          "line": 158,
+          "text": "script: python3 tooling/android/guardiao_debug_pdf_two_same_pid_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-metro-compat-m127.yml",
+      "sha": "3796432724dff60857406f4ddfa968f3fbb883cd",
+      "trigger": "name: Guardiao Metro compatibility M127\non:\n  push:\n    branches:\n      - lab/p01-guardiao-metro-compat-m127-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [
+        {
+          "line": 87,
+          "block": "      - uses: actions/upload-artifact@v4\n        with:\n          name: m127-eligible-targeted-candidate\n          path: ${{ runner.temp }}/m127-eligible/\n          if-no-files-found: ignore\n          retention-days: 7\n"
+        }
+      ],
+      "build": [
+        {
+          "line": 81,
+          "text": "./node_modules/.bin/expo prebuild --platform android --non-interactive --no-install"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 32,
+          "text": "node tooling/android/verify_guardiao_lock_m119.mjs apps/mobile/package.json apps/mobile/package-lock.json"
+        },
+        {
+          "line": 46,
+          "text": "node ../../tooling/android/guardiao_locked_audit_m123.mjs \"$RUNNER_TEMP/m127-$1-raw.json\" \"$status\" package-lock.json > \"$RUNNER_TEMP/m127-$1.json\""
+        },
+        {
+          "line": 58,
+          "text": "node ../../tooling/android/verify_guardiao_lock_m119.mjs package.json package-lock.json"
+        },
+        {
+          "line": 60,
+          "text": "node ../../tooling/android/guardiao_targeted_overrides_m126.mjs package.json \"$RUNNER_TEMP/m127-original.json\" package-lock.json \"$RUNNER_TEMP/m127-before.json\" \"$RUNNER_TEMP/m127-after.json\" > \"$RUNNER_TEMP/m127-summary.json\""
+        },
+        {
+          "line": 77,
+          "text": "node ../../tooling/android/guardiao_metro_compat_m127.mjs apply"
+        },
+        {
+          "line": 78,
+          "text": "node ../../tooling/android/guardiao_targeted_overrides_smoke_m126.mjs"
+        },
+        {
+          "line": 79,
+          "text": "node ../../tooling/android/guardiao_metro_compat_smoke_m127.mjs"
+        },
+        {
+          "line": 80,
+          "text": "node ../../tooling/android/guardiao_metro_compat_m127.mjs verify"
+        }
+      ]
+    }
+  ]
+}
