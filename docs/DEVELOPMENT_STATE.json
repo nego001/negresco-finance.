@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-SUPPLY-CHAIN-69-76",
-    "description": "Reconciliar cadeia de dependências #69–#76 (lockfile, auditoria npm, PostCSS/image-size e vínculo APK/commit), depois #77–#82/#84 SBOM e inventário binário. Preservar #83/#86 e requisitos de contenção OTA registrados, sem release ou avanço de gate.",
+    "id": "R00-RECONCILE-SBOM-77-82-84",
+    "description": "Reconciliar PRs #77–#82 e #84 (SBOM, inventário binário e proveniência); preservar pendências #83/#86, contenção OTA e dependências da candidata, sem release ou avanço de gate.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_OTA_CHAIN_57_68_2026_12_03.md"
+      "docs/R00_SUPPLY_CHAIN_69_76_2026_12_04.md"
     ]
   },
   "queue": [
@@ -784,6 +784,104 @@
         "second_cycle": "BLOCK_HOME_NOT_OBSERVED"
       },
       "new_tests": 0
+    },
+    "supply_chain_69_76": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 69,
+          "head": "c952529eb7579821309a5f67010296bb95bcdfe2",
+          "paths": 4,
+          "equal": 2,
+          "different": 2
+        },
+        {
+          "pr": 70,
+          "head": "6f6e8a42c3b741eb857a104e1d486b979a28eba2",
+          "paths": 3,
+          "equal": 2,
+          "different": 1
+        },
+        {
+          "pr": 71,
+          "head": "53953619f6f60bc94b5b85d7ec7d4a7cc88aaa73",
+          "paths": 4,
+          "equal": 2,
+          "different": 2
+        },
+        {
+          "pr": 72,
+          "head": "d03ac0ca34424cfa000407bb018296d47ff24662",
+          "paths": 4,
+          "equal": 2,
+          "different": 2
+        },
+        {
+          "pr": 73,
+          "head": "4e064f5eb095fab272791e25f54d0d8907da98f7",
+          "paths": 3,
+          "equal": 2,
+          "different": 1
+        },
+        {
+          "pr": 74,
+          "head": "5a912a235c7da1a33245f33b2adcc1e722067ef1",
+          "paths": 4,
+          "equal": 2,
+          "different": 2
+        },
+        {
+          "pr": 75,
+          "head": "d6e764867fac219222886a05a4bb5f08e6b62377",
+          "paths": 3,
+          "equal": 2,
+          "different": 1
+        },
+        {
+          "pr": 76,
+          "head": "e499ee4e651ffcf00777c667b9325aef3928857f",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        }
+      ],
+      "paths": 29,
+      "equal": 17,
+      "different": 12,
+      "missing": 0,
+      "status": "STRUCTURAL_AND_FOCUSED_CONTROL_REVIEW_COMPLETE",
+      "lock": {
+        "blob": "3ecd2e62032db0e8724ab3d5aa117e08b922ad4c",
+        "version": 3,
+        "registry_packages": 762,
+        "non_registry": 0,
+        "invalid_sha512": 0,
+        "postcss": "8.5.23",
+        "image_size": "2.0.3",
+        "node_forge": "1.4.4",
+        "queue_present": false,
+        "install_script_markers": [
+          "node_modules/fsevents"
+        ],
+        "audit_current": "NOT_EXECUTED"
+      },
+      "historical_contracts": {
+        "run": 46802644122,
+        "job": 143192693536,
+        "passed": 2825,
+        "failed": 0,
+        "skipped": 0,
+        "emulator_jobs_skipped": 3
+      },
+      "individual_head_ci_reviewed": false,
+      "new_tests": 0,
+      "remaining": [
+        "fresh npm audit on exact candidate",
+        "preserve M148 pinned install and review lifecycle scripts",
+        "prevent unlocked fallback for QA",
+        "replace historical combined-lab provenance with candidate-specific binding; no signed attestation claim",
+        "review historical lab compatibility with active overrides; OTA containment"
+      ]
     }
   },
   "remaining_R00": [
@@ -798,5 +896,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #57–#68: 57 ocorrências, 35 iguais, 22 divergentes, zero ausentes; conflito preview-only vs embedded-only registrado, M154 OTA compilada PASS mas segundo ciclo Home BLOCK, sem homologação. Próximo #69–#76."
+  "checkpoint": "PRs #69–#76: 29 ocorrências, 17 iguais, 12 divergentes, zero ausentes; lock ativo v3 com 762 pacotes e M148 pinado; proveniência histórica exige 5 HIGH, não serve para candidata; auditoria npm atual e QA pendentes. Próximo #77–#82/#84."
 }
