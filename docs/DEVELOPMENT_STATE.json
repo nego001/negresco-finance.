@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-NATIVE-PREVIEW-145-149",
-    "description": "Reconciliar PRs #145–#149 (preview financeira nativa criptografada, APK físico isolado, correção AAD AES-GCM, formulário e edição no-op, insights financeiros locais autenticados), verificar integração real, limites de biometria e evidências; sem merge/publicação ou avanço de gate. Depois seguir fila mestre e consolidação.",
+    "id": "R00-RECONCILE-RELEASES-86",
+    "description": "Revisar issue #86 e inventário histórico dos 23 prereleases (21 V3.1 e 2 P0), correlacionar tags, commits, assets e evidências disponíveis sem baixar APK não autorizado, apagar ou publicar; conferir cobertura da fila mestre e classificar lacunas restantes. Depois portar seletivamente firewall #85 para candidata experimental, reconciliar pendências e critérios por SHA antes de encerrar R00.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_STORAGE_MIGRATION_PROVENANCE_136_144_2026_12_04.md"
+      "docs/R00_NATIVE_PREVIEW_145_149_2026_12_04.md"
     ]
   },
   "queue": [
@@ -1999,6 +1999,144 @@
         "M219 source inputs and M220/M221 inventories not signed build provenance or complete SBOM; correlate exact candidate",
         "retain previous P0 and production HOLD"
       ]
+    },
+    "native_preview_145_149": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 145,
+          "head": "13e6d60f6ed5b504e2cc8c0cfed11dcea029612e",
+          "paths": 44,
+          "equal": 34,
+          "different": 10,
+          "missing": 0,
+          "ci": {
+            "run": 46346210096,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 146,
+          "head": "c6378c68db74c4f138bc5f838e4295df69a35769",
+          "paths": 8,
+          "equal": 1,
+          "different": 1,
+          "missing": 6,
+          "ci": {
+            "run": 46482033781,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 147,
+          "head": "bcce4af35e77ca9800ee6003ff63969eebab91cc",
+          "paths": 2,
+          "equal": 1,
+          "different": 1,
+          "missing": 0,
+          "ci": {
+            "run": 46430358435,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 148,
+          "head": "3dd1231a75647e5292c6fc9293cf04f94385ad54",
+          "paths": 10,
+          "equal": 10,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46497580167,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 149,
+          "head": "bc0c644d1b0449311770d08b955414d973943ad5",
+          "paths": 19,
+          "equal": 19,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46503242014,
+            "passed": 9,
+            "total": 9
+          }
+        }
+      ],
+      "paths": 83,
+      "equal": 65,
+      "different": 12,
+      "missing": 6,
+      "missing_paths": [
+        ".github/workflows/phase1-physical-qa-apk.yml",
+        "docs/security/P0_PHASE1_PHYSICAL_QA_2026-11-30.md",
+        "tooling/android/phase1_physical_qa_apk.sh",
+        "tooling/android/phase1_qa_manifest.py",
+        "tooling/android/phase1_qa_manifest_test.py",
+        "tooling/android/phase1_qa_startup_smoke.sh"
+      ],
+      "status": "STRUCTURAL_AND_FOCUSED_REVIEW_COMPLETE",
+      "historical_ci": {
+        "jobs_passed": 45,
+        "jobs_total": 45,
+        "static_runs": [
+          46346210107,
+          46482034027,
+          46430358437,
+          46497580146,
+          46503241894
+        ],
+        "phase1_latest": {
+          "run": 46497580167,
+          "job": 142143482877,
+          "total": 206,
+          "passed": 200,
+          "failed": 0,
+          "skipped": 6
+        },
+        "phase2_latest": {
+          "run": 46503242014,
+          "job": 142151676574,
+          "total": 248,
+          "passed": 242,
+          "failed": 0,
+          "skipped": 6,
+          "contracts": 2005,
+          "contracts_job": 142146629477
+        }
+      },
+      "qa": {
+        "physical": "HISTORICAL_USER_REPORTED_V6_WITH_RESERVATIONS",
+        "v6_build": "0f86ef21df9deb99f1350320e03e644fdc91de53",
+        "run": 46459529603,
+        "artifact": 15398651641,
+        "latest_qa_run": 46482033834,
+        "installed_identity_verified": false,
+        "new_physical_tests": 0,
+        "remaining": [
+          "exact installed identity",
+          "controlled force-stop",
+          "biometric denial/unusable key",
+          "cancellation after dispatch",
+          "PDF biometric cancellation and empty file",
+          "actual migration and independent rollback authority"
+        ]
+      },
+      "new_tests": 0,
+      "remaining": [
+        "adapt #146 QA tools to exact modern candidate, no blanket restore; keep source set and screenshot overlay isolated",
+        "maintain AAD after verified CryptoObject success and FLAG_SECURE in normal source",
+        "verify actual release artifact exclusion of Debug finance and SQLCipher",
+        "local insights deterministic synthetic only, no real persistence or bank forecasts",
+        "keep six skipped cases explicit, including four hardlink tests",
+        "reconcile remaining queue coverage and #86 historical releases before firewall port and consolidation"
+      ]
     }
   },
   "remaining_R00": [
@@ -2013,5 +2151,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #136–#144: 41 ocorrências, 34 iguais, 7 divergentes, zero ausentes. CI histórica 77/81 jobs (3 falhas, 1 skipped), #144 9/9, 2003 contratos, 105 casos Android, 9 grafos e 762 entradas npm; 2 testes físicos integrados skipped, 10 cenários físicos sem prova nesta etapa. Próximo #145–#149."
+  "checkpoint": "PRs #145–#149: 83 ocorrências, 65 iguais, 12 divergentes, 6 ausentes (#146). CI histórica 45/45 jobs, #149 2005 contratos e 242/248 Android (6 skipped). V6 físico histórico com reservas, fonte QA ausente; próximo #86 e cobertura mestre antes de firewall/consolidação."
 }
