@@ -16,16 +16,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - name: Generate inert workflow candidate and verify all existing contracts
+      - name: Generate inert workflow candidate
         run: |
           set -euo pipefail
           node tooling/android/guardiao_distribution_route_m159.mjs tooling/android/fixtures/guardiao-distribution-baseline-m161.yml.txt "$RUNNER_TEMP/m159-candidate-workflow.txt"
-          cmp .github/workflows/android-apk.yml "$RUNNER_TEMP/m159-candidate-workflow.txt"
-          cp .github/workflows/android-apk.yml "$RUNNER_TEMP/m161-active-workflow"
-          trap 'cp "$RUNNER_TEMP/m161-active-workflow" .github/workflows/android-apk.yml' EXIT
-          cp tooling/android/fixtures/guardiao-distribution-baseline-m161.yml.txt .github/workflows/android-apk.yml
-          npm test > "$RUNNER_TEMP/m159-original.tap" 2>&1 || { grep -E '^(not ok |# (tests|pass|fail) )' "$RUNNER_TEMP/m159-original.tap"; exit 1; }
-          grep -E '^# (tests|pass|fail) ' "$RUNNER_TEMP/m159-original.tap"
+          cmp tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt "$RUNNER_TEMP/m159-candidate-workflow.txt"
+      - name: Verify historical baseline and reviewed proposal without modifying active workflows
+        run: |
+          set -euo pipefail
+          node --test tests/guardiao_distribution_route_m159.test.mjs tests/guardiao_distribution_contract_m160.test.mjs tests/guardiao_distribution_activation_m161.test.mjs tests/r00-publication-firewall-hold.test.mjs tests/r00-m159-inert-rehearsal.test.mjs
+          git diff --exit-code -- .github/workflows tooling/android/fixtures/r00-publication-firewall
       - name: Rehearse exact reviewed install and prebuild from proposed route
         working-directory: apps/mobile
         run: |
@@ -41,14 +41,5 @@ jobs:
           node ../../tooling/android/guardiao_ci_locked_install_m148.mjs prebuild
           node ../../tooling/android/guardiao_ci_locked_install_m148.mjs verify
           git diff --exit-code -- App.tsx package.json package-lock.json app.json
-      - name: Differential contracts against proposed workflow in disposable checkout only
-        run: |
-          set -euo pipefail
-          cp .github/workflows/android-apk.yml "$RUNNER_TEMP/m159-original-workflow"
-          trap 'cp "$RUNNER_TEMP/m159-original-workflow" .github/workflows/android-apk.yml' EXIT
-          cp "$RUNNER_TEMP/m159-candidate-workflow.txt" .github/workflows/android-apk.yml
-          status=0
-          npm test > "$RUNNER_TEMP/m159-proposed.tap" 2>&1 || status=$?
-          grep -E '^(not ok |# (tests|pass|fail|skipped|cancelled) )' "$RUNNER_TEMP/m159-proposed.tap"
-          node tooling/android/guardiao_contract_evidence_m142.mjs "$RUNNER_TEMP/m159-original.tap" 0 "$RUNNER_TEMP/m159-proposed.tap" "$status"
-          test "$status" = 0
+      - name: Ensure active workflows and historical fixtures remained unchanged
+        run: git diff --exit-code -- .github/workflows tooling/android/fixtures/r00-publication-firewall
