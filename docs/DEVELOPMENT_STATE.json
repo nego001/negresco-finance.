@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-HOST-REACHABILITY-87-93",
-    "description": "Reconciliar PRs #87–#93 (inventário Metro, mapa Gradle do mesmo build, imports e APIs criptográficas Expo/node-forge no host); depois #94 em diante conforme fila histórica. Preservar #83/#86 e contenção OTA, sem release ou avanço de gate.",
+    "id": "R00-RECONCILE-FORGE-94-95-97-99",
+    "description": "Reconciliar PRs #94/#95/#97–#99 (proveniência Forge 1.4.1/1.4.2, regressão PEM Buffer, APK e permissões mínimas), confrontar evolução até lock ativo 1.4.4 e requisitos #93/#83; sem executar publicação, build ou avanço de gate. Depois PRs #100 em diante.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_SBOM_BINARY_CHAIN_77_82_84_2026_12_04.md"
+      "docs/R00_HOST_REACHABILITY_87_93_2026_12_04.md"
     ]
   },
   "queue": [
@@ -974,6 +974,110 @@
       ],
       "individual_head_ci_reviewed": false,
       "new_tests": 0
+    },
+    "host_reachability_87_93": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 87,
+          "head": "71795cf4859556ac63e047dba9e5eee621d8527f",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0
+        },
+        {
+          "pr": 88,
+          "head": "4b8588208f768af538d50dfa0369aa90f7bcba91",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0
+        },
+        {
+          "pr": 89,
+          "head": "45f4ff22e75d53e2eb9ebcd55b274d3ed0bdb281",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0
+        },
+        {
+          "pr": 90,
+          "head": "7e28cad78241abb552d33139fc06bc1512dcaf0c",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0
+        },
+        {
+          "pr": 91,
+          "head": "61a5390498287eadc1e16858041d2aff1e771bea",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0
+        },
+        {
+          "pr": 92,
+          "head": "afaa6a2e0d0d35c506a5e389d9637e2d714e3dcc",
+          "paths": 4,
+          "equal": 4,
+          "different": 0,
+          "missing": 0
+        },
+        {
+          "pr": 93,
+          "head": "19de8de73f53dde86e213109ad337cc7925bcef5",
+          "paths": 4,
+          "equal": 0,
+          "different": 1,
+          "missing": 3
+        }
+      ],
+      "paths": 28,
+      "equal": 19,
+      "different": 6,
+      "missing": 3,
+      "missing_paths": [
+        "docs/security/P0_1_EXPO_CERT_IMPORT_CALL_BOUNDARIES.md",
+        "tests/expo-cert-import-call-boundaries.test.mjs",
+        "tooling/android/expo_cert_import_call_boundaries.cjs"
+      ],
+      "status": "STRUCTURAL_AND_FOCUSED_REVIEW_COMPLETE_PORT_PENDING",
+      "historical_pr92": {
+        "run": 40447420856,
+        "head": "afaa6a2e0d0d35c506a5e389d9637e2d714e3dcc",
+        "capture_job": 122002049743,
+        "verify_job": 122002175955,
+        "apk_verify_job": 122005339512,
+        "source_files": 835,
+        "literal_forge_imports": 4,
+        "host_report_rederived": true,
+        "ota": "UNSIGNED_PREVIEW_LAB"
+      },
+      "pr93": {
+        "run": 40457978427,
+        "head": "19de8de73f53dde86e213109ad337cc7925bcef5",
+        "jobs": {
+          "success": 2,
+          "failure": 2,
+          "skipped": 2
+        },
+        "host_capture_job": 122035819529,
+        "apk_build_job": 122035962382,
+        "reason": "changed dependency/advisory identity",
+        "candidate_audit_findings": 0,
+        "independent_verification": false,
+        "port": "PENDING_SELECTIVE_ADAPTATION"
+      },
+      "new_tests": 0,
+      "remaining": [
+        "review and port #93 scanner/tests with modern pinned dependency graph; preserve historical evidence separately",
+        "current audit and host/Android reachability on exact candidate",
+        "no raw sourcemap publication; independent recomputation limitation",
+        "preserve fail-closed policies, no forced old versions or counts"
+      ]
     }
   },
   "remaining_R00": [
@@ -988,5 +1092,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #77–#82/#84: 29 ocorrências, 20 iguais, 9 divergentes, zero ausentes; logs #84 confirmam 746 npm/139 Maven/11 projetos/56 .so/3 DEX/Hermes; evidência histórica, não candidata. Ledger 5 HIGH/forge 1.4.0 incompatível com lock moderno; inventário binário e provenance precisam integração QA. Próximo #87–#93."
+  "checkpoint": "PRs #87–#93: 28 ocorrências, 19 iguais, 6 divergentes, 3 ausentes (#93); logs #92 confirmam quatro imports host e rederivação estática; #93 bloqueada por mudança do grafo/advisory, sem APK aprovado. Porte seletivo #93 e análise atual pendentes. Próximo #94/#95/#97–#99."
 }
