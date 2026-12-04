@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import {verifyDistributionRoute} from './helpers/guardiao_distribution_contract_m160.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -81,7 +82,7 @@ test('valid CLI checks only the supplied audit report and exposes no network cal
   assert.match(code,/auditReportVersion!==2/);
 });
 test('stable workflow queries audit before npm ci, secrets and APK build',()=>{
-  const workflow=readFileSync(resolve('.github/workflows/android-apk.yml'),'utf8');
+  const workflow=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
   const lock=workflow.indexOf('      - name: Require reviewed npm lockfile before any stable Android candidate');
   const audit=workflow.indexOf('      - name: Reject known npm vulnerabilities before stable dependency installation');
   const install=workflow.indexOf('      - name: Install reviewed stable JS dependencies without resolving changes');

@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync,symlinkSync,readFileSync} from 'node:fs';
@@ -110,7 +111,7 @@ test('generated auditor rejects downgraded version policy and symlinked source',
   fails(f,/XML input is missing, linked/);
 });
 test('workflow checks runtime resource after prebuild and before Gradle',()=>{
-  const wf=readFileSync(resolve('.github/workflows/android-apk.yml'),'utf8');
+  const wf=readFileSync(resolve('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt'),'utf8');
   const seg=wf.slice(wf.indexOf('  build-test-apk:'),wf.indexOf('  publish-test-prerelease:'));
   const prebuild=seg.indexOf('      - name: Generate native Android project');
   const audit=seg.indexOf('      - name: Verify non-translatable Expo OTA runtime resource');

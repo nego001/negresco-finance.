@@ -1,3 +1,4 @@
+// R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -34,7 +35,7 @@ test('preflight remains non-destructive to installed app and its data',()=>{
 
 test('3.1.3 test candidate has version code 34 and is not a stable release',()=>{
  const app=JSON.parse(read('apps/mobile/app.json')).expo;
- const workflow=read('.github/workflows/android-apk.yml');
+ const workflow=read('tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt');
  assert.equal(app.version,'3.1.3');
  assert.equal(app.android.versionCode,34);
  assert.match(workflow,/Negresco-Finance-V3\.1\.3-preview\.apk/);
