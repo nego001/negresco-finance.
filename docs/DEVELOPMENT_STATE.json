@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-GUARDIAO-106-112",
-    "description": "Reconciliar PRs #106–#112 (sonda de impressão mínima, observação de Activity/WebView, imagens Android, receptor independente e renderização multipágina), confrontar com a base atual e evidências históricas. Preservar pendências #93/#98/#83/#86 e #120/#126; sem build, publicação ou avanço de gate. Depois #113 em diante.",
+    "id": "R00-RECONCILE-GUARDIAO-113-119",
+    "description": "Reconciliar PRs #113–#119 (auditoria de conteúdo e privacidade do PDF, extração semântica e evolução dos testes reais Android), consultando títulos e evidências de cada PR antes de atribuir resultados. Preservar pendências anteriores, sem build, publicação ou avanço de gate.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_GUARDIAO_PDF_100_105_2026_12_04.md"
+      "docs/R00_GUARDIAO_RENDER_RECEIVER_106_112_2026_12_04.md"
     ]
   },
   "queue": [
@@ -1290,6 +1290,120 @@
         "review cleanup for orphaned and shared files, receiver URI access and privacy",
         "repeat exact candidate Release QA on API26/28 and physical devices; #120/#126 remain open"
       ]
+    },
+    "guardiao_render_receiver_106_112": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 106,
+          "head": "53430a56ac5520c51201b847ec7562bcf8ded3ad",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0
+        },
+        {
+          "pr": 107,
+          "head": "f4cc5605fb3b2b54308f3bfebe1edd950cacdf41",
+          "paths": 4,
+          "equal": 1,
+          "different": 3,
+          "missing": 0
+        },
+        {
+          "pr": 108,
+          "head": "85c53f66713f9a274f0b8a806dd7105c5ff27c81",
+          "paths": 4,
+          "equal": 1,
+          "different": 3,
+          "missing": 0
+        },
+        {
+          "pr": 109,
+          "head": "516eeba6a2cb5cac68ef2a2cb6944541fe13b701",
+          "paths": 3,
+          "equal": 1,
+          "different": 2,
+          "missing": 0
+        },
+        {
+          "pr": 110,
+          "head": "79b1ef1e575aabea15482e164c2f0a2ff391f548",
+          "paths": 7,
+          "equal": 1,
+          "different": 6,
+          "missing": 0
+        },
+        {
+          "pr": 111,
+          "head": "ba570076d2da3377bdf58971c7031a62c9828149",
+          "paths": 5,
+          "equal": 2,
+          "different": 3,
+          "missing": 0
+        },
+        {
+          "pr": 112,
+          "head": "e1d02670237420bbf4a6c152e3678c5b57758283",
+          "paths": 8,
+          "equal": 7,
+          "different": 1,
+          "missing": 0
+        }
+      ],
+      "paths": 35,
+      "equal": 16,
+      "different": 19,
+      "missing": 0,
+      "status": "STRUCTURAL_AND_FOCUSED_REVIEW_COMPLETE",
+      "historical_apk": "29e248742e365c4dd7a8c668a23153d43a89b8be02828620bbc5851775986b4a",
+      "historical_runs": {
+        "default": {
+          "run": 40621636115,
+          "head": "85c53f66713f9a274f0b8a806dd7105c5ff27c81",
+          "jobs_passed": 0,
+          "jobs_total": 2,
+          "api26": "minimal-and-report-print-failed; webview none reported",
+          "api28": "chooser not observed; other-or-unknown"
+        },
+        "google_apis": {
+          "run": 40622278817,
+          "head": "516eeba6a2cb5cac68ef2a2cb6944541fe13b701",
+          "jobs_passed": 2,
+          "jobs_total": 2,
+          "chooser_only": true
+        },
+        "receiver": {
+          "run": 40630686360,
+          "head": "79b1ef1e575aabea15482e164c2f0a2ff391f548",
+          "jobs_passed": 2,
+          "jobs_total": 2,
+          "pages_each": 1
+        },
+        "cache": {
+          "run": 40640618005,
+          "head": "ba570076d2da3377bdf58971c7031a62c9828149",
+          "jobs_passed": 2,
+          "jobs_total": 2
+        },
+        "multipage": {
+          "run": 40642132868,
+          "head": "be903841f79bd969bb9aedc2b8216a21a051bcf4",
+          "jobs_passed": 2,
+          "jobs_total": 2,
+          "positive_pages_each": 3,
+          "negative_blank_page_index": 1,
+          "financial_apk_installed": false
+        }
+      },
+      "new_tests": 0,
+      "remaining": [
+        "gate lab probe explicitly in App; retain issue from R00.21",
+        "receiver strictly disposable, no production packaging; marker not proof of synthetic data",
+        "bounded fixture receipt/capture cleanup and content verification, test on exact candidate",
+        "do not attribute historical multipage run to newer PR head or current receiver",
+        "physical devices and repeated Release-mode export remain pending #120/#126"
+      ]
     }
   },
   "remaining_R00": [
@@ -1304,5 +1418,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #100–#105: 29 ocorrências, 9 iguais, 18 divergentes, 2 documentos ausentes. Guardas de lifecycle/cache/URI e single-flight presentes; sonda mínima descrita LAB ONLY sem gate explícito no catch do App. PR #105 falha print API26 e timeout indeterminado API28; M118 2 PDFs Debug e M154 1 PDF Release embedded-only, bloqueio antes do segundo. Próximo #106–#112."
+  "checkpoint": "PRs #106–#112: 35 ocorrências, 16 iguais, 19 divergentes, 0 ausentes. A/B default 0/2 e Google APIs 2/2; receptor e cache 2/2; fixture 3 páginas e rejeição da segunda branca 2/2 no SHA be903841, não HEAD #112. Sem teste novo; isolamento lab e QA Release/physical pendentes. Próximo #113–#119."
 }
