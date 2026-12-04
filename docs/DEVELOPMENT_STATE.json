@@ -8,11 +8,12 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-RELEASES-86",
-    "description": "Revisar issue #86 e inventário histórico dos 23 prereleases (21 V3.1 e 2 P0), correlacionar tags, commits, assets e evidências disponíveis sem baixar APK não autorizado, apagar ou publicar; conferir cobertura da fila mestre e classificar lacunas restantes. Depois portar seletivamente firewall #85 para candidata experimental, reconciliar pendências e critérios por SHA antes de encerrar R00.",
+    "id": "R00-RECONCILE-RELEASE-CI-86",
+    "description": "Completar a correlação dos logs históricos de build/publicação das 21 releases restantes da issue #86 (duas prioritárias já reconciliadas), registrar identidade e hashes quando observáveis e limites; sem download/alteração de releases. Depois portar seletivamente firewall #85 para candidata experimental, conferir critérios por SHA e pendências da fila mestre.",
     "references": [
-      "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_NATIVE_PREVIEW_145_149_2026_12_04.md"
+      "docs/R00_HISTORICAL_RELEASES_86_2026_12_04.md",
+      "docs/security/r00_historical_releases_86_inventory.json",
+      "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md"
     ]
   },
   "queue": [
@@ -2137,6 +2138,44 @@
         "keep six skipped cases explicit, including four hardlink tests",
         "reconcile remaining queue coverage and #86 historical releases before firewall port and consolidation"
       ]
+    },
+    "historical_releases_86": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "issue": 86,
+      "status": "METADATA_AND_SOURCE_RECONCILED_BINARY_AND_OWNER_DISPOSITION_PENDING",
+      "releases": 23,
+      "assets": 76,
+      "apks": 23,
+      "zips": 23,
+      "checksums": 23,
+      "signature_reports": 7,
+      "apk_downloads": 10,
+      "total_downloads": 18,
+      "declared_digests": 76,
+      "tag_matches": 23,
+      "source_config_checked": 23,
+      "preview_ota_source": 21,
+      "priority_ci_log_hash_matches": 2,
+      "independent_binary_verified": 0,
+      "inventory": "docs/security/r00_historical_releases_86_inventory.json",
+      "priority_tags": [
+        "v3.1-candidate-c8c6153",
+        "v3.1-candidate-1370ab6"
+      ],
+      "master_pr_evidence_coverage": {
+        "listed": 115,
+        "referenced": 115,
+        "semantic_completion": false,
+        "branches_review_complete": false
+      },
+      "new_tests": 0,
+      "remaining": [
+        "21 remaining historical build log reconciliations",
+        "independent APK/ZIP checksum, signing certificate and compiled OTA verification under explicit authorized QA",
+        "identify actual testers/shared links; no inference from counters",
+        "owner decision on warning/withdrawal/draft preserving data and certificate compatibility",
+        "port firewall #85 and consolidate missing controls; keep #83/#86 open"
+      ]
     }
   },
   "remaining_R00": [
@@ -2151,5 +2190,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #145–#149: 83 ocorrências, 65 iguais, 12 divergentes, 6 ausentes (#146). CI histórica 45/45 jobs, #149 2005 contratos e 242/248 Android (6 skipped). V6 físico histórico com reservas, fonte QA ausente; próximo #86 e cobertura mestre antes de firewall/consolidação."
+  "checkpoint": "R00.28: 23 prereleases/76 assets, 18 downloads (10 APK em duas versões), 23 tags e configs correlacionadas, 21 fontes OTA preview, duas CI históricas hash APK igual metadado; zero binários revalidados. 115/115 PRs mestre referenciadas em evidence, não equivalência integral. #86 aberta, próxima 21 logs históricos."
 }

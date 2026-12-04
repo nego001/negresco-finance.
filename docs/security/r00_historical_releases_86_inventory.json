@@ -1,0 +1,1051 @@
+{
+  "observed_on": "2026-12-04",
+  "issue": 86,
+  "scope": "GITHUB_METADATA_AND_SOURCE_NOT_BINARY_PROOF",
+  "totals": {
+    "releases": 23,
+    "assets": 76,
+    "apks": 23,
+    "zips": 23,
+    "checksums": 23,
+    "signature_reports": 7,
+    "apk_downloads": 10,
+    "total_downloads": 18,
+    "declared_digests": 76,
+    "tag_matches": 23,
+    "source_config_checked": 23,
+    "preview_ota_source": 21,
+    "priority_ci_log_hash_matches": 2,
+    "independent_binary_verified": 0
+  },
+  "releases": [
+    {
+      "id": 416787599,
+      "tag": "v3.1-candidate-ead111a",
+      "commit": "ead111a4266254a2aa687d1ecbc1683115f61233",
+      "tag_ref_match": true,
+      "published": "2026-10-19T00:10:48Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654801701,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60412018,
+          "download_count": 0,
+          "github_digest": "sha256:5097122848252b302a3d3d25a3523224f055188f64807395158afc41c7461b88"
+        },
+        {
+          "id": 654801703,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27743740,
+          "download_count": 0,
+          "github_digest": "sha256:222d97cadcfd16cdb62f5c1c31ad0166fbbe7555b7cd831da8b66fd81da8e549"
+        },
+        {
+          "id": 654801700,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:3c68c2165c53ff59fd522b771e0148ca633cf21d3c6d2c5ecea2b126cf825d1f"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416870012,
+      "tag": "v3.1-candidate-c8c6153",
+      "commit": "c8c6153e63a792e0d279c56da8e3c0a8161772fd",
+      "tag_ref_match": true,
+      "published": "2026-10-19T03:20:53Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.2",
+        "versionCode": 33,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 655117121,
+          "name": "APK-SIGNATURE.txt",
+          "bytes": 1061,
+          "download_count": 4,
+          "github_digest": "sha256:d3f9e564daa1f8874b2fa80116e8ff75f72412c8b88087cc3d0815861751d3d4"
+        },
+        {
+          "id": 655117119,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60553498,
+          "download_count": 8,
+          "github_digest": "sha256:51a923bc771bfff320282d6aa8206a4053d6d19e25f033769b82a4910503826c"
+        },
+        {
+          "id": 655117117,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27791652,
+          "download_count": 0,
+          "github_digest": "sha256:c7eea17ae71d8a1494d09c2a595229838d6eee53a2c8df8fe818ec0908e81fbd"
+        },
+        {
+          "id": 655117118,
+          "name": "SHA256-release.txt",
+          "bytes": 288,
+          "download_count": 4,
+          "github_digest": "sha256:16d0362903c32e64552e82b50b66d80e4476fcb9789993e436f7683df3e8b477"
+        }
+      ],
+      "historical_build": {
+        "run": 39193439255,
+        "job": 117870973444,
+        "apk_hash_matches_api": true,
+        "signature": "DEBUG_V2",
+        "certificate_sha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416814019,
+      "tag": "v3.1-candidate-a229880",
+      "commit": "a2298807a22053b684439b03ddc55b4df1755ff4",
+      "tag_ref_match": true,
+      "published": "2026-10-19T01:14:26Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654906954,
+          "name": "APK-SIGNATURE.txt",
+          "bytes": 1061,
+          "download_count": 0,
+          "github_digest": "sha256:d3f9e564daa1f8874b2fa80116e8ff75f72412c8b88087cc3d0815861751d3d4"
+        },
+        {
+          "id": 654906948,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60414846,
+          "download_count": 0,
+          "github_digest": "sha256:83e43792ff268e9cf3d8249703740d073b2514f2e7340b1218b6143b74cf050c"
+        },
+        {
+          "id": 654906953,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27745636,
+          "download_count": 0,
+          "github_digest": "sha256:9e8116354a0482708ee7a27828a1051cb6664e0a0e4b89a46c6700c924a97b08"
+        },
+        {
+          "id": 654906949,
+          "name": "SHA256-release.txt",
+          "bytes": 288,
+          "download_count": 0,
+          "github_digest": "sha256:772585968df4c9f0db445749c853c2feb04c956c1417fa771f2ef926fa54c7af"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416824333,
+      "tag": "v3.1-candidate-96e60fe",
+      "commit": "96e60feb179ea5b03b77029238e379e2f22b5daa",
+      "tag_ref_match": true,
+      "published": "2026-10-19T01:39:01Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.1",
+        "versionCode": 32,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654945616,
+          "name": "APK-SIGNATURE.txt",
+          "bytes": 1061,
+          "download_count": 0,
+          "github_digest": "sha256:d3f9e564daa1f8874b2fa80116e8ff75f72412c8b88087cc3d0815861751d3d4"
+        },
+        {
+          "id": 654945613,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60542278,
+          "download_count": 0,
+          "github_digest": "sha256:312248231dfc4d97a02b12e935aa328765d1413a3494e616ab1132fbf5622250"
+        },
+        {
+          "id": 654945614,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27789342,
+          "download_count": 0,
+          "github_digest": "sha256:c5d0fd09db703a9d694028ee4276915f41161c63612eda016fc4abc6e98d1111"
+        },
+        {
+          "id": 654945615,
+          "name": "SHA256-release.txt",
+          "bytes": 288,
+          "download_count": 0,
+          "github_digest": "sha256:96272d73e396f508bf625cf10493598b57a3ac68dfa429d5e8ff3862498388a2"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416850425,
+      "tag": "v3.1-candidate-763591f",
+      "commit": "763591f4ed58fedf0902e0932c485074b86e4f09",
+      "tag_ref_match": true,
+      "published": "2026-10-19T02:38:08Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.2",
+        "versionCode": 33,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 655044461,
+          "name": "APK-SIGNATURE.txt",
+          "bytes": 1061,
+          "download_count": 0,
+          "github_digest": "sha256:d3f9e564daa1f8874b2fa80116e8ff75f72412c8b88087cc3d0815861751d3d4"
+        },
+        {
+          "id": 655044459,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60551906,
+          "download_count": 0,
+          "github_digest": "sha256:f3f84e30d578161bd5d981e2dfb6cf3abb2e84ab0b0da9e9fe739df441e452a3"
+        },
+        {
+          "id": 655044465,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27790864,
+          "download_count": 0,
+          "github_digest": "sha256:222e41528658572af257cbe72a8f29bc6b60f5af35c24ab894a81f62f1a81016"
+        },
+        {
+          "id": 655044462,
+          "name": "SHA256-release.txt",
+          "bytes": 288,
+          "download_count": 0,
+          "github_digest": "sha256:5e61d47555e09deedc1162b9402858b40503ac3e18c0cfef4658e39f08343a88"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416797737,
+      "tag": "v3.1-candidate-2743b36",
+      "commit": "2743b3667ed40d3ece742779454c1c12cf003806",
+      "tag_ref_match": true,
+      "published": "2026-10-19T00:34:56Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654843595,
+          "name": "APK-SIGNATURE.txt",
+          "bytes": 1061,
+          "download_count": 0,
+          "github_digest": "sha256:d3f9e564daa1f8874b2fa80116e8ff75f72412c8b88087cc3d0815861751d3d4"
+        },
+        {
+          "id": 654843592,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60414846,
+          "download_count": 0,
+          "github_digest": "sha256:52f0a9da489e625c6f4e0196bd0aa42211fd8cf50bef808edb0ae9fdd1fc1b64"
+        },
+        {
+          "id": 654843593,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27745542,
+          "download_count": 0,
+          "github_digest": "sha256:0483f56b8416f1785a722adea8861916decd3484d75e91fb82cafe228a48998d"
+        },
+        {
+          "id": 654843594,
+          "name": "SHA256-release.txt",
+          "bytes": 288,
+          "download_count": 0,
+          "github_digest": "sha256:b5dc61a7e1d32f4cf76a96400fa27b91487f5745695baec90345cc23d7706cb7"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416857872,
+      "tag": "v3.1-candidate-091eb44",
+      "commit": "091eb44bd2ad7ea067264f6adbb98c645ceac068",
+      "tag_ref_match": true,
+      "published": "2026-10-19T02:55:07Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.2",
+        "versionCode": 33,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 655072362,
+          "name": "APK-SIGNATURE.txt",
+          "bytes": 1061,
+          "download_count": 0,
+          "github_digest": "sha256:d3f9e564daa1f8874b2fa80116e8ff75f72412c8b88087cc3d0815861751d3d4"
+        },
+        {
+          "id": 655072366,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60553186,
+          "download_count": 0,
+          "github_digest": "sha256:bc920f06d87f145847b3a910614bf2c66f7dc38e9caf12f179bdabebcfbd047c"
+        },
+        {
+          "id": 655072364,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27791546,
+          "download_count": 0,
+          "github_digest": "sha256:a8c07f454a60591190805e5aa83017878962dfc85459b6221bf5cdafad3fc0cd"
+        },
+        {
+          "id": 655072365,
+          "name": "SHA256-release.txt",
+          "bytes": 288,
+          "download_count": 0,
+          "github_digest": "sha256:350f08a9cf9eaca30a97f49a0aed6e75a72a0f30203b8a4c145a7c62511c16ef"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416839232,
+      "tag": "v3.1-candidate-0469e8f",
+      "commit": "0469e8fc9e0dd117ee5eecfb6cf14bf7c44682db",
+      "tag_ref_match": true,
+      "published": "2026-10-19T02:13:12Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.1",
+        "versionCode": 32,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 655002392,
+          "name": "APK-SIGNATURE.txt",
+          "bytes": 1061,
+          "download_count": 0,
+          "github_digest": "sha256:d3f9e564daa1f8874b2fa80116e8ff75f72412c8b88087cc3d0815861751d3d4"
+        },
+        {
+          "id": 655002391,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60546902,
+          "download_count": 0,
+          "github_digest": "sha256:9afbb1a9d871f4eb60cf9db53e703c86b49a6e228c45407b97c9fe8e8156325f"
+        },
+        {
+          "id": 655002393,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27790643,
+          "download_count": 0,
+          "github_digest": "sha256:22a9db5c4ca977919da2f8c829b632e53799b857378ebe2c2863e7f7c23b2ed3"
+        },
+        {
+          "id": 655002394,
+          "name": "SHA256-release.txt",
+          "bytes": 288,
+          "download_count": 0,
+          "github_digest": "sha256:6638f6dabebb210375b03a6d021709dcb9d03baaf457681c801c4040a8930057"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416786822,
+      "tag": "v3.1-candidate-fe59d31",
+      "commit": "fe59d312a7bbb703a2fda57bb59204a394da6c2e",
+      "tag_ref_match": true,
+      "published": "2026-10-19T00:08:57Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654798969,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60407974,
+          "download_count": 0,
+          "github_digest": "sha256:f8109f0cb31616ce7a89f9991caa966ce5445db7d85adbaf138c9804acf0a6db"
+        },
+        {
+          "id": 654798968,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27740508,
+          "download_count": 0,
+          "github_digest": "sha256:e54567852749f9c0da49636844a557edc861b21d8565ce1bc38928b69b0d85e0"
+        },
+        {
+          "id": 654798967,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:4e870c774db23db89d8bcf409cabb13debb9c7605b9c9490f55408218432e6cf"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416784519,
+      "tag": "v3.1-candidate-f935198",
+      "commit": "f9351980f326102e24de14fcc016b7cd0b23452a",
+      "tag_ref_match": true,
+      "published": "2026-10-19T00:03:16Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654788965,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60404166,
+          "download_count": 0,
+          "github_digest": "sha256:6f7336fe3e72980ba5f7e79c3cca60594717d063d681703a0f5dc8a397ccac51"
+        },
+        {
+          "id": 654788967,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27740070,
+          "download_count": 0,
+          "github_digest": "sha256:d4ce18a7f0bf641fd808dbb2c37e36d3e673ffb6137d351a2040be70d490240a"
+        },
+        {
+          "id": 654788970,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:974f2f2e2c8d3717946dccc4d75b339857ac429155d181c8a238c60bb7f73e80"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416779400,
+      "tag": "v3.1-candidate-eac7f57",
+      "commit": "eac7f57fd9d20b5099a7ef143bd0eefad6197b31",
+      "tag_ref_match": true,
+      "published": "2026-10-18T23:48:44Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654762353,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60403226,
+          "download_count": 0,
+          "github_digest": "sha256:4068465234560d9b2fa740e81e304ebb812b6b9b5e7b773ee9189fbf3defdded"
+        },
+        {
+          "id": 654762358,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27739275,
+          "download_count": 0,
+          "github_digest": "sha256:d9af3401fbd44839e52a05ca9c142c84d1548a0775bbd4fbc06eb092137f7fa1"
+        },
+        {
+          "id": 654762355,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:bb79f9d558c31e3ea96956973d0f42cd56c55c7e4a2e61a3df217aff060e4d99"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416779217,
+      "tag": "v3.1-candidate-c2e3f88",
+      "commit": "c2e3f880a5065f985f09bdacc2732e0dd9aeedcf",
+      "tag_ref_match": true,
+      "published": "2026-10-18T23:48:09Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "0.2.0",
+        "versionCode": 2,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654761549,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60403222,
+          "download_count": 0,
+          "github_digest": "sha256:1b31330acf705ba2cc238383963d28a3a4619c06a2c9c2cebead41ce1c6a1878"
+        },
+        {
+          "id": 654761556,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27741064,
+          "download_count": 0,
+          "github_digest": "sha256:7750f71ab3cd9ffad1bab4afa1d073f73c3e68aa458ca71b87e5e111d4a29d06"
+        },
+        {
+          "id": 654761550,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:1c1ffe73dd132d04273ddd196a5f9ae399f124706517ef0b156e6a54eb1c6d48"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416778212,
+      "tag": "v3.1-candidate-b8961e8",
+      "commit": "b8961e8fde5cbb7e91afda2db9b2bd60efd82a54",
+      "tag_ref_match": true,
+      "published": "2026-10-18T23:45:26Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "0.2.0",
+        "versionCode": 2,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654756838,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60402994,
+          "download_count": 0,
+          "github_digest": "sha256:80d8366181014092ed8544b9f1b1f55c6df05b41fb7a5baba3be0a6d3c36ca75"
+        },
+        {
+          "id": 654756837,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27740984,
+          "download_count": 0,
+          "github_digest": "sha256:de7670851a1991bb39405186aff480a4010754e50333228d93c54f4a388c0369"
+        },
+        {
+          "id": 654756835,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:20fd007871be3b2b8e0aed56b24ff24524bfebda4faf49a5f09e8376ca8b0a9e"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416784317,
+      "tag": "v3.1-candidate-b7d1d56",
+      "commit": "b7d1d56648cbb2bd7890aba81889cbfa581b5f15",
+      "tag_ref_match": true,
+      "published": "2026-10-19T00:02:43Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654787862,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60404146,
+          "download_count": 0,
+          "github_digest": "sha256:e9deabd6b5751a0a2242705b7a72f8f606ed12e6ebec1a4515cf55484a0a1df3"
+        },
+        {
+          "id": 654787859,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27740005,
+          "download_count": 0,
+          "github_digest": "sha256:37b05f6b5459f3d10840b57f38f45b1f82a39c9eab8e831ece3ad34c7687ba29"
+        },
+        {
+          "id": 654787868,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:565b874d3916eeddb744ee4a4e9f38eab3c75e4aef9bc90fd04e05e983fcf767"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416783363,
+      "tag": "v3.1-candidate-49d7632",
+      "commit": "49d763236a01f20ee78dbc0559510d2b110c49b1",
+      "tag_ref_match": true,
+      "published": "2026-10-19T00:00:15Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654783610,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60403902,
+          "download_count": 0,
+          "github_digest": "sha256:dd8a36b1b696ecd4a7fc18159b196da6db0fcb1a41fe1be8f4624a5cda301304"
+        },
+        {
+          "id": 654783607,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27739734,
+          "download_count": 0,
+          "github_digest": "sha256:aabb630b0f026f19c7d70da41ab38293f62dda093700753435697cb2d05729c6"
+        },
+        {
+          "id": 654783612,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:26956ce5dfdfdc0fe38925325d52340ab3c352ec1d230c6b1bb8c73fc4b64019"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416779320,
+      "tag": "v3.1-candidate-4595103",
+      "commit": "459510333d3f27d0a504c21e2c0389c1ea82eb14",
+      "tag_ref_match": true,
+      "published": "2026-10-18T23:48:28Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654761986,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60403226,
+          "download_count": 0,
+          "github_digest": "sha256:d8c3425484907b843a1a666b2e82610dc68261d91a36ed5ab64f6a5e8d755524"
+        },
+        {
+          "id": 654761978,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27739280,
+          "download_count": 0,
+          "github_digest": "sha256:29611a3eac38014b760827c04cac8c40ebd8be501feeee96ebbbacfdd64e6094"
+        },
+        {
+          "id": 654761988,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:4f4c43f45c5b0b6624b7821833b1e2063bf74372b540cf1f5b3ab0679fe1936f"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416782746,
+      "tag": "v3.1-candidate-3a4456e",
+      "commit": "3a4456e4e0be19d9c96607181b73bc5d2c1de0a0",
+      "tag_ref_match": true,
+      "published": "2026-10-18T23:58:34Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654780696,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60403902,
+          "download_count": 0,
+          "github_digest": "sha256:07a18bbaad0da8cd7c25767f8b5d962b87f1e99df30e43b271759c0924e798d7"
+        },
+        {
+          "id": 654780693,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27739728,
+          "download_count": 0,
+          "github_digest": "sha256:71bbef0a8dfb0e4e6b4b96a4b877714fee72c4c742edc5bce3b417461e133217"
+        },
+        {
+          "id": 654780695,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:f6b6a18af82482afb08c0d5a91f141ae8d92131eb39233a01e52c15a752340e7"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416779386,
+      "tag": "v3.1-candidate-38e1589",
+      "commit": "38e1589ace288c6792884a7b7ad7ba23dd11429a",
+      "tag_ref_match": true,
+      "published": "2026-10-18T23:48:42Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654762320,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60403226,
+          "download_count": 0,
+          "github_digest": "sha256:66e4f1e2356cea482cbf0fc2131a5880947bbf5d5695d3aafc5a76aed77babf0"
+        },
+        {
+          "id": 654762319,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27739312,
+          "download_count": 0,
+          "github_digest": "sha256:1b748c3023887a74fd1b92d3c9d2f7274a61c2242158b32d3c76618e65c18984"
+        },
+        {
+          "id": 654762321,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:89a0f929e0f73d7a3ce1dafbcf3658ee75b283bfe149bfc504bb29d05384e1c8"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416766942,
+      "tag": "v3.1-candidate-1370ab6",
+      "commit": "1370ab61ec2a0b1496529941da64ef0e5ca5b774",
+      "tag_ref_match": true,
+      "published": "2026-10-18T23:17:06Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "0.2.0",
+        "versionCode": 2,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654712494,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60402582,
+          "download_count": 2,
+          "github_digest": "sha256:78bf8028f2ede764203af41c3ee9152d46113251eb92879e413875b7c61f506e"
+        },
+        {
+          "id": 654712492,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27740751,
+          "download_count": 0,
+          "github_digest": "sha256:efef7607e2ea2070ccedd8c45d87c895b8d5ee0b41dcc4c3543d358140858ec3"
+        },
+        {
+          "id": 654712493,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:1988d9032f65a13cc796249c865621b50dbb37125f5552889762740a56185f6f"
+        }
+      ],
+      "historical_build": {
+        "run": 39175111945,
+        "job": 117816052008,
+        "apk_hash_matches_api": true,
+        "signature": "V2_CERTIFICATE_IDENTITY_NOT_RECORDED",
+        "ota_generated_manifest": "ENABLED_PREVIEW"
+      },
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416786320,
+      "tag": "v3.1-candidate-11866ce",
+      "commit": "11866ce81e2e0ad779480ab3b924840db5572c92",
+      "tag_ref_match": true,
+      "published": "2026-10-19T00:07:44Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654797059,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60404166,
+          "download_count": 0,
+          "github_digest": "sha256:554a08223786f068ec851016bee6eb9e848cb5ef0e6a973163e5091a324f695f"
+        },
+        {
+          "id": 654797057,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27740049,
+          "download_count": 0,
+          "github_digest": "sha256:d4b422b2d1d3ef6335917018e26983a0934e48030b42b80ee7caf0e6ae377e9e"
+        },
+        {
+          "id": 654797056,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:5c5657aef1529e23ce7c680fb50a5fe58045c2b7c7f40844905785b337d0d2a6"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416783486,
+      "tag": "v3.1-candidate-06ae036",
+      "commit": "06ae036978302b95880ee672c9c76521b5d3033d",
+      "tag_ref_match": true,
+      "published": "2026-10-19T00:00:36Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "3.1.0",
+        "versionCode": 31,
+        "ota": "ENABLED_PREVIEW_ON_LOAD",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654784306,
+          "name": "Negresco-Finance-V3.1-candidate.apk",
+          "bytes": 60404118,
+          "download_count": 0,
+          "github_digest": "sha256:d69a6c409f029f55d80ab4d63750aa18b942a6d7f39b72745b44dd5f69184f8d"
+        },
+        {
+          "id": 654784307,
+          "name": "Negresco-Finance-V3.1-candidate.zip",
+          "bytes": 27740044,
+          "download_count": 0,
+          "github_digest": "sha256:f3fbcabb2458b677b33bb5e3ccabe4a131dcdeb8077323f00b7675c236b07c1f"
+        },
+        {
+          "id": 654784305,
+          "name": "SHA256-release.txt",
+          "bytes": 204,
+          "download_count": 0,
+          "github_digest": "sha256:acfd5aeef5c5483764aa90650ed38b2c5b87cc3c27be7487c1b1da33523ab594"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416615117,
+      "tag": "v0.2.0-p0",
+      "commit": "097b7d66857f13eb9cef1920d22b1f689cca1cbf",
+      "tag_ref_match": true,
+      "published": "2026-10-18T18:10:32Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "0.2.0",
+        "versionCode": 2,
+        "ota": "ENABLED_WITHOUT_ENDPOINT_IN_SOURCE",
+        "runtimePolicy": "appVersion"
+      },
+      "assets": [
+        {
+          "id": 654394381,
+          "name": "Negresco-Finance-P0-v0.2.0.apk",
+          "bytes": 60103606,
+          "download_count": 0,
+          "github_digest": "sha256:2b5cc6fa53184df890c9af07c839369af4e02b4e2f95fea6279e95bb8bfd95f2"
+        },
+        {
+          "id": 654394382,
+          "name": "Negresco-Finance-P0-v0.2.0.zip",
+          "bytes": 27588641,
+          "download_count": 0,
+          "github_digest": "sha256:7e32a13ea8b6eef4c86c1a9973696e8e141f3b541074147bf94d693e23a75978"
+        },
+        {
+          "id": 654394380,
+          "name": "SHA256-release.txt",
+          "bytes": 194,
+          "download_count": 0,
+          "github_digest": "sha256:386d168642e4da1e0cb726a6213ce8b493b8a483e636a09a3cf13917884c6947"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    },
+    {
+      "id": 416605556,
+      "tag": "v0.1.0-p0",
+      "commit": "5baa0030ee60603d58c5e42c7fd1a3c79e928090",
+      "tag_ref_match": true,
+      "published": "2026-10-18T17:51:25Z",
+      "prerelease": true,
+      "draft": false,
+      "source_config": {
+        "package": "com.negresco.finance",
+        "version": "0.1.0",
+        "versionCode": null,
+        "ota": "UNDECLARED",
+        "runtimePolicy": null
+      },
+      "assets": [
+        {
+          "id": 654128273,
+          "name": "Negresco-Finance-P0-v0.1.0.apk",
+          "bytes": 60071170,
+          "download_count": 0,
+          "github_digest": "sha256:caf5771d63575a21e575f70f253d7860ddea67996581208689fefdbc9af6ae5c"
+        },
+        {
+          "id": 654128276,
+          "name": "Negresco-Finance-P0-v0.1.0.zip",
+          "bytes": 27573117,
+          "download_count": 0,
+          "github_digest": "sha256:a68867a8dbff1583496beb05e915606fab33efe255a057b9dcc2092cc9ea41e8"
+        },
+        {
+          "id": 654128271,
+          "name": "SHA256-release.txt",
+          "bytes": 194,
+          "download_count": 0,
+          "github_digest": "sha256:d06609917dbd224fef58e543778ece2029fda0193bb614c13a2ede6150c9e357"
+        }
+      ],
+      "historical_build": null,
+      "independent_binary_verification": false,
+      "production": "HOLD"
+    }
+  ]
+}
