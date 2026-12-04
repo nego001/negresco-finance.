@@ -1,0 +1,1369 @@
+{
+  "scope": "direct textual triage only; no execution, no transitive qualification",
+  "base": "430a0f4468f5d67e8a081c218547e30d24dd19ed",
+  "cumulative": {
+    "triaged": 82,
+    "total": 174,
+    "remaining": 92
+  },
+  "rows": [
+    {
+      "path": ".github/workflows/guardiao-api28-debug-pre-pix-repeat-m79.yml",
+      "sha": "fcab20adfe396331760c05bade6b3532d574359c",
+      "trigger": "name: Guardiao API28 Debug pre-Pix three independent repeats M79\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-pre-pix-repeat-m79-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 46,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 67,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 69,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 73,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 76,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 77,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 45,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 47,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 86,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 92,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 97,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 112,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-readonly-nav-geometry.yml",
+      "sha": "1bc23d828eab7e46c56711498610b61ee551cddb",
+      "trigger": "name: Guardiao API28 Debug passive bottom tab geometry after verified root PPP\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-readonly-nav-geometry-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 42,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 63,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 65,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 69,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 72,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 73,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 41,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 43,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 47,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 82,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 88,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 93,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 108,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_readonly_nav_geometry_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-root-hitorder-ablation-m85.yml",
+      "sha": "9c179adab80e87687395a6dc404d416dbcfc3376",
+      "trigger": "name: Guardiao API28 Debug root hit-order ablation M85\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-root-hitorder-ablation-m85-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 54,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 75,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 77,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 81,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 84,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 85,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 38,
+          "text": "python3 tooling/android/guardiao_api28_debug_legacy_nav_variant_m84.py apply"
+        },
+        {
+          "line": 42,
+          "text": "python3 tooling/android/guardiao_api28_debug_root_hitorder_ablation_m85.py apply"
+        },
+        {
+          "line": 53,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 55,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 59,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 63,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 94,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 100,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 105,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 120,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-root-hitorder-ablation-m85b.yml",
+      "sha": "a570ce25c4d9a4b36f4abdfc46c2c28aae8fdb16",
+      "trigger": "name: Guardiao API28 Debug root hit-order ablation M85b preflight correction\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-root-hitorder-ablation-m85b-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 50,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 71,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 73,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 77,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 80,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 81,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 38,
+          "text": "python3 tooling/android/guardiao_api28_debug_root_hitorder_ablation_m85b.py apply"
+        },
+        {
+          "line": 49,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 51,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 59,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 90,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 96,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 101,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 116,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-root-hitorder-restored-m88.yml",
+      "sha": "275c08d1468e2a192c71b7f7111ce507cec9dbde",
+      "trigger": "name: Guardiao API28 Debug root hit-order restoration control M88\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-root-hitorder-restored-m88-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 50,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 71,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 73,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 77,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 80,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 81,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 38,
+          "text": "python3 tooling/android/guardiao_api28_debug_root_hitorder_restored_m88.py apply"
+        },
+        {
+          "line": 49,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 51,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 59,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 90,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 96,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 101,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 116,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-snapshot-boundary-m80.yml",
+      "sha": "0f9d38e7d1a7cdbaeb383215b478aca9ae55598c",
+      "trigger": "name: Guardiao API28 Debug snapshot phase attribution M80\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-snapshot-boundary-m80-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 46,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 67,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 69,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 73,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 76,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 77,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 45,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 47,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 86,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 92,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 97,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 112,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-snapshot-exception-m81.yml",
+      "sha": "4ed5bf291b8bba0bf1ed8ff31665b084b735f914",
+      "trigger": "name: Guardiao API28 Debug XML exception diagnostic M81\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-snapshot-exception-m81-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 46,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 67,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 69,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 73,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 76,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 77,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 45,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 47,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 86,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 92,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 97,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 112,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-startup-settle-30s-repeat.yml",
+      "sha": "3ac12fba5f4522be001242f4c0ba9cc31eb33bc7",
+      "trigger": "name: Guardiao API28 Debug independent 30s Home readiness repeat (readonly)\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-startup-settle-30s-repeat-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 46,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 67,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 69,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 73,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 76,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 77,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 45,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 47,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 86,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 92,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 97,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 112,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_native_transport_triage_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-startup-settle-30s.yml",
+      "sha": "82b845ff3b1e533919cf2ff8e31448914b423800",
+      "trigger": "name: Guardiao API28 Debug isolated 30s first-read startup settling study\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-startup-settle-30s-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 42,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 63,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 65,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 69,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 72,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 73,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 41,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 43,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 47,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 82,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 88,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 93,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 108,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_native_transport_triage_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-targetid-presence.yml",
+      "sha": "70a967ae9806304e0520687e60dffadfa41f3a22",
+      "trigger": "name: Guardiao API28 Debug target-id presence diagnosis after verified PPP\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-targetid-presence-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 42,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 63,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 65,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 69,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 72,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 73,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 41,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 43,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 47,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 82,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 88,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 93,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 108,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_targetid_presence_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-touch-chain-m87.yml",
+      "sha": "b096e6fc2b8992e84c24aa9884f85ac91be54140",
+      "trigger": "name: Guardiao API28 Debug exact post-Pix touch-chain markers M87\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-touch-chain-m87-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 50,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 71,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 73,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 77,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 80,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 81,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 38,
+          "text": "python3 tooling/android/guardiao_api28_debug_touch_preflight_m87.py apply"
+        },
+        {
+          "line": 49,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 51,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 59,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 90,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 96,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 101,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 116,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-two-cycle-repeat-m77.yml",
+      "sha": "08c0661a4ec18224d8a58f857ddfc34832c865a6",
+      "trigger": "name: Guardiao API28 Debug same-PID two-cycle independent repeats M77\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-two-cycle-repeat-m77-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 46,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 67,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 69,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 73,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 76,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 77,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 45,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 47,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 86,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 92,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 97,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 112,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-xml-code-m82.yml",
+      "sha": "597afec69037ed92eefaec73a2c94db4f27f8192",
+      "trigger": "name: Guardiao API28 Debug XML parser code attribution M82\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-xml-error-code-m82-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 46,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 67,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 69,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 73,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 76,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 77,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 45,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 47,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 86,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 92,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 97,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 112,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-xml-code-repeat-m83.yml",
+      "sha": "0c0c12b79fa367d28b8f6655517ed1aa8f707606",
+      "trigger": "name: Guardiao API28 Debug XML code three-trial repeat M83\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-xml-code-repeat-m83-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 46,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 67,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 69,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 73,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 76,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 77,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 45,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 47,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 51,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 86,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 92,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 97,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 112,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-zindex-one-m91.yml",
+      "sha": "96545d5431ec8babc1fa6a32aaf046472398d947",
+      "trigger": "name: Guardiao API28 Debug zIndex-one root control M91\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-zindex-one-m91-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 50,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 71,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 73,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 77,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 80,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 81,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 38,
+          "text": "python3 tooling/android/guardiao_api28_debug_zindex_one_m91.py apply"
+        },
+        {
+          "line": 49,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 51,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 59,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 90,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 96,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 101,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 116,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-zindex-only-m89.yml",
+      "sha": "b5a7c7cdb68a9af3334b43af3e19b2db311cadce",
+      "trigger": "name: Guardiao API28 Debug zIndex-only root control M89\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-zindex-only-m89-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 50,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 71,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 73,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 77,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 80,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 81,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 38,
+          "text": "python3 tooling/android/guardiao_api28_debug_zindex_only_m89.py apply"
+        },
+        {
+          "line": 49,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 51,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 59,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 90,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 96,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 101,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 116,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/guardiao-api28-debug-zindex-zero-m92.yml",
+      "sha": "bae3b256f48a36de726b6a2364488b6692ea2a26",
+      "trigger": "name: Guardiao API28 Debug explicit zIndex-zero root control M92\non:\n  push:\n    branches:\n      - lab/p01-guardiao-api28-debug-zindex-zero-m92-v1",
+      "permissions": [
+        {
+          "line": 6,
+          "text": "permissions:"
+        },
+        {
+          "line": 7,
+          "text": "contents: read"
+        }
+      ],
+      "publication": [],
+      "artifacts": [],
+      "build": [
+        {
+          "line": 50,
+          "text": "npx expo prebuild --platform android --non-interactive --no-install"
+        },
+        {
+          "line": 71,
+          "text": "chmod +x android/gradlew"
+        },
+        {
+          "line": 73,
+          "text": "./gradlew :app:assembleDebug --no-daemon"
+        },
+        {
+          "line": 77,
+          "text": "APK=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        {
+          "line": 80,
+          "text": "test -x \"$ANDROID_HOME/build-tools/35.0.0/apksigner\""
+        },
+        {
+          "line": 81,
+          "text": "\"$ANDROID_HOME/build-tools/35.0.0/apksigner\" verify --verbose \"$APK\" >/dev/null"
+        }
+      ],
+      "workflowRefs": [],
+      "scriptCalls": [
+        {
+          "line": 38,
+          "text": "python3 tooling/android/guardiao_api28_debug_zindex_zero_m92.py apply"
+        },
+        {
+          "line": 49,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py source-build"
+        },
+        {
+          "line": 51,
+          "text": "python3 ../../tooling/android/guardiao_pdf_native_phase_lab.py install"
+        },
+        {
+          "line": 55,
+          "text": "python3 tooling/android/sanitize_guardiao_debug_manifest.py apps/mobile/android/app/src/debug/AndroidManifest.xml"
+        },
+        {
+          "line": 59,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py install"
+        },
+        {
+          "line": 90,
+          "text": "python3 tooling/android/guardiao_debug_loopback_policy.py verify-apk \"$APK\" \"$ANDROID_HOME/build-tools/35.0.0/aapt\""
+        },
+        {
+          "line": 96,
+          "text": "python3 tooling/android/guardiao_pdf_native_phase_lab.py verify-debug-apk"
+        },
+        {
+          "line": 101,
+          "text": "bash tooling/android/a11y-debug-observer-lab/build_observer.sh"
+        },
+        {
+          "line": 116,
+          "text": "script: python3 tooling/android/guardiao_api28_debug_nav_two_cycles_staging_lab.py"
+        }
+      ]
+    }
+  ]
+}
