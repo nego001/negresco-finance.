@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-FINANCIAL-136-144",
-    "description": "Reconciliar PRs #136–#144 (M211–M220: armazenamento autenticado, migração não destrutiva, autoridade assinada, evidência Android, QA físico, consistência, identidade APK e proveniência de dependências); verificar resultados e limites, sem merge/publicação ou avanço de gate. Depois #145 em diante.",
+    "id": "R00-RECONCILE-NATIVE-PREVIEW-145-149",
+    "description": "Reconciliar PRs #145–#149 (preview financeira nativa criptografada, APK físico isolado, correção AAD AES-GCM, formulário e edição no-op, insights financeiros locais autenticados), verificar integração real, limites de biometria e evidências; sem merge/publicação ou avanço de gate. Depois seguir fila mestre e consolidação.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_FINANCIAL_CORE_127_135_2026_12_04.md"
+      "docs/R00_STORAGE_MIGRATION_PROVENANCE_136_144_2026_12_04.md"
     ]
   },
   "queue": [
@@ -1817,6 +1817,188 @@
         "M210 classifier not executable provisioning authority; durable ownership and authenticated metadata required",
         "verify later native preview scope and distinguish lab from app deployment"
       ]
+    },
+    "storage_migration_provenance_136_144": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 136,
+          "head": "0eacb6f8d0ec2037069de11ddc5441ef189d9ab8",
+          "paths": 3,
+          "equal": 2,
+          "different": 1,
+          "missing": 0,
+          "ci": {
+            "run": 46329873302,
+            "passed": 9,
+            "failed": 0,
+            "skipped": 0,
+            "total": 9
+          }
+        },
+        {
+          "pr": 137,
+          "head": "9ca8b9030fc2f4f5fc34f7ab7074da2ff14e2d84",
+          "paths": 4,
+          "equal": 2,
+          "different": 2,
+          "missing": 0,
+          "ci": {
+            "run": 46330117383,
+            "passed": 9,
+            "failed": 0,
+            "skipped": 0,
+            "total": 9
+          }
+        },
+        {
+          "pr": 138,
+          "head": "04f0f5c25c0c7756ac0b06affb29414f0e0a82b2",
+          "paths": 5,
+          "equal": 5,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46330500034,
+            "passed": 9,
+            "failed": 0,
+            "skipped": 0,
+            "total": 9
+          }
+        },
+        {
+          "pr": 139,
+          "head": "e3509fe25e8c32e243b1847e964104ca5cfbf179",
+          "paths": 5,
+          "equal": 4,
+          "different": 1,
+          "missing": 0,
+          "ci": {
+            "run": 46331376094,
+            "passed": 9,
+            "failed": 0,
+            "skipped": 0,
+            "total": 9
+          }
+        },
+        {
+          "pr": 140,
+          "head": "7c1cd1de928cd7ebe358bc67df0677ab5a734ec6",
+          "paths": 3,
+          "equal": 3,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46332171616,
+            "passed": 9,
+            "failed": 0,
+            "skipped": 0,
+            "total": 9
+          }
+        },
+        {
+          "pr": 141,
+          "head": "f6359b8f2494c9a038b0bde82059d04ce159803c",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0,
+          "ci": {
+            "run": 46332387760,
+            "passed": 8,
+            "failed": 1,
+            "skipped": 0,
+            "total": 9
+          }
+        },
+        {
+          "pr": 142,
+          "head": "f43afb79b69ec4b6de5552a4671c4e722ec18ff3",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0,
+          "ci": {
+            "run": 46332593674,
+            "passed": 9,
+            "failed": 0,
+            "skipped": 0,
+            "total": 9
+          }
+        },
+        {
+          "pr": 143,
+          "head": "dbb007ce11fbdb9684ae3b95653e7f70f43ba573",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0,
+          "ci": {
+            "run": 46332853792,
+            "passed": 6,
+            "failed": 2,
+            "skipped": 1,
+            "total": 9
+          }
+        },
+        {
+          "pr": 144,
+          "head": "2506fcdfdd1a684254e9e1de3143ee7bad808c67",
+          "paths": 9,
+          "equal": 9,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46333961656,
+            "passed": 9,
+            "failed": 0,
+            "skipped": 0,
+            "total": 9
+          }
+        }
+      ],
+      "paths": 41,
+      "equal": 34,
+      "different": 7,
+      "missing": 0,
+      "status": "STRUCTURAL_AND_FOCUSED_REVIEW_COMPLETE",
+      "historical_ci": {
+        "runs": 9,
+        "success": 7,
+        "failure": 2,
+        "jobs_passed": 77,
+        "jobs_failed": 3,
+        "jobs_skipped": 1,
+        "jobs_total": 81,
+        "latest": {
+          "run": 46333961656,
+          "contracts": 2003,
+          "financial_cases": 105,
+          "physical_integrated_skipped": 2,
+          "graph_controls": 9,
+          "artifacts": {
+            "npm": 15338549871,
+            "source": 15339296793,
+            "native_graph": 15339286900
+          }
+        }
+      },
+      "physical_protocol": {
+        "scenarios": 10,
+        "verified_here": 0,
+        "integrated_harness": 2,
+        "ci_skipped": 2
+      },
+      "new_tests": 0,
+      "remaining": [
+        "M211 synthetic root and cooperating lock; no certified directory durability or real key recovery",
+        "M212 synthetic copy only; actual source/cutover and process death unqualified",
+        "M213 local signer not deployed independent authority",
+        "M214 exact 105 XML cases not physical proof; all ten protocol cases need evidence",
+        "M218 actual trusted pin and real APK SDK verification unproven in this block",
+        "M219 source inputs and M220/M221 inventories not signed build provenance or complete SBOM; correlate exact candidate",
+        "retain previous P0 and production HOLD"
+      ]
     }
   },
   "remaining_R00": [
@@ -1831,5 +2013,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #127–#135: 54 ocorrências, 43 iguais, 11 divergentes, zero ausentes. CI histórica #127 8/9 (5 falhas SQLCipher), #128–#135 9/9 cada. M210 2001 contratos, 1440 combinações; sete operações e seis gates nativos HOLD. Próximo #136–#144."
+  "checkpoint": "PRs #136–#144: 41 ocorrências, 34 iguais, 7 divergentes, zero ausentes. CI histórica 77/81 jobs (3 falhas, 1 skipped), #144 9/9, 2003 contratos, 105 casos Android, 9 grafos e 762 entradas npm; 2 testes físicos integrados skipped, 10 cenários físicos sem prova nesta etapa. Próximo #145–#149."
 }
