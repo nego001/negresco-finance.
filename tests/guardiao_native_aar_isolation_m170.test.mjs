@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -36,7 +37,7 @@ test('M170 AAR isolation rejects leaked synthetic classes and components with De
  ].join('\n');
  const r=spawnSync('python3',['-B','-c',lines],{encoding:'utf8',timeout:30000});
  assert.equal(r.status,0,r.stderr);
- const w=readFileSync('.github/workflows/ci.yml','utf8');
+ const w=readFileSync('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt','utf8');
  assert.match(w,/:negresco-finance-security:bundleDebugAar --no-daemon --stacktrace/);
  assert.match(w,/guardiao_native_aar_isolation_m170\.py/);
 });

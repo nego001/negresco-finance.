@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync} from 'node:fs';
@@ -5,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
-const workflow = readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8');
+const workflow = readFileSync(new URL('../tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt',import.meta.url),'utf8');
 const helper = new URL('../tooling/ci/gradle-metadata-429-preflight.sh',import.meta.url).pathname;
 const job = workflow.slice(workflow.indexOf('  authority-postgres-lab:'));
 

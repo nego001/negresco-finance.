@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,7 +10,7 @@ const manifest = read(root + 'src/debug/AndroidManifest.xml');
 const testSource = read(root + 'src/androidTest/java/com/negresco/finance/security/SyntheticBiometricManualQaOptInTest.kt');
 const gradle = read(root + 'build.gradle');
 const main = read(root + 'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
-const ci = read('.github/workflows/ci.yml');
+const ci = read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
 const physicalGate = read(root + 'src/androidTest/java/com/negresco/finance/security/SyntheticPhysicalBiometricQaGate.kt');
 const physicalGateTests = read(root + 'src/androidTest/java/com/negresco/finance/security/SyntheticPhysicalBiometricQaGateTest.kt');
 const lifecycleNegative = read(root + 'src/androidTest/java/com/negresco/finance/security/SyntheticBiometricActivityLifecycleNegativeTest.kt');

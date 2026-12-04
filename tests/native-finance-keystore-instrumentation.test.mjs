@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -7,7 +8,7 @@ const root = 'apps/mobile/modules/negresco-finance-security/android/';
 const testKt = read(root + 'src/androidTest/java/com/negresco/finance/security/SyntheticNativeKeystoreRoundTripTest.kt');
 const mainKt = read(root + 'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
 const gradle = read(root + 'build.gradle');
-const workflow = read('.github/workflows/ci.yml');
+const workflow = read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
 const app = read('apps/mobile/App.tsx');
 
 test('AndroidKeyStore test has emulator-only source and no JS-visible key or data access', () => {

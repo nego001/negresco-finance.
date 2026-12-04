@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -5,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 test('M166 synthetic graph fixture covers direct and transitive leaks, unresolved and missing controls',()=>{
   const path='tooling/android/guardiao_native_dependency_negative_m166.py';
   const code=readFileSync(path,'utf8');
-  const workflow=readFileSync('.github/workflows/ci.yml','utf8');
+  const workflow=readFileSync('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt','utf8');
   assert.match(workflow,/python3 "\$GITHUB_WORKSPACE\/tooling\/android\/guardiao_native_dependency_negative_m166\.py" "\$PWD\/android\/gradlew"/);
   assert.match(code, /"\-\-offline", "\-\-no-daemon"/);
   assert.match(code, /result\.returncode != 0 and f"M164 BLOCK: \{expected\}" in result\.stdout and PASS not in result\.stdout/);

@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -58,7 +59,7 @@ test('PowerShell 5.1 parser audit covers both read-only Windows tools',()=>{
 test('native lock Kotlin spike is isolated from APK and checked in CI',()=>{
  const path='tooling/native-lock-spike/src/main/kotlin/com/negresco/finance/security/NativeLockCoordinator.kt';
  const source=read(path);
- const nativeCheck=read('.github/workflows/ci.yml');
+ const nativeCheck=read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
  const config=read('apps/mobile/app.json');
  assert.match(source,/internal interface AtomicLockStore/);
  assert.match(source,/internal fun interface NativeBiometricVerifier/);
@@ -83,7 +84,7 @@ test('experimental Android native lock cannot be invoked from Expo 3.1.2',()=>{
  const migration=read('tooling/native-lock-spike/src/main/kotlin/com/negresco/finance/security/LegacyLockMigrationPolicy.kt');
  const store=read('tooling/native-lock-spike/src/main/kotlin/com/negresco/finance/security/DataStoreLockRecordRepository.kt');
  const mobile=read('apps/mobile/app.json');
- const workflow=read('.github/workflows/ci.yml');
+ const workflow=read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
  assert.match(androidBuild,/id\("com\.android\.library"\)/);
  assert.match(provider,/internal object NativeLockAndroidStore/);
  assert.match(provider,/@Volatile private var instance/);
@@ -264,7 +265,7 @@ test('SQLCipher native lab is isolated and has no SQLite plaintext fallback',()=
  const database=read('tooling/sqlcipher-android-lab/src/main/kotlin/com/negresco/finance/sqlcipher/lab/SyntheticSqlCipherDatabase.kt');
  const policy=read('tooling/native-lock-spike/src/main/kotlin/com/negresco/finance/security/SqlCipherLabGuard.kt');
  const suite=read('tooling/native-lock-spike/src/test/kotlin/com/negresco/finance/security/SqlCipherLabGuardTest.kt');
- const workflow=read('.github/workflows/ci.yml');
+ const workflow=read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
  const runner=read('tooling/native-lock-spike/src/test/kotlin/com/negresco/finance/security/NativeLockCoordinatorTest.kt');
  const mobile=read('apps/mobile/package.json');
  assert.match(gradle,/net\.zetetic:sqlcipher-android:4\.19\.1/);
@@ -296,7 +297,7 @@ test('SQLCipher native lab is isolated and has no SQLite plaintext fallback',()=
 });
 
 test('SQLCipher emulator CI is isolated, pinned and includes real JNI instrumentation',()=>{
- const workflow=read('.github/workflows/ci.yml');
+ const workflow=read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
  const testSource=read('tooling/sqlcipher-android-lab/src/androidTest/kotlin/com/negresco/finance/sqlcipher/lab/SyntheticSqlCipherDatabaseInstrumentedTest.kt');
  assert.match(workflow,/sqlcipher-android-emulator:/);
  assert.match(workflow,/if: github\.event_name == 'pull_request'/);

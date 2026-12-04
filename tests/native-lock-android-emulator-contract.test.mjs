@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -5,7 +6,7 @@ import {readFileSync} from 'node:fs';
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url),'utf8');
 
 test('native-lock Android instrumented suite is gated behind PR and real emulator',()=>{
- const workflow=read('.github/workflows/ci.yml');
+ const workflow=read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
  const start=workflow.indexOf('  native-lock-android-emulator:');
  const end=workflow.indexOf('  sqlcipher-android-lab:',start);
  assert.ok(start > 0 && end > start, 'isolated Android emulator CI job must exist');

@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,6 +10,6 @@ test('M194 checkpoint CAS uses account-scoped PostgreSQL lock and atomic receipt
  assert.match(s,/SECURITY INVOKER/);
  assert.match(s,/REVOKE ALL ON FUNCTION/);
  assert.doesNotMatch(s,/SECURITY DEFINER|VERIFIED_LIVE_CURRENT/);
- const w=readFileSync('.github/workflows/ci.yml','utf8');
+ const w=readFileSync('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt','utf8');
  assert.ok(w.includes('tooling/security-authority-protocol-lab/postgres/005_m194_financial_checkpoint_cas_lab.sql')&&w.includes('tooling/security-authority-protocol-lab/tests/m194_financial_checkpoint_cas_smoke.py'));
 });

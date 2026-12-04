@@ -1,0 +1,28 @@
+name: Mobile static check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  typecheck:
+    if: github.ref == 'refs/heads/integration/r00-consolidation-firewall-20261204'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require tracked mobile lockfile (fail closed)
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          git ls-files --error-unmatch package-lock.json
+          test -s package-lock.json
+      - run: node ../../tooling/android/guardiao_ci_locked_install_m148.mjs install
+      - run: node ./node_modules/typescript/bin/tsc --noEmit
+      - run: node ../../tooling/android/guardiao_ci_locked_install_m148.mjs verify

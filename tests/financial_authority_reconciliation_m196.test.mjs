@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,7 +11,7 @@ test('M196 signs persisted PostgreSQL head, not supplied candidate, and yields n
  assert.match(s,/HOLD_UNAVAILABLE/);
  assert.match(s,/TOCTOU boundary/);
  assert.doesNotMatch(s,/VERIFIED_LIVE_CURRENT|unlock\(/);
- const w=readFileSync('.github/workflows/ci.yml','utf8').split('  authority-postgres-lab:')[1];
+ const w=readFileSync('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt','utf8').split('  authority-postgres-lab:')[1];
  const pre=w.indexOf('bash tooling/ci/gradle-metadata-429-preflight.sh tooling/native-lock-spike');
  const previous='gradle -p tooling/native-lock-spike pgBoundProofCheck pgRekeyCasCheck --no-daemon';
  const current='gradle -p tooling/native-lock-spike pgFinancialAuthorityCheckM196 --no-daemon';

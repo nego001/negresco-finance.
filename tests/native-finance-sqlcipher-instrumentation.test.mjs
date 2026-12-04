@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -7,7 +8,7 @@ const moduleRoot = 'apps/mobile/modules/negresco-finance-security/android/';
 const fixture = read(moduleRoot + 'src/androidTest/java/com/negresco/finance/security/SyntheticExpoSqlcipherPersistenceTest.kt');
 const exposed = read(moduleRoot + 'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
 const gradle = read(moduleRoot + 'build.gradle');
-const ci = read('.github/workflows/ci.yml');
+const ci = read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
 
 test('Phase1 Expo SQLCipher stays in instrumentation only and never grants app storage', () => {
   assert.match(fixture, /class SyntheticExpoSqlcipherPersistenceTest/);

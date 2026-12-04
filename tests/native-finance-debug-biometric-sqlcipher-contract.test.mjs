@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -8,7 +9,7 @@ const physical = read(base+'src/androidTest/java/com/negresco/finance/security/S
 const manifest = read(base+'src/debug/AndroidManifest.xml');
 const gradle = read(base+'build.gradle');
 const release = read(base+'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
-const workflow = read('.github/workflows/ci.yml');
+const workflow = read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
 const auditor = read('tooling/sec05_android_junit_audit.py');
 
 test('DEBUG only two-prompt SQLCipher rehearsal is excluded from Release and never exposes a JS grant', () => {

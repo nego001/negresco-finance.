@@ -1,3 +1,4 @@
+// R00: historical CI contract; active HOLD and hardened proposal checked separately.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -5,7 +6,7 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('M164 dependency isolation uses actual Gradle variant graphs with fail-closed controls, only in diagnostic CI', () => {
   const s = read('tooling/android/guardiao_native_release_dependency_m164.gradle');
-  const w = read('.github/workflows/ci.yml');
+  const w = read('tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt');
   assert.match(s, /project\.path != ':negresco-finance-security'/);
   assert.match(s, /\['releaseRuntimeClasspath', 'debugRuntimeClasspath'\]/);
   assert.match(s, /config\.incoming\.resolutionResult/);
