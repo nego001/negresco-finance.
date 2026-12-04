@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-FORGE-94-95-97-99",
-    "description": "Reconciliar PRs #94/#95/#97–#99 (proveniência Forge 1.4.1/1.4.2, regressão PEM Buffer, APK e permissões mínimas), confrontar evolução até lock ativo 1.4.4 e requisitos #93/#83; sem executar publicação, build ou avanço de gate. Depois PRs #100 em diante.",
+    "id": "R00-RECONCILE-GUARDIAO-100-105",
+    "description": "Reconciliar PRs #100–#105 (cancelamento de compartilhamento, limpeza de cache privado, permissões de mídia e diagnóstico real de PDF Android 8/9). Preservar pendências #93/#98/#83/#86 e #120/#126, sem build, publicação ou avanço de gate. Depois #106 em diante.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_HOST_REACHABILITY_87_93_2026_12_04.md"
+      "docs/R00_FORGE_PERMISSIONS_94_99_2026_12_04.md"
     ]
   },
   "queue": [
@@ -1078,6 +1078,120 @@
         "no raw sourcemap publication; independent recomputation limitation",
         "preserve fail-closed policies, no forced old versions or counts"
       ]
+    },
+    "forge_permissions_94_99": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 94,
+          "head": "b54475517a832d9f9c6abcfee5b204f8dc955b04",
+          "paths": 4,
+          "equal": 4,
+          "different": 0,
+          "missing": 0
+        },
+        {
+          "pr": 95,
+          "head": "102fcd55ee5f06d87c9d9e3b97b02196bb098295",
+          "paths": 4,
+          "equal": 4,
+          "different": 0,
+          "missing": 0
+        },
+        {
+          "pr": 97,
+          "head": "fcd193b1d865c99c25cdff4fa480be38de6ffc50",
+          "paths": 4,
+          "equal": 1,
+          "different": 3,
+          "missing": 0
+        },
+        {
+          "pr": 98,
+          "head": "55cccf495d2667c38dd677c2b87a70b0fbfb40c0",
+          "paths": 4,
+          "equal": 1,
+          "different": 0,
+          "missing": 3
+        },
+        {
+          "pr": 99,
+          "head": "59a789ed3328fdd754eddeee8f995c29d9938c56",
+          "paths": 5,
+          "equal": 4,
+          "different": 1,
+          "missing": 0
+        }
+      ],
+      "paths": 21,
+      "equal": 14,
+      "different": 4,
+      "missing": 3,
+      "missing_paths": [
+        ".github/workflows/forge-142-provenance-lab.yml",
+        "docs/security/P0_1_FORGE_142_REGISTRY_PROVENANCE.md",
+        "tests/forge-142-registry-provenance.test.mjs"
+      ],
+      "status": "STRUCTURAL_AND_FOCUSED_REVIEW_COMPLETE_PORT_PENDING",
+      "historical": {
+        "pr94": {
+          "run": 40459439860,
+          "jobs_passed": 2
+        },
+        "pr97": {
+          "run": 40521152774,
+          "jobs_passed": 2,
+          "verify_job": 122253964027
+        },
+        "pr98": {
+          "run": 40533936692,
+          "jobs_passed": 2,
+          "verify_job": 122294280594
+        },
+        "pr99": {
+          "run": 40549362782,
+          "jobs_passed": 2,
+          "verify_job": 122353342040,
+          "ci": 40549371936,
+          "ci_passed": 9,
+          "contracts": 1110,
+          "failed": 0
+        }
+      },
+      "active_lock": {
+        "version": "1.4.4",
+        "components": 762,
+        "sha256": "f66d6fd261dea4c82332bf0499058a039774da9dcaa77a6e3c30934e702a7c28",
+        "historical_audit": {
+          "run": 45736752784,
+          "job": 139631722660,
+          "date": "2026-11-26",
+          "findings": 0
+        },
+        "current_audit": "NOT_EXECUTED",
+        "upstream_provenance": "PENDING_FOR_EXACT_VERSION"
+      },
+      "permissions": {
+        "forbidden": [
+          "SYSTEM_ALERT_WINDOW",
+          "WRITE_EXTERNAL_STORAGE",
+          "READ_EXTERNAL_STORAGE",
+          "READ_MEDIA_IMAGES"
+        ],
+        "required": [
+          "INTERNET",
+          "USE_BIOMETRIC"
+        ],
+        "source_and_gate_present": true,
+        "current_candidate_apk_verified": false
+      },
+      "new_tests": 0,
+      "remaining": [
+        "preserve missing #98 historical evidence and negative contracts; adapt to 1.4.4 without downgrade",
+        "verify exact tarball/upstream and PEM/RSA regression, fresh audit and M148 no-scripts path",
+        "preserve four blocked permissions and exact APK verification; full permission policy and Android PDF QA pending",
+        "no historical preview APK promotion"
+      ]
     }
   },
   "remaining_R00": [
@@ -1092,5 +1206,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #87–#93: 28 ocorrências, 19 iguais, 6 divergentes, 3 ausentes (#93); logs #92 confirmam quatro imports host e rederivação estática; #93 bloqueada por mudança do grafo/advisory, sem APK aprovado. Porte seletivo #93 e análise atual pendentes. Próximo #94/#95/#97–#99."
+  "checkpoint": "PRs #94/#95/#97–#99: 21 ocorrências, 14 iguais, 4 divergentes, 3 ausentes (#98). Forge 1.4.2 histórico revalidado em logs; lock atual 1.4.4 tem zero histórico M135, sem consulta atual/prova upstream exata. Quatro permissões bloqueadas na fonte/gate. Próximo #100–#105."
 }
