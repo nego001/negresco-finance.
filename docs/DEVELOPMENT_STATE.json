@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-GUARDIAO-100-105",
-    "description": "Reconciliar PRs #100–#105 (cancelamento de compartilhamento, limpeza de cache privado, permissões de mídia e diagnóstico real de PDF Android 8/9). Preservar pendências #93/#98/#83/#86 e #120/#126, sem build, publicação ou avanço de gate. Depois #106 em diante.",
+    "id": "R00-RECONCILE-GUARDIAO-106-112",
+    "description": "Reconciliar PRs #106–#112 (sonda de impressão mínima, observação de Activity/WebView, imagens Android, receptor independente e renderização multipágina), confrontar com a base atual e evidências históricas. Preservar pendências #93/#98/#83/#86 e #120/#126; sem build, publicação ou avanço de gate. Depois #113 em diante.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_FORGE_PERMISSIONS_94_99_2026_12_04.md"
+      "docs/R00_GUARDIAO_PDF_100_105_2026_12_04.md"
     ]
   },
   "queue": [
@@ -1192,6 +1192,104 @@
         "preserve four blocked permissions and exact APK verification; full permission policy and Android PDF QA pending",
         "no historical preview APK promotion"
       ]
+    },
+    "guardiao_pdf_100_105": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 100,
+          "head": "b74d37ec5edfe1f246c2260e07574563ba0c1706",
+          "paths": 3,
+          "equal": 1,
+          "different": 2,
+          "missing": 0
+        },
+        {
+          "pr": 101,
+          "head": "76a22303bb0f608fc058f9a7bddc53bf22989435",
+          "paths": 7,
+          "equal": 2,
+          "different": 5,
+          "missing": 0
+        },
+        {
+          "pr": 102,
+          "head": "99dfe44bb1ecde2a9bcaa7b8c39bf021895149f0",
+          "paths": 7,
+          "equal": 4,
+          "different": 3,
+          "missing": 0
+        },
+        {
+          "pr": 103,
+          "head": "b3ef017284229333ec9088d842b9472b69385b38",
+          "paths": 4,
+          "equal": 0,
+          "different": 3,
+          "missing": 1
+        },
+        {
+          "pr": 104,
+          "head": "cd08521adfcf845f47873932e85cec87fc8e3d0e",
+          "paths": 4,
+          "equal": 2,
+          "different": 2,
+          "missing": 0
+        },
+        {
+          "pr": 105,
+          "head": "3df4e019e1579e6a1e9134612a736c194ddf1645",
+          "paths": 4,
+          "equal": 0,
+          "different": 3,
+          "missing": 1
+        }
+      ],
+      "paths": 29,
+      "equal": 9,
+      "different": 18,
+      "missing": 2,
+      "missing_paths": [
+        "docs/security/P0_GUARDIAO_PDF_ANDROID_UI_EMULATOR_26_28.md",
+        "docs/security/P0_GUARDIAO_PDF_PHASE_ANDROID_UI_API26_28.md"
+      ],
+      "status": "STRUCTURAL_AND_FOCUSED_REVIEW_COMPLETE_PORT_PENDING",
+      "historical_pr105": {
+        "run": 40616342793,
+        "api26": {
+          "job": 122579909403,
+          "result": "FAIL_PRINT"
+        },
+        "api28": {
+          "job": 122579908934,
+          "result": "FAIL_CHOOSER_NOT_OBSERVED_CAUSE_UNKNOWN"
+        }
+      },
+      "m118": {
+        "run": 45678493765,
+        "job": 139432378840,
+        "api": 28,
+        "mode": "DEBUG",
+        "pdfs_verified": 2,
+        "home_returns": 2,
+        "same_pid": true
+      },
+      "m154": {
+        "run": 45867775127,
+        "job": 140074946754,
+        "api": 28,
+        "mode": "TEST_SIGNED_RELEASE_EMBEDDED_ONLY",
+        "pdfs_verified": 1,
+        "result": "BLOCK_HOME_BEFORE_SECOND_CYCLE"
+      },
+      "new_tests": 0,
+      "remaining": [
+        "preserve missing historical documents with original attribution",
+        "explicitly gate synthetic print probe from production Release; currently catch path lacks __DEV__ or explicit lab gate",
+        "strict owned URI and cancellation on every entrypoint; no native cancellation claim",
+        "review cleanup for orphaned and shared files, receiver URI access and privacy",
+        "repeat exact candidate Release QA on API26/28 and physical devices; #120/#126 remain open"
+      ]
     }
   },
   "remaining_R00": [
@@ -1206,5 +1304,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #94/#95/#97–#99: 21 ocorrências, 14 iguais, 4 divergentes, 3 ausentes (#98). Forge 1.4.2 histórico revalidado em logs; lock atual 1.4.4 tem zero histórico M135, sem consulta atual/prova upstream exata. Quatro permissões bloqueadas na fonte/gate. Próximo #100–#105."
+  "checkpoint": "PRs #100–#105: 29 ocorrências, 9 iguais, 18 divergentes, 2 documentos ausentes. Guardas de lifecycle/cache/URI e single-flight presentes; sonda mínima descrita LAB ONLY sem gate explícito no catch do App. PR #105 falha print API26 e timeout indeterminado API28; M118 2 PDFs Debug e M154 1 PDF Release embedded-only, bloqueio antes do segundo. Próximo #106–#112."
 }
