@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-PORT-PUBLICATION-FIREWALL-85",
-    "description": "Comparar firewall #85 integrado na main com workflows da base experimental congelada; elaborar e aplicar porte seletivo em branch candidata de consolidação sem tocar main, sem ativar publicação, assinatura estável ou OTA; preservar M148, isolamento nativo e evidência moderna. Verificar diferenças e contratos antes de avançar. Manter #86 aberta e bloquear as duas P0 com proveniência divergente.",
+    "id": "R00-MIGRATE-FIREWALL-CONTRACTS",
+    "description": "Inventariar contratos que referenciam os dois workflows substituídos na branch isolada integration/r00-consolidation-firewall-20261204 (SHA 402bcdcd50e55d0ca232b0ccc815bb0a99953f23); separar verificação histórica dos contratos ativos deny-only, migrar sem enfraquecer verificadores, revisar demais rotas e validar antes de habilitar build QA. Sem merge, publicação ou avanço de gate.",
     "references": [
-      "docs/R00_HISTORICAL_BUILD_PROVENANCE_86_2026_12_04.md",
-      "docs/security/r00_historical_releases_86_inventory.json",
+      "docs/R00_PUBLICATION_FIREWALL_PORT_2026_12_04.md",
+      "docs/security/R00_CONSOLIDATION_FIREWALL_HOLD.md",
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md"
     ]
   },
@@ -2217,6 +2217,38 @@
           }
         }
       }
+    },
+    "publication_firewall_port": {
+      "status": "ISOLATED_CONTAINMENT_COMMITTED_STATIC_VERIFIED_CONTRACT_MIGRATION_PENDING",
+      "candidate_branch": "integration/r00-consolidation-firewall-20261204",
+      "candidate_sha": "402bcdcd50e55d0ca232b0ccc815bb0a99953f23",
+      "candidate_tree": "9210aced3eec938fd3eb89d9fe8a2fced71b183f",
+      "main_sha": "e17e62073d506b1beadb1da6a04f435cad5a67dd",
+      "source_checkpoint": "3c0b25948840062f4b28ac8f609581712b824750",
+      "changed_paths": 6,
+      "active_workflows_replaced": 2,
+      "other_workflows_unchanged": 174,
+      "archive_blobs": {
+        "android": "10e4c4ffca38f036b636a9bd96311ae3637c7210",
+        "ota": "8f489a85e395e838db36b707f6c14c472aa02952"
+      },
+      "active_blobs": {
+        "android": "37762f746fa1615b859e342259a31c67f9b9895a",
+        "ota": "b2aa3564dc8d6cb70b129db129c2bd091546977c"
+      },
+      "static_checks_passed": 10,
+      "static_checks_total": 10,
+      "ci_runs_at_check": 0,
+      "new_node_contract_tests_authored": 4,
+      "new_node_tests_executed": 0,
+      "ci_intentionally_skipped": true,
+      "production": "HOLD",
+      "remaining": [
+        "Inventory all active-workflow references and migrate historical verifier contracts without weakening assertions",
+        "Review other 174 workflows and all publication surfaces before candidate qualification",
+        "Design fail-closed test-signed embedded-only QA build with exact M148, M154 semantics, independently verified compiled artifact, source-set and no distribution",
+        "Preserve remaining P0 issues and missing controls; no release, merge or QA dispatch"
+      ]
     }
   },
   "remaining_R00": [
@@ -2231,5 +2263,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "R00.29: 23 builds originais localizadas, 21 hashes coincidem com tag, duas P0 sobrescritas em builds posteriores identificadas com hash atual correspondente; 23/23 digest correlacionado, 7 certificados Debug registrados, 16 desconhecidos, 22 manifestos gerados preview. Sem nova verificação binária; #86 aberta. Próximo porte seletivo #85."
+  "checkpoint": "R00.30A: branch isolada 402bcdc, duas rotas deny-only, dois YAMLs originais arquivados por blob exato, 10/10 verificações estruturais, 4 contratos novos ainda não executados; 174 workflows preservados, CI deliberadamente não acionada. Próximo migrar contratos e revisar rotas antes de qualquer build QA."
 }
