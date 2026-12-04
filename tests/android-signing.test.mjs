@@ -1,3 +1,4 @@
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 // R00: archived workflow contract; active deny-only entries are checked by r00-publication-firewall-hold.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,7 +55,7 @@ test('keystore is never created if credentials are incomplete',()=>{
  assert.throws(()=>configureFromEnvironment({},'/tmp/never-write'),/missing/);
 });
 test('workflow requires explicit manual opt in and checks the certificate fingerprint',()=>{
- const workflow=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
+ const workflow=readHistoricalAndroidWorkflow();
  assert.match(workflow,/stable_signing/);
  assert.match(workflow,/configure-release-signing\.cjs/);
  assert.match(workflow,/NEGRESCO_RELEASE_KEYSTORE_B64/);
@@ -64,7 +65,7 @@ test('workflow requires explicit manual opt in and checks the certificate finger
 });
 
 test('feature branch pushes cannot publish GitHub releases without explicit main dispatch',()=>{
- const workflow=readFileSync(new URL('../tooling/android/fixtures/r00-publication-firewall/android-apk.yml.txt',import.meta.url),'utf8');
+ const workflow=readHistoricalAndroidWorkflow();
  assert.match(workflow,/publish_release:\s*\n\s*description:[^\n]*\n\s*required: true\s*\n\s*default: false\s*\n\s*type: boolean/);
  const publishJob=workflow.match(/  publish-test-prerelease:\n[\s\S]*?- name: Stage private draft and publish only after complete verified upload/)?.[0];
  assert.ok(publishJob,'separate guarded publication job must exist');
