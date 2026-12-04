@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-FINANCIAL-127-135",
-    "description": "Reconciliar PRs #127–#135 (M200–M210: motor financeiro, SQLCipher, recuperação, integridade, autorização nativa, Keystore, Expo e provisionamento seguro). Verificar fonte, contratos, CI e bloqueios de integração real, mantendo #120/#126 e demais pendências; sem merge/publicação ou avanço de gate.",
+    "id": "R00-RECONCILE-FINANCIAL-136-144",
+    "description": "Reconciliar PRs #136–#144 (M211–M220: armazenamento autenticado, migração não destrutiva, autoridade assinada, evidência Android, QA físico, consistência, identidade APK e proveniência de dependências); verificar resultados e limites, sem merge/publicação ou avanço de gate. Depois #145 em diante.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_GUARDIAO_TIMEOUT_LAB_121_125_2026_12_04.md"
+      "docs/R00_FINANCIAL_CORE_127_135_2026_12_04.md"
     ]
   },
   "queue": [
@@ -1650,6 +1650,173 @@
         "historical artifact availability not confirmed; no substitution",
         "repeat embedded-only Release QA with receiver and navigation proof, API35 and physical QA; #120/#126 stay open"
       ]
+    },
+    "financial_core_127_135": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 127,
+          "head": "6ab788909cff8327bb547c934670f4b03cfdb203",
+          "paths": 10,
+          "equal": 9,
+          "different": 1,
+          "missing": 0,
+          "ci": {
+            "run": 46320625840,
+            "passed": 8,
+            "total": 9
+          }
+        },
+        {
+          "pr": 128,
+          "head": "8a4608bc98f0b95e1b99ca5f80988c32386ced17",
+          "paths": 10,
+          "equal": 6,
+          "different": 4,
+          "missing": 0,
+          "ci": {
+            "run": 46324835306,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 129,
+          "head": "21ac937e41554b591b95f6914b3687f144625bc9",
+          "paths": 6,
+          "equal": 1,
+          "different": 5,
+          "missing": 0,
+          "ci": {
+            "run": 46325955200,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 130,
+          "head": "a1759435965d101e8c50fce90aaf216a2af11c83",
+          "paths": 8,
+          "equal": 8,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46327149256,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 131,
+          "head": "7b4360d16b2326a6d79abf0574dbb3aef88748f5",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0,
+          "ci": {
+            "run": 46328087257,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 132,
+          "head": "ac15ae40283536152fb9d254ab6502a42f64edae",
+          "paths": 3,
+          "equal": 3,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46328492238,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 133,
+          "head": "b58c20b2d5d6a417e5b08b3dcfca9e744ce36cc0",
+          "paths": 6,
+          "equal": 6,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46329201126,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 134,
+          "head": "f942458261aa208d3ce32ef45dbb7e0599a38fd3",
+          "paths": 3,
+          "equal": 3,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46329356358,
+            "passed": 9,
+            "total": 9
+          }
+        },
+        {
+          "pr": 135,
+          "head": "4dfb68909bdf105a2db15e940f24aec1bf0854c9",
+          "paths": 4,
+          "equal": 4,
+          "different": 0,
+          "missing": 0,
+          "ci": {
+            "run": 46329551993,
+            "passed": 9,
+            "total": 9
+          }
+        }
+      ],
+      "paths": 54,
+      "equal": 43,
+      "different": 11,
+      "missing": 0,
+      "status": "STRUCTURAL_AND_FOCUSED_REVIEW_COMPLETE",
+      "historical_ci": {
+        "runs": 9,
+        "success": 8,
+        "failure": 1,
+        "jobs_passed": 80,
+        "jobs_total": 81,
+        "pr127_failure": "SQLCipher Android instrumentation 5 failures, Not initialized in authority tests",
+        "m135_contracts": {
+          "run": 46329551993,
+          "job": 141555957768,
+          "passed": 2001,
+          "failed": 0,
+          "skipped": 0
+        },
+        "jvm": {
+          "job": 141555958081,
+          "m200": 12,
+          "m201": 10,
+          "m206": 11,
+          "m210": 10,
+          "m210_matrix": 1440
+        },
+        "m202_postgres": {
+          "job": 141527662954,
+          "passed": 10
+        }
+      },
+      "production_bridge": {
+        "mode": "HOLD_PRODUCTION_INTEGRATION",
+        "operations_denied": 7,
+        "gates_held": 6
+      },
+      "new_tests": 0,
+      "remaining": [
+        "production custody, strong auth, encrypted storage, independently trusted authority, recovery and physical QA",
+        "preserve typed native operations and strict receipt coverage, no blind replay",
+        "M207 synchronous bounded audit on Main requires review of lifecycle responsiveness and actual biometric races",
+        "M210 classifier not executable provisioning authority; durable ownership and authenticated metadata required",
+        "verify later native preview scope and distinguish lab from app deployment"
+      ]
     }
   },
   "remaining_R00": [
@@ -1664,5 +1831,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #121–#125: 68 ocorrências, 49 iguais, 19 divergentes, zero ausentes. #120/#126 abertas. M150/M151/M152 4 PDFs e 3 retornos cada; M153 API35 bloqueado após chooser; M154 embedded-only 1 PDF e falha Home. CI M154 1953/1953, 6 required, 3 skipped. Próximo #127–#135."
+  "checkpoint": "PRs #127–#135: 54 ocorrências, 43 iguais, 11 divergentes, zero ausentes. CI histórica #127 8/9 (5 falhas SQLCipher), #128–#135 9/9 cada. M210 2001 contratos, 1440 combinações; sete operações e seis gates nativos HOLD. Próximo #136–#144."
 }
