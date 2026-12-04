@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-GUARDIAO-113-119",
-    "description": "Reconciliar PRs #113–#119 (auditoria de conteúdo e privacidade do PDF, extração semântica e evolução dos testes reais Android), consultando títulos e evidências de cada PR antes de atribuir resultados. Preservar pendências anteriores, sem build, publicação ou avanço de gate.",
+    "id": "R00-RECONCILE-GUARDIAO-121-125",
+    "description": "Reconciliar PRs #121–#125 (timeout por categorias, fases pendentes, ausência de rótulos LAB em Release, revalidação de autorização e Metro Debug isolado); revisar issues #120/#126, sem encerrar ou avançar gates. Depois #127 em diante conforme fila mestre.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_GUARDIAO_RENDER_RECEIVER_106_112_2026_12_04.md"
+      "docs/R00_GUARDIAO_SEMANTIC_PRIVACY_113_119_2026_12_04.md"
     ]
   },
   "queue": [
@@ -1404,6 +1404,122 @@
         "do not attribute historical multipage run to newer PR head or current receiver",
         "physical devices and repeated Release-mode export remain pending #120/#126"
       ]
+    },
+    "guardiao_semantic_privacy_113_119": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 113,
+          "head": "c0b605d4984347ca9ff72bd57e1431d09a5786f0",
+          "paths": 2,
+          "equal": 2,
+          "different": 0,
+          "missing": 0
+        },
+        {
+          "pr": 114,
+          "head": "bfffc12dd464181c82012bdcd7c8ceb9457352e2",
+          "paths": 5,
+          "equal": 5,
+          "different": 0,
+          "missing": 0
+        },
+        {
+          "pr": 115,
+          "head": "64071d53baa59b10b4898dea00dbcde5e26dd0c0",
+          "paths": 6,
+          "equal": 3,
+          "different": 3,
+          "missing": 0
+        },
+        {
+          "pr": 116,
+          "head": "d23234b202509d5a0d66b24db587ac8e241a8dac",
+          "paths": 8,
+          "equal": 5,
+          "different": 2,
+          "missing": 1
+        },
+        {
+          "pr": 117,
+          "head": "9b0f78e8e2f8712e119310cddc6a84d2ab3d7a39",
+          "paths": 4,
+          "equal": 0,
+          "different": 0,
+          "missing": 4
+        },
+        {
+          "pr": 118,
+          "head": "767ceb17a6c7b0c188bb039062edb16a4840067e",
+          "paths": 7,
+          "equal": 4,
+          "different": 3,
+          "missing": 0
+        },
+        {
+          "pr": 119,
+          "head": "f7a84255f573c8863fad6b188f9a3dfd4b7509d6",
+          "paths": 6,
+          "equal": 0,
+          "different": 2,
+          "missing": 4
+        }
+      ],
+      "paths": 38,
+      "equal": 19,
+      "different": 10,
+      "missing": 9,
+      "missing_paths": [
+        "docs/lab/guardiao-p0-48-android-api28-stability-gate.md",
+        "docs/security/P0_GUARDIAO_PDF_RECEIPT_ZIP_OFFLINE_AUDIT.md",
+        "tests/guardiao-pdf-receipt-archive-contract.test.mjs",
+        "tooling/android/audit_guardiao_pdf_receipt_zip.py",
+        "tooling/android/test_guardiao_pdf_receipt_zip_audit.py",
+        ".github/workflows/guardiao-pdf-formatted-privacy-gate-lab.yml",
+        "docs/security/P0_GUARDIAO_ANDROID_FORMATTED_SYNTHETIC_PDF_LEAK_LAB.md",
+        "tooling/android/guardiao_pdf_synthetic_privacy_gate.py",
+        "tooling/android/test_guardiao_pdf_synthetic_privacy_gate.py"
+      ],
+      "status": "STRUCTURAL_AND_FOCUSED_REVIEW_COMPLETE_PORT_PENDING",
+      "historical_runs": {
+        "browser": {
+          "run": 40697623692,
+          "head": "bfffc12dd464181c82012bdcd7c8ceb9457352e2",
+          "cases": 4,
+          "pass": true
+        },
+        "android47": {
+          "run": 40699327633,
+          "head": "b8fd767ccb9ef2d9f297e4f13597b0d79381b542",
+          "passed": 2,
+          "total": 2
+        },
+        "android48": {
+          "run": 40708437566,
+          "head": "c5933f5000cba354d71126103ef0c6645ae27f84",
+          "attempt": 2,
+          "passed": 2,
+          "total": 2
+        },
+        "receipt_gate": {
+          "run": 40801868079,
+          "head": "25b827e3c680fd64c0f62f29f98ecb2a35ee2f48",
+          "passed": 3,
+          "total": 3
+        },
+        "formatted_privacy": {
+          "run": 40712915340,
+          "head": "f7a84255f573c8863fad6b188f9a3dfd4b7509d6",
+          "tests_passed": 10
+        }
+      },
+      "new_tests": 0,
+      "remaining": [
+        "#117 absent; compare coverage against stronger #118 and retain historical evidence without duplicate validator",
+        "restore/adapt #119 formatted fixture leak detection and tests, not proof of actual financial data leak",
+        "review free text registry fields for identifier redaction beyond HTML escaping, bound extraction, no raw artifacts",
+        "revalidate exact embedded-only candidate and physical/repeated PDF QA"
+      ]
     }
   },
   "remaining_R00": [
@@ -1418,5 +1534,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #106–#112: 35 ocorrências, 16 iguais, 19 divergentes, 0 ausentes. A/B default 0/2 e Google APIs 2/2; receptor e cache 2/2; fixture 3 páginas e rejeição da segunda branca 2/2 no SHA be903841, não HEAD #112. Sem teste novo; isolamento lab e QA Release/physical pendentes. Próximo #113–#119."
+  "checkpoint": "PRs #113–#119: 38 ocorrências, 19 iguais, 10 divergentes, 9 ausentes. #118 preserva verificador ZIP e par; #119 detector de fixture formatado ausente (10 testes históricos PASS). Revalidar conteúdo e privacidade na candidata; próximo #121–#125 e issues #120/#126."
 }
