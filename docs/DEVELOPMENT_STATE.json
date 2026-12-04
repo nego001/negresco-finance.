@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-SBOM-77-82-84",
-    "description": "Reconciliar PRs #77–#82 e #84 (SBOM, inventário binário e proveniência); preservar pendências #83/#86, contenção OTA e dependências da candidata, sem release ou avanço de gate.",
+    "id": "R00-RECONCILE-HOST-REACHABILITY-87-93",
+    "description": "Reconciliar PRs #87–#93 (inventário Metro, mapa Gradle do mesmo build, imports e APIs criptográficas Expo/node-forge no host); depois #94 em diante conforme fila histórica. Preservar #83/#86 e contenção OTA, sem release ou avanço de gate.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_SUPPLY_CHAIN_69_76_2026_12_04.md"
+      "docs/R00_SBOM_BINARY_CHAIN_77_82_84_2026_12_04.md"
     ]
   },
   "queue": [
@@ -882,6 +882,98 @@
         "replace historical combined-lab provenance with candidate-specific binding; no signed attestation claim",
         "review historical lab compatibility with active overrides; OTA containment"
       ]
+    },
+    "sbom_binary_chain_77_82_84": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 77,
+          "head": "63de852adf708d07ac6fbda34c95a266357229f1",
+          "paths": 4,
+          "equal": 2,
+          "different": 2
+        },
+        {
+          "pr": 78,
+          "head": "34ce8dd0afe1d2381bb2dca8503efba5f70579f7",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        },
+        {
+          "pr": 79,
+          "head": "5e32a0b7dc421caa3137e4b631df625c9ba6c09e",
+          "paths": 4,
+          "equal": 2,
+          "different": 2
+        },
+        {
+          "pr": 80,
+          "head": "41f885b5d9e4b94c52e7208eff538523b9edad06",
+          "paths": 5,
+          "equal": 4,
+          "different": 1
+        },
+        {
+          "pr": 81,
+          "head": "079abb21ecd825a7125d11b21104277739ccf750",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        },
+        {
+          "pr": 82,
+          "head": "09c0de5ec93f046051fdbc92684646349ed41549",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        },
+        {
+          "pr": 84,
+          "head": "002234f22a1d7b3e2d537f77df8d7464770380e3",
+          "paths": 4,
+          "equal": 3,
+          "different": 1
+        }
+      ],
+      "paths": 29,
+      "equal": 20,
+      "different": 9,
+      "missing": 0,
+      "status": "STRUCTURAL_AND_FOCUSED_CONTROL_REVIEW_COMPLETE",
+      "historical_apk": {
+        "head": "002234f22a1d7b3e2d537f77df8d7464770380e3",
+        "run": 40335912966,
+        "build_job": 121617811530,
+        "verify_job": 121623426575,
+        "artifact": 12657531129,
+        "npm_components": 746,
+        "high_advisories": 5,
+        "gradle_external_modules": 139,
+        "gradle_projects": 11,
+        "so_files": 56,
+        "dex_files": 3,
+        "hermes_verified": true,
+        "ota": "UNSIGNED_PREVIEW_LAB",
+        "evidence": "HISTORICAL_JOB_LOGS_NOT_NEW_APK_INSPECTION"
+      },
+      "historical_contracts": {
+        "run": 46802644122,
+        "job": 143192693536,
+        "passed": 2825,
+        "failed": 0,
+        "skipped": 0,
+        "emulator_jobs_skipped": 3
+      },
+      "remaining": [
+        "candidate specific advisory ledger and dependency paths, not hardcoded 1.4.0/5 HIGH",
+        "integrate read-only inventory pipeline in QA candidate",
+        "actual AAR/JAR provenance and binary format validation",
+        "Hermes compiler/version and same-build map reconciliation",
+        "no proof of reachability or signed attestation"
+      ],
+      "individual_head_ci_reviewed": false,
+      "new_tests": 0
     }
   },
   "remaining_R00": [
@@ -896,5 +988,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #69–#76: 29 ocorrências, 17 iguais, 12 divergentes, zero ausentes; lock ativo v3 com 762 pacotes e M148 pinado; proveniência histórica exige 5 HIGH, não serve para candidata; auditoria npm atual e QA pendentes. Próximo #77–#82/#84."
+  "checkpoint": "PRs #77–#82/#84: 29 ocorrências, 20 iguais, 9 divergentes, zero ausentes; logs #84 confirmam 746 npm/139 Maven/11 projetos/56 .so/3 DEX/Hermes; evidência histórica, não candidata. Ledger 5 HIGH/forge 1.4.0 incompatível com lock moderno; inventário binário e provenance precisam integração QA. Próximo #87–#93."
 }
