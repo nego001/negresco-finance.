@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R00",
   "next_action": {
-    "id": "R00-RECONCILE-GUARDIAO-121-125",
-    "description": "Reconciliar PRs #121–#125 (timeout por categorias, fases pendentes, ausência de rótulos LAB em Release, revalidação de autorização e Metro Debug isolado); revisar issues #120/#126, sem encerrar ou avançar gates. Depois #127 em diante conforme fila mestre.",
+    "id": "R00-RECONCILE-FINANCIAL-127-135",
+    "description": "Reconciliar PRs #127–#135 (M200–M210: motor financeiro, SQLCipher, recuperação, integridade, autorização nativa, Keystore, Expo e provisionamento seguro). Verificar fonte, contratos, CI e bloqueios de integração real, mantendo #120/#126 e demais pendências; sem merge/publicação ou avanço de gate.",
     "references": [
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md",
-      "docs/R00_GUARDIAO_SEMANTIC_PRIVACY_113_119_2026_12_04.md"
+      "docs/R00_GUARDIAO_TIMEOUT_LAB_121_125_2026_12_04.md"
     ]
   },
   "queue": [
@@ -1520,6 +1520,136 @@
         "review free text registry fields for identifier redaction beyond HTML escaping, bound extraction, no raw artifacts",
         "revalidate exact embedded-only candidate and physical/repeated PDF QA"
       ]
+    },
+    "guardiao_timeout_lab_121_125": {
+      "base": "a9501d6431182e19513a24df141ff41cccababc5",
+      "prs": [
+        {
+          "pr": 121,
+          "head": "755f6b1aab5b366b4939a5051555523ede482962",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0
+        },
+        {
+          "pr": 122,
+          "head": "2e694432375c86649c6fd8fc64e6f3c2ab6570d9",
+          "paths": 5,
+          "equal": 0,
+          "different": 5,
+          "missing": 0
+        },
+        {
+          "pr": 123,
+          "head": "65c9646a20f2eed503165ad70a6e95eea9e971cf",
+          "paths": 4,
+          "equal": 3,
+          "different": 1,
+          "missing": 0
+        },
+        {
+          "pr": 124,
+          "head": "bcba380451971f05083c444afbcc3b9ab172722b",
+          "paths": 3,
+          "equal": 2,
+          "different": 1,
+          "missing": 0
+        },
+        {
+          "pr": 125,
+          "head": "0df39d87f53bc4dea41ba4e8eb68e62141c97e3c",
+          "paths": 52,
+          "equal": 41,
+          "different": 11,
+          "missing": 0
+        }
+      ],
+      "paths": 68,
+      "equal": 49,
+      "different": 19,
+      "missing": 0,
+      "status": "STRUCTURAL_AND_FOCUSED_REVIEW_COMPLETE",
+      "issues": {
+        "120": "OPEN_CAUSE_UNPROVEN",
+        "126": "OPEN_NAVIGATION_INDEPENDENT"
+      },
+      "historical": {
+        "original_run": 40808040078,
+        "latest_attempt": 6,
+        "latest_conclusion": "FAIL_POST_UPLOAD_PAIR",
+        "debug": {
+          "run": 41377374088,
+          "attempt": 2,
+          "result": "PASS"
+        },
+        "native_debug": {
+          "run": 42052802145,
+          "result": "PASS_RENDER_COMPLETED_EXIT_NOT_OBSERVED"
+        },
+        "geometry": {
+          "run": 42376978237,
+          "result": "BLOCK_HOME_RETURN_AFTER_FIRST_PDF"
+        }
+      },
+      "integrated_release": [
+        {
+          "milestone": "M150",
+          "api": 28,
+          "run": 45834583529,
+          "pdfs": 4,
+          "home_returns": 3,
+          "result": "PASS"
+        },
+        {
+          "milestone": "M151",
+          "api": 26,
+          "run": 45865901821,
+          "pdfs": 4,
+          "home_returns": 3,
+          "result": "PASS"
+        },
+        {
+          "milestone": "M152",
+          "api": 29,
+          "run": 45867133989,
+          "pdfs": 4,
+          "home_returns": 3,
+          "result": "PASS"
+        },
+        {
+          "milestone": "M153",
+          "api": 35,
+          "run": 45867421170,
+          "pdfs": 0,
+          "result": "BLOCK_AFTER_CHOOSER_BEFORE_RECEIPT"
+        },
+        {
+          "milestone": "M154",
+          "api": 28,
+          "run": 45867775127,
+          "pdfs": 1,
+          "result": "BLOCK_HOME_BEFORE_SECOND_CYCLE",
+          "ota": "EMBEDDED_ONLY"
+        }
+      ],
+      "integration": {
+        "run": 45867774941,
+        "contracts": 1953,
+        "failed": 0,
+        "ci": 45867774952,
+        "required_passed": 6,
+        "emulators_skipped": 3
+      },
+      "new_tests": 0,
+      "remaining": [
+        "preserve post-observer authorization and native single-flight",
+        "explicit lab probe gate and Release negative tests",
+        "replace historical Debug npm install with exact M148 controlled install in future candidate",
+        "isolate native phase hooks and loopback exception; no production weakening",
+        "historical artifact availability not confirmed; no substitution",
+        "repeat embedded-only Release QA with receiver and navigation proof, API35 and physical QA; #120/#126 stay open"
+      ]
     }
   },
   "remaining_R00": [
@@ -1534,5 +1664,5 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "PRs #113–#119: 38 ocorrências, 19 iguais, 10 divergentes, 9 ausentes. #118 preserva verificador ZIP e par; #119 detector de fixture formatado ausente (10 testes históricos PASS). Revalidar conteúdo e privacidade na candidata; próximo #121–#125 e issues #120/#126."
+  "checkpoint": "PRs #121–#125: 68 ocorrências, 49 iguais, 19 divergentes, zero ausentes. #120/#126 abertas. M150/M151/M152 4 PDFs e 3 retornos cada; M153 API35 bloqueado após chooser; M154 embedded-only 1 PDF e falha Home. CI M154 1953/1953, 6 required, 3 skipped. Próximo #127–#135."
 }
