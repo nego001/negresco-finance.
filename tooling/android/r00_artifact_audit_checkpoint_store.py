@@ -55,22 +55,43 @@ def read(root, expected_state_pin):
     return doc
 
 
+def derive(old, previous, current, records, contexts, permit, signature, public_der, *, challenge, now=None):
+    """Compute the next state from an already validated checkpoint snapshot."""
+    c.custody.checked_digest(challenge)
+    require(challenge not in old["consumed"], "checkpoint challenge consumed")
+    result = c.verify(previous, current, records, contexts, permit, signature, public_der,
+                      state_id=old["stateId"], trusted_key_pin=old["signerSha256"], challenge=challenge,
+                      previous_checkpoint=old["checkpoint"], previous_contexts_pin=old["contextsSha256"], now=now)
+    new = dict(old, checkpoint=dict(manifest_pin=result["manifestSha256"], count=result["count"],
+               head_pin=result["headSha256"]), contextsSha256=result["contextsSha256"],
+               consumed=old["consumed"] + [challenge], lastPermitSha256=result["checkpointSha256"])
+    raw = c.chain.canonical(new)
+    require(len(raw) <= MAX_STATE, "checkpoint state limit")
+    return result, new, raw
+
+
+def preview(state, expected_state_pin, previous, current, records, contexts, permit, signature,
+            public_der, *, challenge, now=None):
+    """Return a prospective pin for independent retention before attempting advance."""
+    with p.locked(state) as root:
+        old = read(root, expected_state_pin)
+        result, _, raw = derive(old, previous, current, records, contexts, permit, signature,
+                                public_der, challenge=challenge, now=now)
+        require(read(root, expected_state_pin) == old, "checkpoint state changed")
+        return dict(scope="R00_CHECKPOINT_PREVIEW_ONLY", previousStateSha256=expected_state_pin,
+                    prospectiveStateSha256=c.signed.sha(raw), count=result["count"],
+                    permitSha256=result["checkpointSha256"], challenge=challenge,
+                    localCheckpointPersisted=False, releaseAuthorization=False, decision="HOLD")
+
+
 def advance(state, expected_state_pin, previous, current, records, contexts, permit, signature,
             public_der, *, challenge, now=None):
     """Serialize verification and atomically persist checkpoint plus replay history."""
-    c.custody.checked_digest(challenge)
     with p.locked(state) as root:
         old = read(root, expected_state_pin)
-        require(challenge not in old["consumed"], "checkpoint challenge consumed")
-        result = c.verify(previous, current, records, contexts, permit, signature, public_der,
-                          state_id=old["stateId"], trusted_key_pin=old["signerSha256"], challenge=challenge,
-                          previous_checkpoint=old["checkpoint"], previous_contexts_pin=old["contextsSha256"], now=now)
+        result, new, raw = derive(old, previous, current, records, contexts, permit, signature,
+                                  public_der, challenge=challenge, now=now)
         require(read(root, expected_state_pin) == old, "checkpoint state changed")
-        new = dict(old, checkpoint=dict(manifest_pin=result["manifestSha256"], count=result["count"],
-                   head_pin=result["headSha256"]), contextsSha256=result["contextsSha256"],
-                   consumed=old["consumed"] + [challenge], lastPermitSha256=result["checkpointSha256"])
-        raw = c.chain.canonical(new)
-        require(len(raw) <= MAX_STATE, "checkpoint state limit")
         p.persist(root, raw)
         pin = c.signed.sha(raw)
         require(read(root, pin) == new, "checkpoint persistence mismatch")
