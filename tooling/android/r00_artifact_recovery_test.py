@@ -10,6 +10,7 @@ import r00_artifact_recovery as r
 import r00_artifact_persistent_registry as p
 import r00_artifact_signed_custody as s
 import r00_artifact_journal as j
+from r00_artifact_recovery_test_support import authorized_reconcile
 
 
 class RecoveryTests(unittest.TestCase):
@@ -65,7 +66,7 @@ class RecoveryTests(unittest.TestCase):
         self.crash(operation)
         with self.assertRaises(ValueError):
             self.recover()
-        self.assertEqual(j.reconcile(self.f.state, pin, 2, now=self.f.now)["registryGeneration"], 2)
+        self.assertEqual(authorized_reconcile(self.f.state, pin, 2, now=self.f.now)["registryGeneration"], 2)
         with self.assertRaises(ValueError):
             self.f.authenticate(pin, 2)
 

@@ -10,6 +10,7 @@ import r00_artifact_persistent_registry_test as fixtures
 import r00_artifact_persistent_registry as p
 import r00_artifact_signed_custody as s
 import r00_artifact_journal as j
+from r00_artifact_recovery_test_support import authorized_reconcile
 
 
 def worker(send, ready, start, operation):
@@ -141,7 +142,7 @@ class ConcurrencyTests(unittest.TestCase):
         self.assertTrue((self.f.state / p.JOURNAL).exists())
         with self.assertRaises(ValueError):
             self.f.authenticate()
-        j.reconcile(self.f.state, self.f.pin, 1, now=self.f.now)
+        authorized_reconcile(self.f.state, self.f.pin, 1, now=self.f.now)
         self.assertEqual(self.f.authenticate()["registryGeneration"], 1)
 
     def test_directory_sync_failure_after_replace_requires_reconciliation(self):

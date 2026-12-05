@@ -3,6 +3,7 @@ import errno
 import unittest
 from unittest.mock import patch
 import r00_artifact_journal as j
+from r00_artifact_recovery_test_support import authorized_reconcile
 import r00_artifact_persistent_registry as p
 import r00_artifact_registry_witness as w
 import r00_artifact_registry_witness_test as fixtures
@@ -57,7 +58,7 @@ class MandatoryJournalTests(unittest.TestCase):
         self.assertTrue((self.w.state / p.JOURNAL).exists())
         with self.assertRaises(ValueError):
             self.w.issue()
-        j.reconcile(self.w.state, self.f.pin, 1, now=self.f.now)
+        authorized_reconcile(self.w.state, self.f.pin, 1, now=self.f.now)
         self.assertEqual(self.w.verify(*self.w.issue())['generation'], 1)
 
     def test_journal_sync_failure_prevents_registry_change(self):
@@ -73,7 +74,7 @@ class MandatoryJournalTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 self.f.authenticate()
         self.assertTrue(self.pending.exists() and self.marker.exists())
-        j.reconcile(self.f.state, self.f.pin, 1, expected_consumed=True, now=self.f.now)
+        authorized_reconcile(self.f.state, self.f.pin, 1, expected_consumed=True, now=self.f.now)
         with self.assertRaises(FileExistsError):
             self.f.authenticate()
         self.assertFalse(self.pending.exists())

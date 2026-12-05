@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import r00_artifact_journal as j
+from r00_artifact_recovery_test_support import authorized_reconcile
 import r00_artifact_persistent_registry as p
 import r00_artifact_persistent_registry_test as fixtures
 
@@ -23,7 +24,7 @@ class JournalTests(unittest.TestCase):
         return j.rotate(self.f.state, self.f.pin, 1, path, pin, now=self.f.now)
 
     def recover(self, pin=None, generation=1, consumed=None):
-        return j.reconcile(self.f.state, pin or self.f.pin, generation, expected_consumed=consumed, now=self.f.now)
+        return authorized_reconcile(self.f.state, pin or self.f.pin, generation, expected_consumed=consumed, now=self.f.now)
 
     def receipt(self):
         return dict(challenge=self.challenge, registrySha256=self.f.pin, registryGeneration=1,
