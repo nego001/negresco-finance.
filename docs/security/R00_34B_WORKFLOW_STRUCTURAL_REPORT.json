@@ -1,0 +1,209 @@
+{
+  "scope": "R00_WORKFLOW_TEXTUAL_CONTRACTS_ONLY",
+  "results": [
+    {
+      "name": "pinned: .github/workflows/android-apk.yml",
+      "passed": true
+    },
+    {
+      "name": "pinned: .github/workflows/ci.yml",
+      "passed": true
+    },
+    {
+      "name": "pinned: .github/workflows/forge-141-android-candidate.yml",
+      "passed": true
+    },
+    {
+      "name": "pinned: .github/workflows/forge-141-minimum-android-permissions.yml",
+      "passed": true
+    },
+    {
+      "name": "pinned: .github/workflows/forge-142-android-minimum-permissions.yml",
+      "passed": true
+    },
+    {
+      "name": "pinned: .github/workflows/image-size-major-lab.yml",
+      "passed": true
+    },
+    {
+      "name": "pinned: .github/workflows/mobile-check.yml",
+      "passed": true
+    },
+    {
+      "name": "pinned: .github/workflows/ota-preview.yml",
+      "passed": true
+    },
+    {
+      "name": "pinned: .github/workflows/postcss-advisory-lab.yml",
+      "passed": true
+    },
+    {
+      "name": "pinned: tooling/android/fixtures/r00-ci-hardening/ci.candidate.yml.txt",
+      "passed": true
+    },
+    {
+      "name": "pinned: tooling/android/fixtures/r00-ci-hardening/ci.original.yml.txt",
+      "passed": true
+    },
+    {
+      "name": "pinned: tooling/android/fixtures/r00-ci-hardening/mobile-check.candidate.yml.txt",
+      "passed": true
+    },
+    {
+      "name": "pinned: tooling/android/fixtures/r00-ci-hardening/mobile-check.original.yml.txt",
+      "passed": true
+    },
+    {
+      "name": "pinned: docs/security/r00_31d1_external_action_pins.json",
+      "passed": true
+    },
+    {
+      "name": "deny-only: .github/workflows/android-apk.yml",
+      "passed": true
+    },
+    {
+      "name": "deny-only: .github/workflows/ci.yml",
+      "passed": true
+    },
+    {
+      "name": "deny-only: .github/workflows/forge-141-android-candidate.yml",
+      "passed": true
+    },
+    {
+      "name": "deny-only: .github/workflows/forge-141-minimum-android-permissions.yml",
+      "passed": true
+    },
+    {
+      "name": "deny-only: .github/workflows/forge-142-android-minimum-permissions.yml",
+      "passed": true
+    },
+    {
+      "name": "deny-only: .github/workflows/image-size-major-lab.yml",
+      "passed": true
+    },
+    {
+      "name": "deny-only: .github/workflows/mobile-check.yml",
+      "passed": true
+    },
+    {
+      "name": "deny-only: .github/workflows/ota-preview.yml",
+      "passed": true
+    },
+    {
+      "name": "deny-only: .github/workflows/postcss-advisory-lab.yml",
+      "passed": true
+    },
+    {
+      "name": "action review remains HOLD",
+      "passed": true
+    },
+    {
+      "name": "emulator signature remains unverified",
+      "passed": true
+    },
+    {
+      "name": "ci: unchanged job inventory",
+      "passed": true
+    },
+    {
+      "name": "ci: manual and read-only",
+      "passed": true
+    },
+    {
+      "name": "ci: branch restriction",
+      "passed": true
+    },
+    {
+      "name": "ci: checkout credential isolation",
+      "passed": true
+    },
+    {
+      "name": "ci: tracked lockfile gates",
+      "passed": true
+    },
+    {
+      "name": "ci: emulator explicit opt-in",
+      "passed": true
+    },
+    {
+      "name": "ci: exact immutable action references",
+      "passed": true
+    },
+    {
+      "name": "mobile-check: unchanged job inventory",
+      "passed": true
+    },
+    {
+      "name": "mobile-check: manual and read-only",
+      "passed": true
+    },
+    {
+      "name": "mobile-check: branch restriction",
+      "passed": true
+    },
+    {
+      "name": "mobile-check: checkout credential isolation",
+      "passed": true
+    },
+    {
+      "name": "mobile-check: tracked lockfile gates",
+      "passed": true
+    },
+    {
+      "name": "mobile-check: emulator explicit opt-in",
+      "passed": true
+    },
+    {
+      "name": "mobile-check: exact immutable action references",
+      "passed": true
+    },
+    {
+      "name": "eight Java setup blocks",
+      "passed": true
+    },
+    {
+      "name": "eight Gradle setup blocks",
+      "passed": true
+    },
+    {
+      "name": "six upload blocks",
+      "passed": true
+    },
+    {
+      "name": "adjacent guarded upload: negresco-npm-lock-m221",
+      "passed": true
+    },
+    {
+      "name": "adjacent guarded upload: negresco-source-inputs-m219",
+      "passed": true
+    },
+    {
+      "name": "adjacent guarded upload: negresco-native-dependencies-m220",
+      "passed": true
+    },
+    {
+      "name": "adjacent guarded upload: expo-native-synthetic-test-reports",
+      "passed": true
+    },
+    {
+      "name": "adjacent guarded upload: native-lock-emulator-test-reports",
+      "passed": true
+    },
+    {
+      "name": "adjacent guarded upload: sqlcipher-emulator-test-reports",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "total": 48,
+  "failed": 0,
+  "observations": {
+    "mutablePostgresImage": true,
+    "mutableRunnerLabels": true,
+    "actionReviewPending": true
+  },
+  "releaseAuthorization": false,
+  "decision": "HOLD",
+  "referenceCommit": "f8869862d38108a5e8981ab3e460d42ebe2e70a5",
+  "sourceMode": "connector-reported-blob-identities"
+}
