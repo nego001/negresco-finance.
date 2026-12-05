@@ -1,0 +1,103 @@
+{
+  "status": "HOLD",
+  "scope": "Inert CI and mobile-check proposals only; reference resolution and action metadata inspection, not source/runtime security qualification",
+  "base": "56df59df2fc1b434f9bc67aeb8a1e4850785a138",
+  "actions": [
+    {
+      "name": "actions/checkout",
+      "repo": "actions/checkout",
+      "ref": "v4",
+      "sha": "11d5960a326750d5838078e36cf38b85af677262",
+      "metadataPath": "action.yml",
+      "metadataBlob": "24e73e5a12126edc2adb9e5cd1bf245ce85bde56",
+      "runtime": "node20",
+      "githubCommitSignatureVerified": true,
+      "reviewStatus": "PENDING",
+      "blockers": [
+        "entrypoints and dependencies not audited"
+      ]
+    },
+    {
+      "name": "actions/setup-node",
+      "repo": "actions/setup-node",
+      "ref": "v4",
+      "sha": "49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "metadataPath": "action.yml",
+      "metadataBlob": "ef58e69919a94e6a823d333159fad95e2720c896",
+      "runtime": "node20",
+      "githubCommitSignatureVerified": true,
+      "reviewStatus": "PENDING",
+      "blockers": [
+        "entrypoints and dependencies not audited"
+      ]
+    },
+    {
+      "name": "actions/setup-java",
+      "repo": "actions/setup-java",
+      "ref": "v4",
+      "sha": "cf277c60eb25467037889841efdb72551f06f6c3",
+      "metadataPath": "action.yml",
+      "metadataBlob": "1d72ba088efaf1889aa8f508725f43524fd8ffca",
+      "runtime": "node20",
+      "githubCommitSignatureVerified": true,
+      "reviewStatus": "PENDING",
+      "blockers": [
+        "v4 deprecated; assess v5 before activation"
+      ]
+    },
+    {
+      "name": "gradle/actions/setup-gradle",
+      "repo": "gradle/actions",
+      "ref": "v4",
+      "sha": "ed408507eac070d1f99cc633dbcf757c94c7933a",
+      "metadataPath": "setup-gradle/action.yml",
+      "metadataBlob": "23f7ef72d21bbf4d397cf2c14a895471b5b7bacc",
+      "runtime": "node20",
+      "githubCommitSignatureVerified": true,
+      "reviewStatus": "PENDING",
+      "blockers": [
+        "entrypoints and dependencies not audited"
+      ]
+    },
+    {
+      "name": "actions/upload-artifact",
+      "repo": "actions/upload-artifact",
+      "ref": "v4",
+      "sha": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "metadataPath": "action.yml",
+      "metadataBlob": "2a0ecf19e8d0087dd2e5d1785dcf764811e79fae",
+      "runtime": "node20",
+      "githubCommitSignatureVerified": true,
+      "reviewStatus": "PENDING",
+      "blockers": [
+        "entrypoints and dependencies not audited"
+      ]
+    },
+    {
+      "name": "reactivecircus/android-emulator-runner",
+      "repo": "reactivecircus/android-emulator-runner",
+      "ref": "a421e43855164a8197daf9d8d40fe71c6996bb0d",
+      "sha": "a421e43855164a8197daf9d8d40fe71c6996bb0d",
+      "metadataPath": "action.yml",
+      "metadataBlob": "4f9767ce6c4ecbe37e35cf0c1246ec1c79dfd51a",
+      "runtime": "node24",
+      "githubCommitSignatureVerified": false,
+      "reviewStatus": "PENDING",
+      "blockers": [
+        "unsigned commit; independently review provenance"
+      ]
+    }
+  ],
+  "replacements": {
+    "ci": {
+      "count": 34,
+      "total": 37,
+      "previous": "def32baf408020c0cc83d9de78b636406bb3c44b"
+    },
+    "mobile-check": {
+      "count": 2,
+      "total": 2,
+      "previous": "19c01cda6b2ebefc4094a7f9255d6bf66ba6b1ba"
+    }
+  }
+}
