@@ -30,13 +30,19 @@ jobs:
       - name: Capture reviewed npm lock component metadata
         run: node tooling/android/npm_lock_inventory_m221.cjs apps/mobile/package.json apps/mobile/package-lock.json > "$RUNNER_TEMP/negresco-npm-lock-m221.json"
       - run: npm test
+      - name: Validate and stage negresco-npm-lock-m221
+        id: r00_npm_lock
+        if: success()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py negresco-npm-lock-m221
       - name: Preserve reviewed npm lock component inventory
+        if: success() && steps.r00_npm_lock.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           overwrite: false
           include-hidden-files: false
           name: negresco-npm-lock-m221
-          path: ${{ runner.temp }}/negresco-npm-lock-m221.json
+          path: ${{ runner.temp }}/r00-artifacts/negresco-npm-lock-m221/
           if-no-files-found: error
           retention-days: 7
       - name: Verify offline release evidence remains fail-closed
@@ -45,13 +51,19 @@ jobs:
         run: python3 tooling/android/release_artifact_verification_m218_test.py
       - name: Verify source input provenance controls
         run: python3 tooling/android/build_provenance_m219_test.py
+      - name: Validate and stage negresco-source-inputs-m219
+        id: r00_source_inputs
+        if: success()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py negresco-source-inputs-m219
       - name: Preserve source input manifest (not a build attestation)
+        if: success() && steps.r00_source_inputs.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           overwrite: false
           include-hidden-files: false
           name: negresco-source-inputs-m219
-          path: ${{ runner.temp }}/negresco-source-inputs-m219.json
+          path: ${{ runner.temp }}/r00-artifacts/negresco-source-inputs-m219/
           if-no-files-found: error
           retention-days: 7
   expo-native-diagnostic-compile:
@@ -152,13 +164,19 @@ jobs:
           set -euo pipefail
           cd android
           ./gradlew --no-daemon --stacktrace -Dnegresco.m220.inventory="$RUNNER_TEMP/negresco-native-dependencies-m220.json" -I "$GITHUB_WORKSPACE/tooling/android/guardiao_native_release_dependency_m164.gradle" :negresco-finance-security:verifyDiagnosticDependencyIsolationM164
+      - name: Validate and stage negresco-native-dependencies-m220
+        id: r00_native_graph
+        if: success()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py negresco-native-dependencies-m220
       - name: Preserve verified native module dependency graph
+        if: success() && steps.r00_native_graph.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           overwrite: false
           include-hidden-files: false
           name: negresco-native-dependencies-m220
-          path: ${{ runner.temp }}/negresco-native-dependencies-m220.json
+          path: ${{ runner.temp }}/r00-artifacts/negresco-native-dependencies-m220/
           if-no-files-found: error
           retention-days: 7
 
@@ -249,15 +267,20 @@ jobs:
         run: python3 tooling/sec05_android_junit_audit.py apps/mobile/modules/negresco-finance-security/android/build/outputs/androidTest-results/connected/
       # Preserve raw instrumentation evidence on both success and failure.
       # SKIPPED hardlink tests are not a positive verification of st_nlink.
+      - name: Validate and stage expo-native-synthetic-test-reports
+        id: r00_expo_reports
+        if: always() && !cancelled()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py expo-native-synthetic-test-reports
       - name: Upload synthetic module instrumentation reports
-        if: always()
+        if: always() && !cancelled() && steps.r00_expo_reports.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           overwrite: false
           include-hidden-files: false
           name: expo-native-synthetic-test-reports
-          path: apps/mobile/modules/negresco-finance-security/android/build/outputs/androidTest-results/connected/
-          if-no-files-found: warn
+          path: ${{ runner.temp }}/r00-artifacts/expo-native-synthetic-test-reports/
+          if-no-files-found: error
           retention-days: 7
 
   native-lock-spike:
@@ -362,15 +385,20 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: gradle -p tooling/native-lock-android-lab connectedDebugAndroidTest --no-daemon --stacktrace
+      - name: Validate and stage native-lock-emulator-test-reports
+        id: r00_native_lock_reports
+        if: failure() && !cancelled()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py native-lock-emulator-test-reports
       - name: Upload synthetic native-lock test reports on failure
-        if: failure()
+        if: failure() && !cancelled() && steps.r00_native_lock_reports.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           overwrite: false
           include-hidden-files: false
           name: native-lock-emulator-test-reports
-          path: tooling/native-lock-android-lab/build/outputs/androidTest-results/connected/
-          if-no-files-found: ignore
+          path: ${{ runner.temp }}/r00-artifacts/native-lock-emulator-test-reports/
+          if-no-files-found: error
           retention-days: 3
 
   sqlcipher-android-lab:
@@ -464,15 +492,20 @@ jobs:
         run: python3 tooling/android/sqlcipher_financial_qualification_m214_test.py
       - name: Require all 105 named financial instrumentation scenarios
         run: python3 tooling/android/sqlcipher_financial_qualification_m214.py tooling/sqlcipher-android-lab/build/outputs/androidTest-results/connected/
+      - name: Validate and stage sqlcipher-emulator-test-reports
+        id: r00_sqlcipher_reports
+        if: always() && !cancelled()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py sqlcipher-emulator-test-reports
       - name: Preserve synthetic instrumentation evidence
-        if: always()
+        if: always() && !cancelled() && steps.r00_sqlcipher_reports.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           overwrite: false
           include-hidden-files: false
           name: sqlcipher-emulator-test-reports
-          path: tooling/sqlcipher-android-lab/build/outputs/androidTest-results/connected/
-          if-no-files-found: warn
+          path: ${{ runner.temp }}/r00-artifacts/sqlcipher-emulator-test-reports/
+          if-no-files-found: error
           retention-days: 7
 
   authority-postgres-lab:
