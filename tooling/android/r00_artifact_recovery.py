@@ -66,7 +66,9 @@ def reconcile(state, trusted_pin, trusted_generation, challenge, *, expected_con
         current = int(time.time()) if now is None else now
         raw, _ = persistent.read_current(root, trusted_pin, trusted_generation, current)
         # Fail closed on interrupted initialization or rotation residue; operator review.
-        require(set(p.name for p in root.iterdir()) == {persistent.CURRENT, persistent.LOCK, persistent.LEDGER},
+        entries = set(p.name for p in root.iterdir())
+        base = {persistent.CURRENT, persistent.LOCK, persistent.LEDGER}
+        require(entries in (base, base | {"recovery-policy.json", "recovery-audit"}),
                 "unexpected state entries; manual review required")
         marker = root / persistent.LEDGER / (challenge + ".json")
         status = marker_status(marker, challenge)

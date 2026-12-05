@@ -3,6 +3,7 @@ import copy
 import json
 import subprocess
 import unittest
+from r00_artifact_recovery_test_support import enroll
 import r00_artifact_persistent_registry_test as fixtures
 import r00_artifact_registry_witness as w
 import r00_artifact_signed_custody as s
@@ -17,6 +18,7 @@ class WitnessTests(unittest.TestCase):
         self.state = self.f.root / "witness-state"
         self.state.mkdir(mode=0o700)
         w.initialize(self.state, self.p.path, self.p.pin, now=self.now)
+        enroll(self.state, self.p.pin, 1, now=self.now)
         self.private = self.f.root / "witness.pem"
         self.public = self.f.root / "witness.der"
         self.f.openssl("genpkey", "-algorithm", "ED25519", "-out", str(self.private))

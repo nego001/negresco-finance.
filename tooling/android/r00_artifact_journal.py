@@ -11,6 +11,7 @@ import r00_artifact_trust_registry as registry
 import r00_artifact_persistent_registry as p
 import r00_artifact_recovery as recovery
 import r00_artifact_recovery_authority as authority
+import r00_artifact_recovery_policy as enrollment
 
 MAX_JOURNAL = 4096
 
@@ -87,7 +88,7 @@ def reconcile(state, trusted_pin, trusted_generation, *, expected_consumed=False
     require(type(expected_consumed) is bool, "explicit boolean recovery decision required")
     with p.locked(state, allow_pending=True) as root:
         path = root / p.JOURNAL
-        require(set(x.name for x in root.iterdir()) == {p.CURRENT, p.LOCK, p.LEDGER, p.JOURNAL},
+        require(set(x.name for x in root.iterdir()) == {p.CURRENT, p.LOCK, p.LEDGER, p.JOURNAL, enrollment.POLICY, enrollment.AUDIT},
                 "unexpected state entries require manual review")
         recovery.sync_existing(path, MAX_JOURNAL)
         raw = custody.read_bounded(path, MAX_JOURNAL)
@@ -98,6 +99,7 @@ def reconcile(state, trusted_pin, trusted_generation, *, expected_consumed=False
         _, registry_doc = p.read_current(root, trusted_pin, trusted_generation, current)
         require(all(k["keySha256"] != trusted_authority_pin for k in registry_doc["keys"]),
                 "custody key cannot authorize recovery")
+        policy_raw = enrollment.authorize(root, state_id, trusted_authority_pin)
         authority.verify(permit, signature, public_der, trusted_authority_pin, state_id, challenge,
                          raw, trusted_pin, trusted_generation, expected_consumed, current)
         custody.checked_digest(doc.get("transactionId"))
@@ -130,9 +132,11 @@ def reconcile(state, trusted_pin, trusted_generation, *, expected_consumed=False
             require(custody.read_bounded(marker, p.MAX_RECEIPT) == actual, "receipt changed")
         authority.verify(permit, signature, public_der, trusted_authority_pin, state_id, challenge,
                          raw, trusted_pin, trusted_generation, expected_consumed, final)
+        require(enrollment.authorize(root, state_id, trusted_authority_pin) == policy_raw, "recovery policy changed")
+        audit_sha = enrollment.record(root, doc["transactionId"], policy_raw, raw, permit, signature, public_der, outcome)
         finish(root)
         return dict(scope="R00_JOURNAL_RECONCILIATION_ONLY", outcome=outcome, registrySha256=trusted_pin,
                     registryGeneration=trusted_generation, recoveryPermitSha256=signed.sha(permit),
-                    recoveryAuthoritySha256=trusted_authority_pin, recoverySignatureVerified=True,
+                    recoveryAuthoritySha256=trusted_authority_pin, recoverySignatureVerified=True, recoveryAuditSha256=audit_sha,
                     challengeReusable=False, receiptAuthenticated=False,
                     releaseAuthorization=False, decision="HOLD")

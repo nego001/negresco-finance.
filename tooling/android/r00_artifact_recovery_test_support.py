@@ -7,20 +7,32 @@ from pathlib import Path
 
 import r00_artifact_journal as j
 import r00_artifact_recovery_authority as a
+import r00_artifact_recovery_policy as enrollment
+
+
+def openssl(*args):
+    subprocess.run([j.signed.OPENSSL, *args], check=True, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, timeout=15)
+
+
+def enroll(state, pin, generation, *, now):
+    root = state.parent / (state.name + '-test-authority')
+    root.mkdir(mode=0o700)
+    key, der = root / 'key.pem', root / 'key.der'
+    openssl('genpkey', '-algorithm', 'ED25519', '-out', str(key))
+    openssl('pkey', '-in', str(key), '-pubout', '-outform', 'DER', '-out', str(der))
+    enrollment.provision(state, pin, generation, secrets.token_hex(32), j.signed.sha(der.read_bytes()), now=now)
 
 
 def permit_args(state, pin, generation, *, expected_consumed=False, now, **changes):
     raw = j.custody.read_bounded(state / j.p.JOURNAL, j.MAX_JOURNAL)
+    _, policy = enrollment.read_policy(state)
+    root = state.parent / (state.name + '-test-authority')
+    key, der = root / 'key.pem', root / 'key.der'
     with tempfile.TemporaryDirectory() as temp:
-        root = Path(temp)
-        key, der, message, sig = [root / n for n in ('key.pem', 'key.der', 'message', 'sig')]
-        def openssl(*args):
-            subprocess.run([j.signed.OPENSSL, *args], check=True, stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, timeout=15)
-        openssl('genpkey', '-algorithm', 'ED25519', '-out', str(key))
-        openssl('pkey', '-in', str(key), '-pubout', '-outform', 'DER', '-out', str(der))
+        message, sig = Path(temp) / 'message', Path(temp) / 'sig'
         public = der.read_bytes()
-        key_pin, state_id, challenge = j.signed.sha(public), secrets.token_hex(32), secrets.token_hex(32)
+        key_pin, state_id, challenge = j.signed.sha(public), policy['stateId'], secrets.token_hex(32)
         doc = dict(version=1, scope='R00_RECOVERY_PERMIT_ONLY', repository=j.custody.REPOSITORY,
                    stateId=state_id, journalSha256=j.signed.sha(raw), registrySha256=pin,
                    generation=generation, expectedConsumed=expected_consumed, challenge=challenge,

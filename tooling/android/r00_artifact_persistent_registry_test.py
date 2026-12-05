@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import unittest
+from r00_artifact_recovery_test_support import enroll
 import r00_artifact_signed_custody_test as fixtures
 import r00_artifact_persistent_registry as p
 import r00_artifact_signed_custody as s
@@ -28,6 +29,7 @@ class PersistentRegistryTests(unittest.TestCase):
         self.pin = s.sha(self.raw)
         self.path.write_bytes(self.raw)
         p.bootstrap(self.state, self.path, self.pin, now=self.now)
+        enroll(self.state, self.pin, 1, now=self.now)
 
     @staticmethod
     def encode(doc):
