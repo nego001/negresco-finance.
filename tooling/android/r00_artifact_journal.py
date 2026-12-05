@@ -50,7 +50,8 @@ def commit_receipt(root, challenge, receipt):
     require(receipt.get("challenge") == challenge and receipt.get("releaseAuthorization") is False
             and receipt.get("decision") == "HOLD", "invalid receipt intent")
     pin = checkpoint(receipt["registrySha256"], receipt["registryGeneration"])
-    require(not os.path.lexists(root / p.LEDGER / (challenge + ".json")), "challenge consumed")
+    if os.path.lexists(root / p.LEDGER / (challenge + ".json")):
+        raise FileExistsError("challenge consumed")
     raw = encode(receipt)
     require(len(raw) <= p.MAX_RECEIPT, "receipt limit")
     begin(root, dict(version=1, operation="RECEIPT", current=pin, challenge=challenge,
@@ -60,7 +61,7 @@ def commit_receipt(root, challenge, receipt):
 
 
 def rotate(state, previous_pin, previous_generation, successor, successor_pin, *, now=None):
-    """Journaled rotation API. Legacy rotation is not journaled."""
+    """Shared journaled rotation API for persistent and witness state."""
     old_cp = checkpoint(previous_pin, previous_generation)
     raw = custody.read_bounded(successor, registry.MAX_REGISTRY)
     with p.locked(state) as root:

@@ -9,6 +9,7 @@ from unittest.mock import patch
 import r00_artifact_persistent_registry_test as fixtures
 import r00_artifact_persistent_registry as p
 import r00_artifact_signed_custody as s
+import r00_artifact_journal as j
 
 
 def worker(send, ready, start, operation):
@@ -137,11 +138,20 @@ class ConcurrencyTests(unittest.TestCase):
                 self.f.rotate(path, pin)
         self.assertEqual((self.f.state / p.CURRENT).read_bytes(), self.f.raw)
         self.assertEqual(list(self.f.state.glob(".registry-*")), [])
+        self.assertTrue((self.f.state / p.JOURNAL).exists())
+        with self.assertRaises(ValueError):
+            self.f.authenticate()
+        j.reconcile(self.f.state, self.f.pin, 1, now=self.f.now)
         self.assertEqual(self.f.authenticate()["registryGeneration"], 1)
 
     def test_directory_sync_failure_after_replace_requires_reconciliation(self):
         path, pin = self.f.successor()
-        with patch.object(p, "sync_directory", side_effect=OSError(errno.EIO, "injected")):
+        real_sync = p.sync_directory
+        def fail_after_replace(root):
+            if s.sha((root / p.CURRENT).read_bytes()) == pin:
+                raise OSError(errno.EIO, "injected after replace")
+            return real_sync(root)
+        with patch.object(p, "sync_directory", side_effect=fail_after_replace):
             with self.assertRaises(OSError):
                 self.f.rotate(path, pin)
         self.assertEqual(s.sha((self.f.state / p.CURRENT).read_bytes()), pin)
@@ -152,11 +162,16 @@ class ConcurrencyTests(unittest.TestCase):
         self.assertEqual(list(self.ledger.iterdir()), [])
 
     def test_receipt_fsync_failure_consumes_challenge(self):
-        with patch.object(s.os, "fsync", side_effect=OSError(errno.EIO, "injected")):
+        real_consume = s.consume_challenge
+        def fail_receipt(*args):
+            with patch.object(s.os, "fsync", side_effect=OSError(errno.EIO, "injected")):
+                return real_consume(*args)
+        with patch.object(s, "consume_challenge", side_effect=fail_receipt):
             with self.assertRaises(OSError):
                 self.f.authenticate()
         self.assertTrue(self.marker.exists())
-        with self.assertRaises(FileExistsError):
+        self.assertTrue((self.f.state / p.JOURNAL).exists())
+        with self.assertRaises(ValueError):
             self.f.authenticate()
 
     def test_failure_before_exclusive_marker_allows_retry(self):

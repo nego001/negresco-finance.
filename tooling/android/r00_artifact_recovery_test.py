@@ -9,6 +9,7 @@ import r00_artifact_persistent_registry_test as fixtures
 import r00_artifact_recovery as r
 import r00_artifact_persistent_registry as p
 import r00_artifact_signed_custody as s
+import r00_artifact_journal as j
 
 
 class RecoveryTests(unittest.TestCase):
@@ -54,12 +55,17 @@ class RecoveryTests(unittest.TestCase):
     def test_crash_after_registry_replace(self):
         path, pin = self.f.successor()
         def operation():
-            with patch.object(p, "sync_directory", side_effect=lambda *_: os._exit(73)):
+            real_sync = p.sync_directory
+            def crash_after_replace(root):
+                if s.sha((root / p.CURRENT).read_bytes()) == pin:
+                    os._exit(73)
+                return real_sync(root)
+            with patch.object(p, "sync_directory", side_effect=crash_after_replace):
                 self.f.rotate(path, pin)
         self.crash(operation)
         with self.assertRaises(ValueError):
             self.recover()
-        self.assertEqual(self.recover(pin, 2)["registryGeneration"], 2)
+        self.assertEqual(j.reconcile(self.f.state, pin, 2, now=self.f.now)["registryGeneration"], 2)
         with self.assertRaises(ValueError):
             self.f.authenticate(pin, 2)
 

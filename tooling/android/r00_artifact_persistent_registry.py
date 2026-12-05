@@ -103,20 +103,9 @@ def bootstrap(state, initial_registry, trusted_pin, *, now=None):
     return {"generation": 1, "registrySha256": trusted_pin, "releaseAuthorization": False}
 
 def rotate(state, previous_pin, previous_generation, successor, successor_pin, *, now=None):
-    """A separately trusted successor pin and exact prior checkpoint are mandatory."""
-    current = int(time.time()) if now is None else now
-    raw = custody.read_bounded(successor, registry.MAX_REGISTRY)
-    with locked(state) as root:
-        private_directory(root / LEDGER)
-        old = custody.read_bounded(root / CURRENT, registry.MAX_REGISTRY)
-        require(type(previous_generation) is int and previous_generation >= 1, "invalid prior generation")
-        # verify_rotation validates historical snapshot at its issuance, including
-        # its pin, and allows a valid successor after expiration of the prior one.
-        doc = registry.verify_rotation(old, previous_pin, raw, successor_pin, current)
-        require(doc["generation"] == previous_generation + 1, "prior checkpoint mismatch")
-        persist(root, raw)
-        return {"generation": doc["generation"], "registrySha256": successor_pin,
-                "releaseAuthorization": False}
+    """All persistent rotations use the same journaled transaction path."""
+    import r00_artifact_journal as journal
+    return journal.rotate(state, previous_pin, previous_generation, successor, successor_pin, now=now)
 
 def authenticate(state, checkpoint_pin, checkpoint_generation, archive, anchor,
                  envelope, signature, public_key, expected, challenge, *, now=None):
@@ -147,5 +136,6 @@ def authenticate(state, checkpoint_pin, checkpoint_generation, archive, anchor,
             "githubProvenanceVerified": False, "externalRollbackWitnessVerified": False,
             "releaseAuthorization": False, "decision": "HOLD"
         }
-        signed.consume_challenge(root / LEDGER, challenge, receipt)
+        import r00_artifact_journal as journal
+        journal.commit_receipt(root, challenge, receipt)
         return receipt
