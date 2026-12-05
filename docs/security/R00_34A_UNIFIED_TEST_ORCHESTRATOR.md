@@ -1,0 +1,11 @@
+# R00.34A — Unified offline test orchestrator
+
+Reference b2772b0054bf13786ba44b5f9b8102e19c95d146. Preserve the original historical runner. New suite_v2 pins 43 Python source/test/support blobs via a SHA-256-pinned manifest generated from the reference Git tree. 22 module-local test inventories, 315 expected IDs, duplicate ID rejection, per-module JSON results and fail-closed exit. Snapshot mode verifies exact matching prefixed file inventory and Git blob hashes, copies only verified files into a temporary directory; Git mode verifies commit and tree entries and copies pinned objects. No working-tree imports in child. Isolated Python flags, stripped environment, 180-second timeout, Python audit hook blocks socket operations and non-OpenSSL subprocess/posix_spawn; NOT an OS security sandbox. Parent Git mode still depends on local repository configuration and availability.
+
+Actual execution in /tmp/r00-34a with /tmp/r00-33l-lab snapshot, Python 3.13.5. Initial run failed because Python 3.13 uses os.posix_spawn for OpenSSL. Corrected hook to allow exact /usr/bin/openssl and reran: real 15.751s, JSON passed=true, uniqueTests=315, verifiedBlobs=43, zero failures/errors/skips/expected failures/unexpected successes. Six additional manual rejection probes: modified blob, missing blob, extra prefixed Python file, symlink, tampered pin manifest, unavailable Git commit; all returned 1 and passed=false. These six are manual probes, not included in the 315 unittest count. Positive Git-object mode NOT executed (local full checkout unavailable); snapshot mode is the verified mode. No CI workflow activation, release or build. Structured successful report preserved in this commit; exact blob match required before updating branch. Failure reports currently only return a generic blocked result. Next: permanent runner regression tests, positive Git-object execution on actual checkout and inactive workflow structural contract validation. HOLD.
+
+Usage on an actual checkout (not yet positive-tested):
+python3 -I -B tooling/android/r00_artifact_suite_v2.py git /absolute/repository
+
+Verified snapshot usage:
+python3 -I -B tooling/android/r00_artifact_suite_v2.py snapshot /absolute/verified-source-copy
