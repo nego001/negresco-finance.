@@ -34,16 +34,27 @@
     {
       "name": "actions/setup-java",
       "repo": "actions/setup-java",
-      "ref": "v4",
-      "sha": "cf277c60eb25467037889841efdb72551f06f6c3",
+      "ref": "v5",
+      "sha": "b6effb05e454b25005698d916606bdc6ffcbf961",
       "metadataPath": "action.yml",
-      "metadataBlob": "1d72ba088efaf1889aa8f508725f43524fd8ffca",
-      "runtime": "node20",
+      "metadataBlob": "396e53c708fa14eaf6f45eaa50e8ae499c1aa498",
+      "runtime": "node24",
       "githubCommitSignatureVerified": true,
       "reviewStatus": "PENDING",
       "blockers": [
-        "v4 deprecated; assess v5 before activation"
-      ]
+        "runner >=2.327.1 required; actual runner not verified",
+        "download signature verification not equivalent to validating cached JDK",
+        "bundled JavaScript and dependency chain pending"
+      ],
+      "predecessor": {
+        "ref": "v4",
+        "sha": "cf277c60eb25467037889841efdb72551f06f6c3",
+        "metadataBlob": "1d72ba088efaf1889aa8f508725f43524fd8ffca",
+        "runtime": "node20",
+        "blockers": [
+          "v4 deprecated; assess v5 before activation"
+        ]
+      }
     },
     {
       "name": "gradle/actions/setup-gradle",
@@ -99,5 +110,13 @@
       "total": 2,
       "previous": "19c01cda6b2ebefc4094a7f9255d6bf66ba6b1ba"
     }
+  },
+  "modernization": {
+    "base": "8005780567f1126ae75a983cb408d59fb6120f55",
+    "javaSteps": 8,
+    "gradleSteps": 8,
+    "artifactSteps": 6,
+    "status": "INERT_ONLY",
+    "setupJavaV6Observed": "d1374f8ac74474200d16ef8ecee22c7ae7a51880"
   }
 }
