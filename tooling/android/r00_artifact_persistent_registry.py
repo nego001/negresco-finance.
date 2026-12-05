@@ -16,6 +16,7 @@ import r00_artifact_trust_registry as registry
 CURRENT = "current-registry.json"
 LOCK = "registry.lock"
 LEDGER = "consumed"
+JOURNAL = "pending-transaction.json"
 MAX_RECEIPT = 64 * 1024
 
 def require(ok, reason):
@@ -30,7 +31,7 @@ def private_directory(path):
     return root
 
 @contextmanager
-def locked(state, *, initialize=False):
+def locked(state, *, initialize=False, allow_pending=False):
     root = private_directory(state)
     flags = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK
     if initialize:
@@ -45,6 +46,8 @@ def locked(state, *, initialize=False):
         current = (root / LOCK).lstat()
         require((current.st_dev, current.st_ino) == (info.st_dev, info.st_ino),
                 "state lock replaced")
+        require(allow_pending or not os.path.lexists(root / JOURNAL),
+                "pending transaction requires reconciliation")
         yield root
     finally:
         os.close(fd)

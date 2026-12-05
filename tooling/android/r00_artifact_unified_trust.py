@@ -8,6 +8,7 @@ import r00_artifact_trust_registry as registry
 import r00_artifact_persistent_registry as persistent
 import r00_artifact_registry_witness as witness
 import r00_artifact_github_collector as collector
+import r00_artifact_journal as journal
 
 def require(ok, reason):
     if not ok:
@@ -98,5 +99,5 @@ def verify(state, archive, anchor, envelope, signature, custody_public_key, expe
             "releaseAuthorization": False, "decision": "HOLD"
         }
         # Persist the COMPLETE receipt, not an intermediate component result.
-        signed.consume_challenge(root / persistent.LEDGER, custody_challenge, receipt)
+        journal.commit_receipt(root, custody_challenge, receipt)
         return receipt
