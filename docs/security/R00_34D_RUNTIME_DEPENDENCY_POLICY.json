@@ -1,0 +1,36 @@
+{
+  "referenceCommit": "687e80bfe13fe94b7a42935b939eb5dd094bd5f4",
+  "sourcePaths": {
+    "ci": "tooling/android/fixtures/r00-supply-chain/ci.candidate.yml.txt",
+    "mobile": "tooling/android/fixtures/r00-supply-chain/mobile-check.candidate.yml.txt",
+    "lock": "apps/mobile/package-lock.json",
+    "manifest": "apps/mobile/package.json",
+    "installer": "tooling/android/guardiao_ci_locked_install_m148.mjs",
+    "spike": "tooling/native-lock-spike/build.gradle.kts",
+    "native": "tooling/native-lock-android-lab/build.gradle.kts",
+    "sqlcipher": "tooling/sqlcipher-android-lab/build.gradle.kts",
+    "expo": "apps/mobile/modules/negresco-finance-security/android/build.gradle"
+  },
+  "sourcePins": {
+    "ci": "b5c6cb082d417e56564389fc0b54bfc43a1e4f5f",
+    "mobile": "ed4b20587cfe8767e719800173176bf95707daa0",
+    "lock": "3ecd2e62032db0e8724ab3d5aa117e08b922ad4c",
+    "manifest": "32e759b821ed326ea034e1f07ce20788f74fb9b7",
+    "installer": "b62cdb515fc9212420dd0c3523be1f20adabec58",
+    "spike": "ca2b9c1c031063b315e2e448d8b76e53ae14361c",
+    "native": "b872898305eadb81526f4313d509ff3208954741",
+    "sqlcipher": "82e437c77cc24338046bdd957f8ecd8e5bb9a385",
+    "expo": "e99024f4b7de662274d560ee82685f09f7f87bc6"
+  },
+  "gradleBinarySha256": {
+    "8.10.2": "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26",
+    "8.11.1": "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6"
+  },
+  "gradleReference": "https://gradle.org/release-checksums/",
+  "expectedLockEntries": 762,
+  "expectedNodeSetups": 4,
+  "expectedJavaSetups": 8,
+  "expectedGradleSetups": 8,
+  "releaseAuthorization": false,
+  "decision": "HOLD"
+}
