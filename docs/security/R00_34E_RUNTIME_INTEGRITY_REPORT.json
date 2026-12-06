@@ -1,0 +1,22 @@
+{
+  "referenceCommit": "e45def678f755911ba6823ac87e43de5126a1af4",
+  "unitTests": {
+    "passed": 11,
+    "total": 11,
+    "mode": "local-linux-synthetic",
+    "propertyMutationSubcases": 11
+  },
+  "testedBlobs": {
+    "engine": "9c89bb2b5fcd8c750dd2af129f7720a67255ac5c",
+    "tests": "bedb29d575b4805e8276dc0ff650fbc0be256a6f"
+  },
+  "officialReferencesConfirmed": 4,
+  "realBinaryChecks": {
+    "passed": 0,
+    "total": 4
+  },
+  "liveCI": "NOT_RUN",
+  "executionAuthorized": false,
+  "releaseAuthorization": false,
+  "decision": "HOLD"
+}
