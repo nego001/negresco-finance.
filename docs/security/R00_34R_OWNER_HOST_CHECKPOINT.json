@@ -100,7 +100,7 @@
     "scope": "isolated process assertions only; not artifact transfer"
   },
   "readOnlyMount": {
-    "status": "FAIL_OWNER_REPORTED",
+    "status": "PASS_OWNER_REPORTED",
     "attempts": [
       {
         "referenceCommit": "c675a283bbe07abcdd0246a3f57c05b41595b36e",
@@ -113,9 +113,38 @@
         "stage": "mount or remount not distinguished by previous logging",
         "receiverRead": "NOT_REPORTED",
         "writeErrno": "NOT_REPORTED"
+      },
+      {
+        "referenceCommit": "a2c658bd2560e3f38aa8141631e80854fa59b359",
+        "exit": 0,
+        "output": [
+          "NAMESPACES_AND_MAPS=PASS",
+          "MOUNT_CREATE=START",
+          "MOUNT_CREATE=PASS",
+          "MOUNT_REMOUNT=START",
+          "MOUNT_REMOUNT=PASS",
+          "TMPFS_SUPERBLOCK_RO=PASS",
+          "MOUNT_FLAGS=RO,NOSUID,NODEV,NOEXEC",
+          "RECEIVER_READ=PASS",
+          "RECEIVER_WRITE=EROFS",
+          "FIXTURE_UNCHANGED=PASS",
+          "CLEANUP=PASS",
+          "READONLY_EXIT=0"
+        ],
+        "scope": "synthetic fixture on owner physical host only",
+        "flags": [
+          "ro",
+          "nosuid",
+          "nodev",
+          "noexec"
+        ],
+        "superblockReadOnly": true,
+        "writeErrno": "EROFS",
+        "fixtureUnchanged": true,
+        "cleanup": true
       }
     ],
-    "correction": "Explicit namespace-local uid/gid on creation; disable inherited mount options on creation and remount; explicit source and target; verify VFS flags and tmpfs superblock read-only; stage markers. Physical retry pending."
+    "correction": "Explicit namespace-local uid/gid on creation; disable inherited mount options on creation and remount; explicit source and target; verify VFS flags and tmpfs superblock read-only; stage markers. Physical retry passed according to owner output."
   },
   "officialBytesOnOwnerHost": "NOT_RUN",
   "integratedJarTransfer": {
@@ -127,7 +156,7 @@
     "total": 4,
     "run": 47967094981
   },
-  "nextAction": "Retry R00.34R private tmpfs after explicit options correction; require exact maps, all flags, superblock ro, receiver read, EROFS, unchanged bytes, cleanup and zero exit",
+  "nextAction": "Download four historically pinned official Gradle artifacts into a fresh private directory on owner host, run offline byte gate only, retain verified files for later integrated transfer; no extraction or execution.",
   "executionAuthorized": false,
   "releaseAuthorization": false,
   "production": "HOLD",
