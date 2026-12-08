@@ -1,0 +1,14 @@
+# R00.34L — Authenticated manifest and integrated fixed-input pipeline
+
+Base 58f4674e71205f52b480de2f95146fbe6dd81c44. Local Linux 6.18.64, Python 3.13.5, OpenSSL 3.5.5. Outer UID 0; disposable user/mount/network namespace with UID/GID range 0:0:65535 and private mount propagation. Exact tested source blob 796bbd55d27cf2f25fae4e7f591038310820383a; prior module blob 3c7bac433c2b486a40dbe839dc2aa6f79ddb21e2. 9/9 unittest methods passed, exit 0, 0.352 seconds.
+
+OpenSSL generates an ephemeral Ed25519 laboratory key; SHA-256 of the exact PEM public bytes is the test trust anchor supplied independently of the manifest. Verification bounds inputs, checks the trusted key hash, requires exact canonical manifest bytes (including scope and all existing pins) and verifies a 64-byte signature. Six negative signature/manifest/key tests rejected. The key is disposable, not a provisioned production trust root, and its private bytes are not committed. No key rotation, revocation, signing ceremony or externally authenticated release manifest.
+
+Integrated positive fixture: supervisor authenticates manifest, seals fixed input, copies from the same memfd to tmpfs, verifies size/hash, remounts ro/nosuid/nodev/noexec, transfers the descriptor via private Unix socket to fixed receiver UID/GID 65534. Receiver independently checks prior embedded pins, privileges and descriptors, then reads staged bytes, checks mount flags and receives EROFS on attempted write. Supervisor rechecks digest and unmounts; parent FD set unchanged. Timeout helper killed and reaped a separate fixed sleeping subprocess (return code -9); integrated timeout failure path not forced. No general subprocess-tree containment proof. Receiver does not independently authenticate manifest signature; supervisor does. No chroot/IPC/PID or seccomp integration. Trusted supervisor, interpreter, OpenSSL, module path and test namespace required. No runtime execution.
+
+Direct HTTPS download of official Wrapper JAR failed with curl exit 6 (DNS); alternate download tool also failed. R00.34F upstream connector verification remains historical evidence, not a real local transfer. Real Wrapper positive transfer and both ZIP checks remain pending. No new package dependency installed; OpenSSL CLI is an additional unqualified runtime prerequisite. No full regression or live CI.
+
+Reproduce only in a disposable trusted Linux environment with outer root, the specified mappings permitted, and the code accessible to UID 65534:
+unshare --user --map-users=0:0:65535 --map-groups=0:0:65535 --mount --net --fork --propagation private /usr/bin/python3 -I -B tooling/android/r00_authenticated_pipeline.py -v
+
+Next prioritize obtaining actual official bytes and qualifying the integrated path against them; provision an independently controlled signing trust root before any production authorization. R00 IN_PROGRESS; R01–R16 LOCKED; production HOLD.

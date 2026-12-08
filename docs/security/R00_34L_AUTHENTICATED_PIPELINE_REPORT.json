@@ -1,0 +1,53 @@
+{
+  "referenceCommit": "58f4674e71205f52b480de2f95146fbe6dd81c44",
+  "testedBlob": "796bbd55d27cf2f25fae4e7f591038310820383a",
+  "previousModuleBlob": "3c7bac433c2b486a40dbe839dc2aa6f79ddb21e2",
+  "kernel": "Linux 6.18.64",
+  "python": "3.13.5",
+  "openssl": "3.5.5",
+  "outerUid": 0,
+  "namespaceUidRange": "0:0:65535",
+  "tests": {
+    "passed": 9,
+    "total": 9,
+    "exitCode": 0,
+    "seconds": 0.352,
+    "methods": [
+      "test_forced_timeout_reaped",
+      "test_integrated_fixed_pipeline",
+      "test_manifest_modified",
+      "test_signature_length",
+      "test_signature_modified",
+      "test_substitute_key_and_signature",
+      "test_valid_signature",
+      "test_valid_signature_unexpected_manifest",
+      "test_wrong_key_anchor"
+    ]
+  },
+  "signature": {
+    "algorithm": "Ed25519",
+    "keyMode": "disposable test key",
+    "productionTrustAnchor": "NOT_PROVISIONED",
+    "keyLifecycle": "NOT_QUALIFIED"
+  },
+  "integration": {
+    "artifact": "synthetic lab-fixture",
+    "receiverUid": 65534,
+    "descriptorAudit": true,
+    "readOnly": true,
+    "writeErrno": "EROFS",
+    "parentFdSetPreserved": true
+  },
+  "timeout": {
+    "test": "fixed sleeping subprocess",
+    "returnCode": -9,
+    "integratedTimeoutPath": "NOT_FORCED"
+  },
+  "realJarTransfer": "BLOCKED_DNS",
+  "actualGradleZipChecks": "PENDING",
+  "fullRegression": "NOT_RUN",
+  "liveCI": "NOT_RUN",
+  "executionAuthorized": false,
+  "releaseAuthorization": false,
+  "decision": "HOLD"
+}
