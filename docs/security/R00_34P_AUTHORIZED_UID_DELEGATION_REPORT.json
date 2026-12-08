@@ -1,0 +1,65 @@
+{
+  "referenceCommit": "bcd5f0343e8b20f926c4edcf35e1a6d0feb05ba8",
+  "checkout": {
+    "ref": "v6",
+    "commit": "d23441a48e516b6c34aea4fa41551a30e30af803",
+    "declaredRuntime": "node24",
+    "signatureReportedVerified": true,
+    "hostedCheckoutStepsPassed": 3,
+    "hostedCheckoutStepsExecuted": 3,
+    "fullSourceReview": "NOT_RUN"
+  },
+  "delegation": {
+    "runner": {
+      "uid": {
+        "start": 165536,
+        "count": 65536
+      },
+      "gid": {
+        "start": 165536,
+        "count": 65536
+      }
+    },
+    "root": {
+      "uid": [],
+      "gid": []
+    },
+    "query": "getsubids",
+    "observedOnThreeRuns": true
+  },
+  "runs": [
+    {
+      "runId": 48058386301,
+      "jobId": 147449752475,
+      "commit": "6c5b4d3ce566bfc8c299f3fe17eae246575cd817",
+      "conclusion": "success",
+      "scope": "read-only diagnostic"
+    },
+    {
+      "runId": 48058519954,
+      "jobId": 147450204791,
+      "commit": "6a8d4d20a09e6115163ffb9b916e7ca7dbdcb219",
+      "conclusion": "failure",
+      "error": "newuidmap: uid range [165536-165537) -> [65534-65535) not allowed",
+      "cause": "legacy comma syntax reversed mapping order"
+    },
+    {
+      "runId": 48058654536,
+      "jobId": 147450666233,
+      "commit": "1754703642a5299d1b010d65067f4420984f74a5",
+      "conclusion": "failure",
+      "error": "unshare: cannot change root filesystem propagation: Permission denied",
+      "scope": "corrected rootless preflight; child assertions not reached"
+    }
+  ],
+  "workflowBlob": "ac31b9bfe99debf4a1661d9ce6d06622b636eb6f",
+  "namespaceMappingVerified": false,
+  "supplementaryGroupRemoval": "NOT_RUN",
+  "hostPolicyModified": false,
+  "officialByteChecks": "4/4 historical R00.34N and O, not rerun",
+  "realJarTransfer": "NOT_RUN",
+  "fullRegression": "NOT_RUN",
+  "executionAuthorized": false,
+  "releaseAuthorization": false,
+  "decision": "HOLD"
+}
