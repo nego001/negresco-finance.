@@ -146,7 +146,43 @@
     ],
     "correction": "Explicit namespace-local uid/gid on creation; disable inherited mount options on creation and remount; explicit source and target; verify VFS flags and tmpfs superblock read-only; stage markers. Physical retry passed according to owner output."
   },
-  "officialBytesOnOwnerHost": "NOT_RUN",
+  "officialBytesOnOwnerHost": {
+    "status": "PASS_OWNER_REPORTED",
+    "referenceCommit": "d6310045f61e90d0c2e81582ba8bbc031415e974",
+    "verifiedCount": 4,
+    "exit": 0,
+    "bytes": 273722666,
+    "stage": "/tmp/r00-owner-artifacts.x1R75NCb",
+    "artifacts": [
+      {
+        "name": "gradle-8.10.2-bin.zip",
+        "bytes": 136715430,
+        "sha256": "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26",
+        "passed": true
+      },
+      {
+        "name": "gradle-8.11.1-bin.zip",
+        "bytes": 136920070,
+        "sha256": "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6",
+        "passed": true
+      },
+      {
+        "name": "gradle-wrapper-8.10.2.jar",
+        "bytes": 43583,
+        "sha256": "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046",
+        "passed": true
+      },
+      {
+        "name": "gradle-wrapper-8.11.1.jar",
+        "bytes": 43583,
+        "sha256": "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046",
+        "passed": true
+      }
+    ],
+    "integratedJarChecks": {},
+    "executionAuthorized": false,
+    "releaseAuthorization": false
+  },
   "integratedJarTransfer": {
     "executed": 0,
     "total": 2
@@ -156,7 +192,7 @@
     "total": 4,
     "run": 47967094981
   },
-  "nextAction": "Download four historically pinned official Gradle artifacts into a fresh private directory on owner host, run offline byte gate only, retain verified files for later integrated transfer; no extraction or execution.",
+  "nextAction": "R00.34R integrated JAR transfer using explicitly qualified owner rootless map; review exact profile, private source staging, mount options and regression before execution.",
   "executionAuthorized": false,
   "releaseAuthorization": false,
   "production": "HOLD",
