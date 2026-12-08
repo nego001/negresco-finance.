@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 gate="$root/tooling/android/r00_real_artifact_gate.py"
-expected=98c0071a318e2c54bbc6f650c9edde80dbe3d99f
+expected=81041bb20efccc47f313c6fe0220b83dfefb7f7c
 test "$(git hash-object "$gate")" = "$expected" || { echo "GATE_BLOB_MISMATCH" >&2; exit 1; }
 stage=$(mktemp -d /tmp/r00-owner-artifacts.XXXXXXXX)
 ok=0

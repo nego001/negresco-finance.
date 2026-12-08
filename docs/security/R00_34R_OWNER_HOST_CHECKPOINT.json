@@ -184,16 +184,86 @@
     "releaseAuthorization": false
   },
   "integratedJarTransfer": {
-    "executed": 0,
+    "status": "PASS_OWNER_REPORTED",
+    "referenceCommit": "df515bd788e803c17d84d2d3dcb64cca32834b4b",
+    "executed": 2,
+    "passed": 2,
     "total": 2,
-    "status": "OWNER_ROOTLESS_ADAPTATION_IMPLEMENTED_NOT_RUN"
+    "exit": 0,
+    "stage": "/tmp/r00-owner-artifacts.x1R75NCb",
+    "byteChecks": [
+      {
+        "name": "gradle-8.10.2-bin.zip",
+        "bytes": 136715430,
+        "sha256": "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26",
+        "passed": true
+      },
+      {
+        "name": "gradle-8.11.1-bin.zip",
+        "bytes": 136920070,
+        "sha256": "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6",
+        "passed": true
+      },
+      {
+        "name": "gradle-wrapper-8.10.2.jar",
+        "bytes": 43583,
+        "sha256": "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046",
+        "passed": true
+      },
+      {
+        "name": "gradle-wrapper-8.11.1.jar",
+        "bytes": 43583,
+        "sha256": "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046",
+        "passed": true
+      }
+    ],
+    "verifiedCount": 4,
+    "privateCodeStage": true,
+    "distinctNamespaces": true,
+    "cleanup": true,
+    "integratedJarChecks": {
+      "gradle-wrapper-8.10.2": {
+        "passed": true,
+        "receiver": {
+          "artifact": "gradle-wrapper-8.10.2",
+          "decision": "HOLD",
+          "descriptorAudit": true,
+          "executionAuthorized": false,
+          "readOnly": true,
+          "releaseAuthorization": false,
+          "stagedDigest": "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046",
+          "uid": 65534,
+          "verified": true,
+          "writeErrno": "EROFS"
+        }
+      },
+      "gradle-wrapper-8.11.1": {
+        "passed": true,
+        "receiver": {
+          "artifact": "gradle-wrapper-8.11.1",
+          "decision": "HOLD",
+          "descriptorAudit": true,
+          "executionAuthorized": false,
+          "readOnly": true,
+          "releaseAuthorization": false,
+          "stagedDigest": "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046",
+          "uid": 65534,
+          "verified": true,
+          "writeErrno": "EROFS"
+        }
+      }
+    },
+    "executionAuthorized": false,
+    "releaseAuthorization": false,
+    "decision": "HOLD",
+    "scope": "owner-host test of exact historical JAR bytes, not execution, build, production trust, full sandbox certification, or app QA"
   },
   "historicalHostedOfficialBytes": {
     "passed": 4,
     "total": 4,
     "run": 47967094981
   },
-  "nextAction": "Run reviewed explicit owner-rootless integrated transfer script with previously verified stage; all four byte checks must pass again; two JAR receiver reports required; no execution or release authorization.",
+  "nextAction": "Run offline regression on changed profile and byte gate; reconcile R00 evidence and portability inventory after regression; no gate advancement.",
   "executionAuthorized": false,
   "releaseAuthorization": false,
   "production": "HOLD",
@@ -205,5 +275,14 @@
   "mobileTargets": [
     "Android"
   ],
-  "desktopStatus": "PLANNED"
+  "desktopStatus": "PLANNED",
+  "physicalQualification": {
+    "passed": 8,
+    "total": 8,
+    "status": "PASS_OWNER_REPORTED"
+  },
+  "regression": {
+    "status": "NOT_RUN",
+    "scope": "unprivileged contract checks, signature and timeout regressions; old VM full integration remains not rerun"
+  }
 }
