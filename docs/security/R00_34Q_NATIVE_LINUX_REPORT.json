@@ -1,0 +1,50 @@
+{
+  "referenceCommit": "229a8a511ff57830adef82a45557b6e210d74656",
+  "testedBlob": "bf54cfab1ffb4c2dbca004890eb9c281c2ac1a78",
+  "environment": {
+    "type": "local execution container, not user's CachyOS or VM",
+    "kernel": "6.18.64",
+    "utilLinux": "2.41.5",
+    "python": "3.13.5",
+    "outerUID": 0
+  },
+  "preflight": {
+    "exitCode": 0,
+    "checks": {
+      "bytesUnchanged": true,
+      "distinctNamespaces": true,
+      "exactMaps": true,
+      "privatePropagation": true,
+      "readOnlyMount": true,
+      "receiver": {
+        "capabilitiesZero": true,
+        "gid": 65534,
+        "groups": 0,
+        "noNewPrivs": true,
+        "uid": 65534,
+        "writeErrno": "EROFS"
+      }
+    }
+  },
+  "noAcknowledgement": {
+    "exitCode": 1,
+    "passed": false
+  },
+  "networkProbe": {
+    "curlExit": 6,
+    "url": "https://downloads.gradle.org/distributions/gradle-8.10.2-bin.zip"
+  },
+  "historicalOfficialBytes": {
+    "passed": 4,
+    "total": 4,
+    "runId": 47967094981
+  },
+  "nativeOfficialBytes": "NOT_RUN",
+  "nativeIntegratedJarTransfer": "NOT_RUN",
+  "fullRegression": "NOT_RUN",
+  "userMachine": "NOT_ACCESSED",
+  "liveCI": "NOT_RUN",
+  "executionAuthorized": false,
+  "releaseAuthorization": false,
+  "decision": "HOLD"
+}
