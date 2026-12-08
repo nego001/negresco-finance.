@@ -102,7 +102,7 @@ def pipeline(raw, signature, public, anchor, *, name='lab-fixture', data=previou
         raise ValueError('source bytes do not match embedded pin')
     if name != 'lab-fixture':
         # Additional fail-closed prerequisites for the new official-artifact path.
-        if os.geteuid() != 0 or Path('/proc/self/uid_map').read_text().split() != ['0', '0', '65535'] or Path('/proc/self/gid_map').read_text().split() != ['0', '0', '65535']:
+        if os.geteuid() != 0 or any(Path('/proc/self/' + key).read_text().split() != ['0', '0', '1', '65534', '65534', '1'] for key in ('uid_map', 'gid_map')):
             raise ValueError('expected laboratory user namespace mapping')
         if any(field.startswith('shared:') for line in Path('/proc/self/mountinfo').read_text().splitlines()
                for field in line.split(' - ', 1)[0].split()[6:]):
