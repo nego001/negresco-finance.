@@ -75,7 +75,30 @@
       "noNewPrivs": 0
     }
   },
-  "receiver": "NOT_RUN_OR_NOT_REPORTED",
+  "receiver": {
+    "status": "PASS_OWNER_REPORTED",
+    "referenceCommit": "2ee3e0e26d87e866c3ddd8233389c6632a2870f1",
+    "uid": [
+      65534,
+      65534,
+      65534
+    ],
+    "gid": [
+      65534,
+      65534,
+      65534
+    ],
+    "groups": [],
+    "capabilitiesZero": true,
+    "noNewPrivs": 1,
+    "exit": 0,
+    "output": [
+      "RECEIVER_IDENTITY=PASS",
+      "CAPABILITIES=ZERO; GROUPS=EMPTY; NO_NEW_PRIVS=1",
+      "RECEIVER_EXIT=0"
+    ],
+    "scope": "isolated process assertions only; not artifact transfer"
+  },
   "readOnlyMount": "NOT_RUN_ON_OWNER_HOST",
   "officialBytesOnOwnerHost": "NOT_RUN",
   "integratedJarTransfer": {
@@ -87,7 +110,7 @@
     "total": 4,
     "run": 47967094981
   },
-  "nextAction": "R00.34R receiver privilege drop; require exact UID/GID 65534, empty groups, all capability sets zero, NoNewPrivs=1, exit 0",
+  "nextAction": "R00.34R rootless owner-host private tmpfs read-only qualification; assert all four mount flags, receiver identity, fixture read, EROFS on attempted write, unchanged bytes and cleanup",
   "executionAuthorized": false,
   "releaseAuthorization": false,
   "production": "HOLD",
