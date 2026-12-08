@@ -94,24 +94,57 @@ def bounded_wait(child, seconds):
         raise
 
 
-def pipeline(raw, signature, public, anchor, *, name='lab-fixture', data=previous.FIXTURE):
+NAMESPACE_MAPS = {
+    'disposable-vm': ('0', '0', '65535'),
+    'owner-rootless': ('0', '1000', '1', '65534', '100000', '1'),
+}
+
+
+def require_namespace(profile):
+    if profile not in NAMESPACE_MAPS:
+        raise ValueError('unknown namespace profile')
+    expected = NAMESPACE_MAPS[profile]
+    if os.geteuid() != 0 or any(tuple(Path('/proc/self/' + k).read_text().split()) != expected
+                                 for k in ('uid_map', 'gid_map')):
+        raise ValueError('expected laboratory user namespace mapping')
+    if any(field.startswith(('shared:', 'master:'))
+           for line in Path('/proc/self/mountinfo').read_text().splitlines()
+           for field in line.split(' - ', 1)[0].split()[6:]):
+        raise ValueError('mount propagation not private')
+
+
+def verify_stage_mount(directory):
+    rows = [line.split(' - ', 1) for line in Path('/proc/self/mountinfo').read_text().splitlines()]
+    matches = [(a.split(), b.split()) for a, b in rows if a.split()[4] == directory]
+    if len(matches) != 1:
+        raise ValueError('expected exactly one staging mount')
+    left, right = matches[0]
+    if right[0] != 'tmpfs' or not {'ro', 'nosuid', 'nodev', 'noexec'} <= set(left[5].split(',')) or 'ro' not in right[2].split(','):
+        raise ValueError('staging superblock or mount flags')
+    if (os.stat(directory).st_uid, os.stat(directory).st_gid) != (0, 0):
+        raise ValueError('staging owner')
+
+
+def pipeline(raw, signature, public, anchor, *, name='lab-fixture', data=previous.FIXTURE,
+             namespace_profile='disposable-vm'):
     # Fixed receiver laboratory only. Run inside a disposable private mount namespace.
     verify_manifest(raw, signature, public, anchor)
     size, expected = previous.pin(name)
     if type(data) is not bytes or len(data) != size or hashlib.sha256(data).hexdigest() != expected:
         raise ValueError('source bytes do not match embedded pin')
-    if name != 'lab-fixture':
-        # Additional fail-closed prerequisites for the new official-artifact path.
-        if os.geteuid() != 0 or Path('/proc/self/uid_map').read_text().split() != ['0', '0', '65535'] or Path('/proc/self/gid_map').read_text().split() != ['0', '0', '65535']:
-            raise ValueError('expected laboratory user namespace mapping')
-        if any(field.startswith('shared:') for line in Path('/proc/self/mountinfo').read_text().splitlines()
-               for field in line.split(' - ', 1)[0].split()[6:]):
-            raise ValueError('shared mount propagation')
+    if namespace_profile not in NAMESPACE_MAPS:
+        raise ValueError('unknown namespace profile')
+    if name != 'lab-fixture' or namespace_profile == 'owner-rootless':
+        require_namespace(namespace_profile)
     fd = previous.sealed(data)
     try:
         with tempfile.TemporaryDirectory(prefix='r00-stage-') as d:
             # Parent directory is a private tmpfs mount; read access is needed by UID 65534.
-            command(['/usr/bin/mount', '-t', 'tmpfs', '-o', 'size=1m,mode=0755,nosuid,nodev,noexec', 'tmpfs', d])
+            if namespace_profile == 'owner-rootless':
+                command(['/usr/bin/mount', '--options-mode', 'ignore', '--options-source', 'disable',
+                         '-t', 'tmpfs', '-o', 'size=1m,mode=0755,uid=0,gid=0,nosuid,nodev,noexec', 'tmpfs', d])
+            else:
+                command(['/usr/bin/mount', '-t', 'tmpfs', '-o', 'size=1m,mode=0755,nosuid,nodev,noexec', 'tmpfs', d])
             try:
                 target = Path(d) / 'fixture'
                 data = os.pread(fd, size, 0)
@@ -120,7 +153,12 @@ def pipeline(raw, signature, public, anchor, *, name='lab-fixture', data=previou
                 with target.open('xb') as out:
                     out.write(data)
                 target.chmod(0o444)
-                command(['/usr/bin/mount', '-o', 'remount,ro,nosuid,nodev,noexec', d])
+                if namespace_profile == 'owner-rootless':
+                    command(['/usr/bin/mount', '--options-mode', 'ignore', '--options-source', 'disable',
+                             '-t', 'tmpfs', '-o', 'remount,ro,nosuid,nodev,noexec', 'tmpfs', d])
+                    verify_stage_mount(d)
+                else:
+                    command(['/usr/bin/mount', '-o', 'remount,ro,nosuid,nodev,noexec', d])
                 a, b = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
                 with a, b:
                     a.settimeout(1)

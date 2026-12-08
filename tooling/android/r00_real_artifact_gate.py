@@ -74,7 +74,11 @@ def main():
     parser.add_argument('directory', type=Path)
     parser.add_argument('--integrated', action='store_true',
                         help='run fixed receiver laboratory for verified JARs only; private namespace required')
+    parser.add_argument('--owner-rootless', action='store_true',
+                        help='explicit owner-host laboratory profile; requires integrated mode')
     args = parser.parse_args()
+    if args.owner_rootless and not args.integrated:
+        parser.error('--owner-rootless requires --integrated')
     report = {'executionAuthorized': False, 'releaseAuthorization': False, 'decision': 'HOLD'}
     try:
         results, jars = verify_all(args.directory)
@@ -82,10 +86,14 @@ def main():
         report['verifiedCount'] = sum(row['passed'] for row in results.values())
         report['integratedJarChecks'] = {}
         if args.integrated:
+            if args.owner_rootless and report['verifiedCount'] != len(PINS):
+                raise ValueError('owner integration requires all four verified artifacts')
             # Only the exact already verified bytes are passed to the prior fixed probe.
             sys.path.insert(0, str(Path(__file__).resolve().parent))
             import r00_authenticated_pipeline as pipeline
             import tempfile
+            if args.owner_rootless:
+                pipeline.require_namespace('owner-rootless')
             with tempfile.TemporaryDirectory(prefix='r00-m-key-') as keydir:
                 root = Path(keydir)
                 key, public = pipeline.generate_test_key(root)
@@ -99,7 +107,8 @@ def main():
                         report['integratedJarChecks'][name] = {'passed': False, 'reason': 'byte check failed'}
                         continue
                     try:
-                        row = pipeline.pipeline(raw, sig, public, anchor, name=name, data=jars[filename])
+                        row = pipeline.pipeline(raw, sig, public, anchor, name=name, data=jars[filename],
+                                                namespace_profile='owner-rootless' if args.owner_rootless else 'disposable-vm')
                         if not (row['verified'] and row['readOnly'] and row['descriptorAudit'] and
                                 row['writeErrno'] == 'EROFS' and row['uid'] == 65534 and
                                 not row['executionAuthorized'] and not row['releaseAuthorization']):

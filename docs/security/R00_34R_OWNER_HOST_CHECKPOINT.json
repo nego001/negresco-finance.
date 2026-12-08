@@ -185,14 +185,15 @@
   },
   "integratedJarTransfer": {
     "executed": 0,
-    "total": 2
+    "total": 2,
+    "status": "OWNER_ROOTLESS_ADAPTATION_IMPLEMENTED_NOT_RUN"
   },
   "historicalHostedOfficialBytes": {
     "passed": 4,
     "total": 4,
     "run": 47967094981
   },
-  "nextAction": "R00.34R integrated JAR transfer using explicitly qualified owner rootless map; review exact profile, private source staging, mount options and regression before execution.",
+  "nextAction": "Run reviewed explicit owner-rootless integrated transfer script with previously verified stage; all four byte checks must pass again; two JAR receiver reports required; no execution or release authorization.",
   "executionAuthorized": false,
   "releaseAuthorization": false,
   "production": "HOLD",
