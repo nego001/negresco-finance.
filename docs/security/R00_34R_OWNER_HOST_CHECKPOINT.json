@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-08",
+  "source": "owner-reported terminal output in ChatGPT conversation; not independently observed",
+  "referenceCommit": "95bf6f5e846132c5feba8c218f7b2b52dba4bce5",
+  "gate": "R00",
+  "substep": "R00.34R",
+  "host": {
+    "os": "CachyOS",
+    "kernel": "7.3.7-2-cachyos",
+    "utilLinux": "2.42.4",
+    "openssl": "4.1.1",
+    "python": "3.14.10",
+    "git": "2.56.1",
+    "curl": "8.23.0",
+    "lsm": [
+      "capability",
+      "landlock",
+      "lockdown",
+      "yama",
+      "bpf"
+    ],
+    "maxUserNamespaces": 47145,
+    "virtualizationReported": "none"
+  },
+  "basicNamespaceExit": 0,
+  "delegation": {
+    "uid": {
+      "start": 100000,
+      "count": 65536
+    },
+    "gid": {
+      "start": 100000,
+      "count": 65536
+    }
+  },
+  "mapping": {
+    "exit": 0,
+    "uid": [
+      [
+        0,
+        1000,
+        1
+      ],
+      [
+        65534,
+        100000,
+        1
+      ]
+    ],
+    "gid": [
+      [
+        0,
+        1000,
+        1
+      ],
+      [
+        65534,
+        100000,
+        1
+      ]
+    ],
+    "setgroups": "allow",
+    "supervisor": {
+      "uid": 0,
+      "gid": 0,
+      "groups": [
+        0,
+        65534
+      ],
+      "capInh": "0000000000000000",
+      "capPrm": "000001ffffffffff",
+      "capEff": "000001ffffffffff",
+      "capBnd": "000001ffffffffff",
+      "capAmb": "0000000000000000",
+      "noNewPrivs": 0
+    }
+  },
+  "receiver": "NOT_RUN_OR_NOT_REPORTED",
+  "readOnlyMount": "NOT_RUN_ON_OWNER_HOST",
+  "officialBytesOnOwnerHost": "NOT_RUN",
+  "integratedJarTransfer": {
+    "executed": 0,
+    "total": 2
+  },
+  "historicalHostedOfficialBytes": {
+    "passed": 4,
+    "total": 4,
+    "run": 47967094981
+  },
+  "nextAction": "R00.34R receiver privilege drop; require exact UID/GID 65534, empty groups, all capability sets zero, NoNewPrivs=1, exit 0",
+  "executionAuthorized": false,
+  "releaseAuthorization": false,
+  "production": "HOLD",
+  "desktopTargets": [
+    "Windows",
+    "Linux",
+    "macOS"
+  ],
+  "mobileTargets": [
+    "Android"
+  ],
+  "desktopStatus": "PLANNED"
+}

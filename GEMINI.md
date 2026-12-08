@@ -1,0 +1,3 @@
+# Negresco Finance — instructions for any AI agent
+
+Read [AGENTS.md](AGENTS.md) and [migration handoff](docs/AI_HANDOFF_2026_12_08.md) in full before taking action. The handoff is a checkpoint, not a replacement for the canonical audit state. Confirm branch and SHA, respect the R00–R16 gate order, and preserve production HOLD. Do not change application code or begin desktop implementation unless authorized by the active gate. Next recorded task: R00.34R receiver privilege drop on owner's CachyOS, pending actual output. Never fabricate tests. Keep evidence in the repository. This file contains no secrets and applies regardless of the AI tool used.
