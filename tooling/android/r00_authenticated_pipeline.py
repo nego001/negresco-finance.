@@ -94,12 +94,20 @@ def bounded_wait(child, seconds):
         raise
 
 
-def pipeline(raw, signature, public, anchor):
-    # Fixed fixture only. Run inside a disposable private mount namespace.
+def pipeline(raw, signature, public, anchor, *, name='lab-fixture', data=previous.FIXTURE):
+    # Fixed receiver laboratory only. Run inside a disposable private mount namespace.
     verify_manifest(raw, signature, public, anchor)
-    name = 'lab-fixture'
     size, expected = previous.pin(name)
-    fd = previous.sealed(previous.FIXTURE)
+    if type(data) is not bytes or len(data) != size or hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError('source bytes do not match embedded pin')
+    if name != 'lab-fixture':
+        # Additional fail-closed prerequisites for the new official-artifact path.
+        if os.geteuid() != 0 or Path('/proc/self/uid_map').read_text().split() != ['0', '0', '65535'] or Path('/proc/self/gid_map').read_text().split() != ['0', '0', '65535']:
+            raise ValueError('expected laboratory user namespace mapping')
+        if any(field.startswith('shared:') for line in Path('/proc/self/mountinfo').read_text().splitlines()
+               for field in line.split(' - ', 1)[0].split()[6:]):
+            raise ValueError('shared mount propagation')
+    fd = previous.sealed(data)
     try:
         with tempfile.TemporaryDirectory(prefix='r00-stage-') as d:
             # Parent directory is a private tmpfs mount; read access is needed by UID 65534.

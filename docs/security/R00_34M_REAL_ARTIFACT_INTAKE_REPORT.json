@@ -1,0 +1,39 @@
+{
+  "referenceCommit": "af8b8766bda19c5c874d9423e112400fb3070868",
+  "testedBlobs": {
+    "gate": "98c0071a318e2c54bbc6f650c9edde80dbe3d99f",
+    "tests": "eb06058e47d749d83326e5c0c0f2fe0b904ebc2a"
+  },
+  "candidatePipelineBlob": "966e8f0ea447f51d0e9061e7bd3a48693491d54d",
+  "offlineTests": {
+    "passed": 10,
+    "total": 10,
+    "seconds": 0.873,
+    "exitCode": 0,
+    "scope": "synthetic offline intake tests"
+  },
+  "realLocalByteChecks": {
+    "passed": 0,
+    "total": 4,
+    "reason": "DNS unavailable"
+  },
+  "networkProbes": {
+    "gradle8102ZipCurlExit": 6,
+    "gradle8111ZipCurlExit": 6,
+    "wrapper8102CurlExit": 6
+  },
+  "openssl": {
+    "version": "3.5.5",
+    "observedExecutableSha256": "dbf7f725b99b0a296400f4992d4912f6bf123360eda21e479a350da4d18ec7ea",
+    "rfc8032Test2ValidExit": 0,
+    "modifiedMessageExit": 1,
+    "provenance": "NOT_QUALIFIED"
+  },
+  "integratedPath": "IMPLEMENTED_NOT_TESTED",
+  "zipTransfer": "NOT_IMPLEMENTED",
+  "fullRegression": "NOT_RUN",
+  "liveCI": "NOT_RUN",
+  "executionAuthorized": false,
+  "releaseAuthorization": false,
+  "decision": "HOLD"
+}
