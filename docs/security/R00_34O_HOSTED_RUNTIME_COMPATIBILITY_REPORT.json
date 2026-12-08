@@ -1,0 +1,73 @@
+{
+  "referenceCommit": "b6065aa3d8894afa858640887fb1c46f521aa92e",
+  "lab": {
+    "branch": "lab/r00-34n-artifact-qualification",
+    "commit": "2c48805a737356b164dbfd285d2965045e15646d",
+    "workflowBlob": "6e632947d701db1a286a8a60f3f1a73932c0d5f3",
+    "candidatePipelineBlob": "126b10580cbb109cda2e12ac46fb7c911eaf56db"
+  },
+  "mapping": {
+    "previousCount": 65535,
+    "candidateCount": 2,
+    "uid": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        65534,
+        65534,
+        1
+      ]
+    ],
+    "gid": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        65534,
+        65534,
+        1
+      ]
+    ]
+  },
+  "localProbe": {
+    "kernel": "6.18.64",
+    "utilLinux": "2.41.5",
+    "exitCode": 0,
+    "exactMaps": true,
+    "receiverUID": 65534,
+    "receiverGID": 65534,
+    "capabilitiesZero": true,
+    "noNewPrivs": true,
+    "supplementaryGroupsEmpty": true,
+    "scope": "fixed identity probe only; not integrated artifact transfer"
+  },
+  "hosted": {
+    "runId": 47967557755,
+    "jobId": 147145076253,
+    "conclusion": "failure",
+    "utilLinux": "2.39.3",
+    "regression": {
+      "passed": 45,
+      "totalExecuted": 45
+    },
+    "officialArtifacts": {
+      "passed": 4,
+      "total": 4
+    },
+    "mapping": "REJECTED",
+    "error": "newuidmap: uid range [65534-65535) -> [65534-65535) not allowed",
+    "privilegeManifest": "NOT_RUN",
+    "authenticatedPipeline": "NOT_RUN",
+    "realJarTransfer": "NOT_RUN",
+    "checkoutNode24Qualification": "NOT_RUN"
+  },
+  "hostPolicyModified": false,
+  "executionAuthorized": false,
+  "releaseAuthorization": false,
+  "decision": "HOLD"
+}
