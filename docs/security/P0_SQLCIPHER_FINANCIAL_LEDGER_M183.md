@@ -1,5 +1,0 @@
-# M183 — disposable typed financial ledger
-
-M182 runtime 46212038301 confirmed 15/15 actual JNI tests, zero skips, 1978/1978 contracts and differential success. Mandatory CI final job still running when staging this commit.
-
-New isolated ledger wraps the existing native SQLCipher database and never exposes a raw database handle. Integer cents, fixed synthetic categories, bounded IDs, per-batch and total count limits, strict inserts, transactional rollback and explicit create/open. A legacy fixture is refused rather than silently migrated. Close revokes further calls on this instance, not a production biometric session. No Expo, app changes, production keys, real data or migration. Uses the same disposable fixture file and separate instrumented class. Six actual JNI cases cover exact totals after reopen, duplicate rollback, invalid input, close, wrong key and absent/legacy file refusal. Existing M182 workflow runs original 15 then new 6 in same disposable emulator with clean build/report directories; exact inventory enforced for each. No report upload. Target 1979 contracts. Staged commit only until prior CI finishes; actual execution pending.

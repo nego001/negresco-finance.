@@ -1,5 +1,0 @@
-# M220 — native dependency resolution evidence
-
-M217 authority-postgres-lab job 141564939752 failed before Kotlin/PostgreSQL assertions: Kotlin Gradle plugin 2.0.21 POM referenced a BOM missing from the Plugin Portal lookup. M220 explicitly searches Maven Central before the official Gradle Plugin Portal in the isolated JVM settings. Versions are unchanged. Existing bounded HTTP 429 retry remains unchanged; no assertion failures are suppressed. This correction awaits CI and does not retroactively change the failed run.
-
-The actual M164 native diagnostic module guard now optionally exports sorted resolved Maven coordinates for debugRuntimeClasspath and releaseRuntimeClasspath after all existing isolation checks pass. The CI retains this manifest in the existing Expo native compile job. The existing nine M166 synthetic graph scenarios now also verify exact positive inventory and no output on rejection. The module graph is not the entire APK graph, an SBOM, artifact digest inventory, vulnerability audit, or signed provenance. No new production libraries, release APK, permissions or publication.

@@ -1,9 +1,0 @@
-# R00.34C — Inert supply-chain hardening proposal
-
-Reference 58944dd516e8abcb5184bbdd6d28d01c4d84f223. Preserve both original candidate files and the previous structural runner. Add a separate inert candidate pair under r00-supply-chain; replace six CI and one mobile ubuntu-latest labels with ubuntu-24.04 (preserve existing emulator ubuntu-22.04 labels); explicitly disable three emulator jobs because their action commit remains unsigned and the PostgreSQL job pending a verified official registry digest. Remove PostgreSQL client's automatic APT fallback, require preinstalled psql. The unresolved postgres:16 tag remains ONLY in the explicitly disabled job, not claimed as pinned. No active workflow changes. Existing action references and job inventory unchanged.
-
-Executed 10 textual proposal checks and six mutation rejection probes using JavaScript in the connector execution environment; all passed. Queried each exact upstream action commit via GitHub API; six matched, five signature verification true, emulator unsigned. This is not independent source/dependency approval. Direct registry access from the container failed DNS, Docker Hub tag API unavailable through web; no digest fabricated. No complete checkout available in current container; no YAML parser run on exact candidate files, no actionlint, no Node runner or Python regression executed this turn. No CI dispatch or build.
-
-Official runner documentation: https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job
-Docker official image catalog: https://hub.docker.com/_/postgres/tags?name=16
-Versioned hosted runner labels remain mutable VM images; Node 22, Java 17, Android SDK downloads and emulator images, Gradle distribution and transitive dependency provenance remain open. Next: verified registry digest and YAML/actionlint qualification before consideration of any workflow activation. R00 IN_PROGRESS; production HOLD.
