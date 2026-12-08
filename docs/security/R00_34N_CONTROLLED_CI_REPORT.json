@@ -1,0 +1,75 @@
+{
+  "referenceCommit": "06bf93219730beacb1f8f9473c965023a5790f2d",
+  "lab": {
+    "branch": "lab/r00-34n-artifact-qualification",
+    "seed": "c26cac840eb377246578d3930f71593b8fda5149",
+    "commit": "b3d9d392c7e8be09425b036234ddbd828e52c130",
+    "workflowBlob": "bf6c697c576585f00443739dba67ebe9e03f5ea0",
+    "sourceFiles": 9,
+    "workflowFiles": 1,
+    "staticChecks": {
+      "passed": 17,
+      "total": 17
+    }
+  },
+  "runner": {
+    "runId": 47967094981,
+    "jobId": 147143549275,
+    "conclusion": "failure",
+    "utilLinux": "2.39.3",
+    "openssl": "3.0.13",
+    "checkoutCommit": "11d5960a326750d5838078e36cf38b85af677262",
+    "checkoutSignatureReportedVerified": true,
+    "checkoutRuntimeWarning": "Node.js 20 action forced to run on Node.js 24"
+  },
+  "regression": {
+    "passed": 54,
+    "totalExecuted": 54,
+    "suites": {
+      "runtimeIntegrity": 11,
+      "runtimeIsolation": 13,
+      "artifactTransfer": 11,
+      "privilegeManifest": 9,
+      "artifactIntake": 10
+    },
+    "authenticatedPipeline": "NOT_RUN",
+    "fullProject": "NOT_RUN"
+  },
+  "officialBytes": {
+    "passed": 4,
+    "total": 4,
+    "bytes": 273722666,
+    "artifacts": [
+      {
+        "name": "gradle-8.10.2-bin.zip",
+        "bytes": 136715430,
+        "sha256": "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26"
+      },
+      {
+        "name": "gradle-8.11.1-bin.zip",
+        "bytes": 136920070,
+        "sha256": "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6"
+      },
+      {
+        "name": "gradle-wrapper-8.10.2.jar",
+        "bytes": 43583,
+        "sha256": "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046"
+      },
+      {
+        "name": "gradle-wrapper-8.11.1.jar",
+        "bytes": 43583,
+        "sha256": "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046"
+      }
+    ]
+  },
+  "integratedJarTransfer": {
+    "passed": 0,
+    "total": 2,
+    "status": "NOT_RUN",
+    "blocker": "newuidmap: uid range [0-65535) -> [0-65535) not allowed"
+  },
+  "mainPreservedAt": "e17e62073d506b1beadb1da6a04f435cad5a67dd",
+  "executionAuthorized": false,
+  "releaseAuthorization": false,
+  "decision": "HOLD"
+}
