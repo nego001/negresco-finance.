@@ -37,12 +37,31 @@ cleanup() {
   exit "$rc"
 }
 trap cleanup EXIT
-/usr/bin/mount -t tmpfs -o size=1m,mode=0755,nosuid,nodev,noexec tmpfs "$d"
+echo "MOUNT_CREATE=START"
+/usr/bin/mount --options-mode ignore --options-source disable -t tmpfs -o size=1m,mode=0755,uid=0,gid=0,nosuid,nodev,noexec tmpfs "$d"
 mounted=1
+echo "MOUNT_CREATE=PASS"
 printf 'r00 owner read-only fixture\n' > "$d/fixture"
 # Synthetic file intentionally writable by DAC, so read-only mount is tested.
 chmod 0666 "$d/fixture"
- /usr/bin/mount -o remount,ro,nosuid,nodev,noexec "$d"
+echo "MOUNT_REMOUNT=START"
+# Explicit source and target: do not replay host-relative uid/gid from mountinfo.
+/usr/bin/mount --options-mode ignore --options-source disable -t tmpfs -o remount,ro,nosuid,nodev,noexec tmpfs "$d"
+echo "MOUNT_REMOUNT=PASS"
+/usr/bin/python3 -I -B - "$d" <<'MOUNT_CHECK'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+assert (p.stat().st_uid, p.stat().st_gid) == (0,0)
+rows = [line.split(" - ",1) for line in Path("/proc/self/mountinfo").read_text().splitlines()]
+matching = [(a.split(), b.split()) for a,b in rows if a.split()[4] == str(p)]
+assert len(matching) == 1
+left, right = matching[0]
+assert right[0] == "tmpfs"
+assert {"ro","nosuid","nodev","noexec"} <= set(left[5].split(","))
+assert "ro" in right[2].split(",")
+print("TMPFS_SUPERBLOCK_RO=PASS")
+MOUNT_CHECK
  /usr/bin/env -i PATH=/usr/bin:/bin LANG=C /usr/bin/setpriv \
   --reuid=65534 --regid=65534 --clear-groups \
   --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs \

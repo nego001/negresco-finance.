@@ -99,7 +99,24 @@
     ],
     "scope": "isolated process assertions only; not artifact transfer"
   },
-  "readOnlyMount": "NOT_RUN_ON_OWNER_HOST",
+  "readOnlyMount": {
+    "status": "FAIL_OWNER_REPORTED",
+    "attempts": [
+      {
+        "referenceCommit": "c675a283bbe07abcdd0246a3f57c05b41595b36e",
+        "exit": 32,
+        "output": [
+          "NAMESPACES_AND_MAPS=PASS",
+          "mount: /tmp/r00-owner-ro.mTJ870cY: fsconfig() falhou: tmpfs: Invalid uid '1000'.",
+          "READONLY_EXIT=32"
+        ],
+        "stage": "mount or remount not distinguished by previous logging",
+        "receiverRead": "NOT_REPORTED",
+        "writeErrno": "NOT_REPORTED"
+      }
+    ],
+    "correction": "Explicit namespace-local uid/gid on creation; disable inherited mount options on creation and remount; explicit source and target; verify VFS flags and tmpfs superblock read-only; stage markers. Physical retry pending."
+  },
   "officialBytesOnOwnerHost": "NOT_RUN",
   "integratedJarTransfer": {
     "executed": 0,
@@ -110,7 +127,7 @@
     "total": 4,
     "run": 47967094981
   },
-  "nextAction": "R00.34R rootless owner-host private tmpfs read-only qualification; assert all four mount flags, receiver identity, fixture read, EROFS on attempted write, unchanged bytes and cleanup",
+  "nextAction": "Retry R00.34R private tmpfs after explicit options correction; require exact maps, all flags, superblock ro, receiver read, EROFS, unchanged bytes, cleanup and zero exit",
   "executionAuthorized": false,
   "releaseAuthorization": false,
   "production": "HOLD",
