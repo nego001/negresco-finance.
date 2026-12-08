@@ -1,0 +1,43 @@
+{
+  "referenceCommit": "7e5235011431c13d4b804bdcb7de6527b7a635c7",
+  "testedBlob": "3c7bac433c2b486a40dbe839dc2aa6f79ddb21e2",
+  "kernel": "Linux 6.18.64",
+  "python": "3.13.5",
+  "outerUid": 0,
+  "testCommand": "/usr/bin/python3 -I -B /tmp/r00k/r00_privilege_manifest.py -v",
+  "tests": {
+    "passed": 9,
+    "total": 9,
+    "positive": 1,
+    "negativeMethods": 8,
+    "wrapperNegativeSubcases": 2,
+    "exitCode": 0,
+    "seconds": 2.124
+  },
+  "receiver": {
+    "uid": 65534,
+    "gid": 65534,
+    "allCapabilitySetsZero": true,
+    "noNewPrivs": true,
+    "supplementaryGroups": 0,
+    "descriptorAudit": true
+  },
+  "manifest": {
+    "entries": 3,
+    "actualOfficialArtifactsTransferred": 0,
+    "trust": "embedded constants in trusted source; not signed"
+  },
+  "timeouts": {
+    "receiveSeconds": 1,
+    "communicateSeconds": 4,
+    "receiveTimeoutTested": true,
+    "supervisorKillTimeoutTested": false
+  },
+  "rootless": "NOT_RUN",
+  "tmpfsIntegration": "NOT_RUN",
+  "actualGradleArchives": "NOT_RUN",
+  "liveCI": "NOT_RUN",
+  "executionAuthorized": false,
+  "releaseAuthorization": false,
+  "decision": "HOLD"
+}
