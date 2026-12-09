@@ -2,17 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readCiWorkflow, EXPECTED_CI_BLOBS} from './helpers/r00_ci_workflow_selector.mjs';
 
-test('R00 active CI firewall stays strictly deny-only while HOLD is active', () => {
+test('R00 active controlled CI matches qualified SHA-40 candidate with 4 unqualified jobs locked off', () => {
   const active = readCiWorkflow('active');
-  assert.match(active, /^name: R00 HOLD - ci$/m);
-  assert.match(active, /workflow_dispatch:/);
-  assert.match(active, /contents: read/);
-  assert.match(active, /exit 1/);
-  assert.doesNotMatch(active, /uses:|upload-artifact|contents:\s*write|secrets\./);
+  const candidate = readCiWorkflow('candidate');
+  assert.equal(active, candidate);
+  assert.match(active, /^on:\n  workflow_dispatch:/m);
+  assert.match(active, /^permissions:\n  contents: read$/m);
+  assert.equal((active.match(/^\s{4}if: \$\{\{ false \}\}$/gm) || []).length, 4, 'all 4 unqualified jobs (3 emulators + postgres) must remain locked off');
+  assert.doesNotMatch(active, /contents:\s*write|packages:\s*write|id-token:\s*write|secrets\.|gh release|eas update|assembleRelease/);
 });
 
-test('R00 historical and pinned candidate CI fixtures are distinct, immutable and read-only', () => {
-  assert.notEqual(EXPECTED_CI_BLOBS.active, EXPECTED_CI_BLOBS.historical);
+test('R00 historical and qualified candidate CI fixtures are distinct, immutable and read-only', () => {
+  assert.equal(EXPECTED_CI_BLOBS.active, EXPECTED_CI_BLOBS.candidate);
   assert.notEqual(EXPECTED_CI_BLOBS.historical, EXPECTED_CI_BLOBS.candidate);
   const historical = readCiWorkflow('historical');
   const candidate = readCiWorkflow('candidate');

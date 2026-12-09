@@ -1,0 +1,236 @@
+{
+  "date": "2026-12-08",
+  "gate": "R00",
+  "referenceCommit": "9df80a7caf7735cbc9fee59326c7175eea7301b5",
+  "actionsSupplyChainQualification": {
+    "totalActionsAudited": 6,
+    "qualifiedForControlledCi": 5,
+    "deniedAndLockedOff": 1,
+    "summary": [
+      {
+        "name": "actions/checkout",
+        "sha": "11d5960a326750d5838078e36cf38b85af677262",
+        "version": "4.3.0",
+        "runtime": "node20",
+        "signatureVerified": true,
+        "signatureReason": "valid",
+        "dependenciesCount": 6,
+        "dependencies": [
+          "@actions/core",
+          "@actions/exec",
+          "@actions/github",
+          "@actions/io",
+          "@actions/tool-cache",
+          "uuid"
+        ],
+        "entrypoints": {
+          "main": {
+            "path": "dist/index.js",
+            "bytes": 1362984,
+            "sha256": "ff743df9891fd49ffdf6e6bb11ad574bce26a13862ede59474201ef4c9ae029e"
+          },
+          "post": {
+            "path": "dist/index.js",
+            "bytes": 1362984,
+            "sha256": "ff743df9891fd49ffdf6e6bb11ad574bce26a13862ede59474201ef4c9ae029e"
+          }
+        },
+        "disposition": "QUALIFIED_FOR_CONTROLLED_CI",
+        "notes": "persist-credentials: false."
+      },
+      {
+        "name": "actions/setup-node",
+        "sha": "49933ea5288caeca8642d1e84afbd3f7d6820020",
+        "version": "4.0.0",
+        "runtime": "node20",
+        "signatureVerified": true,
+        "signatureReason": "valid",
+        "dependenciesCount": 10,
+        "dependencies": [
+          "@actions/cache",
+          "@actions/core",
+          "@actions/exec",
+          "@actions/github",
+          "@actions/glob",
+          "@actions/http-client",
+          "@actions/io",
+          "@actions/tool-cache",
+          "semver",
+          "uuid"
+        ],
+        "entrypoints": {
+          "main": {
+            "path": "dist/setup/index.js",
+            "bytes": 3932728,
+            "sha256": "1aa014a3691d373745d38a1380aaea96148f4f6c33ea3d7e5fc8b2d305e328c2"
+          },
+          "post": {
+            "path": "dist/cache-save/index.js",
+            "bytes": 3590848,
+            "sha256": "81f20db56a0d37f2d1d012a3ac63934ba7f76591057d233c71e810e87152ec80"
+          }
+        },
+        "disposition": "QUALIFIED_FOR_CONTROLLED_CI",
+        "notes": "no npm cache enabled."
+      },
+      {
+        "name": "actions/setup-java",
+        "sha": "b6effb05e454b25005698d916606bdc6ffcbf961",
+        "version": "5.6.0",
+        "runtime": "node24",
+        "signatureVerified": true,
+        "signatureReason": "valid",
+        "dependenciesCount": 9,
+        "dependencies": [
+          "@actions/cache",
+          "@actions/core",
+          "@actions/exec",
+          "@actions/glob",
+          "@actions/http-client",
+          "@actions/io",
+          "@actions/tool-cache",
+          "semver",
+          "xmlbuilder2"
+        ],
+        "entrypoints": {
+          "main": {
+            "path": "dist/setup/index.js",
+            "bytes": 4828366,
+            "sha256": "fb752b406a248f3b1d6b2a475fdaa3ab38fd790e3e32013bb1babe957e7d50b8"
+          },
+          "post": {
+            "path": "dist/cleanup/index.js",
+            "bytes": 3498320,
+            "sha256": "1d513ba303c4447d21471fcfaadefbe941fcf4c9db2b34a03cf6bbdd0738ad12"
+          }
+        },
+        "disposition": "QUALIFIED_FOR_CONTROLLED_CI",
+        "notes": "node24 runtime compatible with ubuntu-24.04; verify-signature: true; no package cache enabled; isolated settings-path in $RUNNER_TEMP; v6.3.0 available for future R03 evaluation."
+      },
+      {
+        "name": "actions/upload-artifact",
+        "sha": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+        "version": "4.6.2",
+        "runtime": "node20",
+        "signatureVerified": true,
+        "signatureReason": "valid",
+        "dependenciesCount": 6,
+        "dependencies": [
+          "@actions/artifact",
+          "@actions/core",
+          "@actions/github",
+          "@actions/glob",
+          "@actions/io",
+          "minimatch"
+        ],
+        "entrypoints": {
+          "main": {
+            "path": "dist/upload/index.js",
+            "bytes": 5051718,
+            "sha256": "0165b8a75330f3228f2c7a234b4ff8a107b9139c2b519147f4c8e9fe99b262d8"
+          }
+        },
+        "disposition": "QUALIFIED_FOR_CONTROLLED_CI",
+        "notes": "gated by r00_artifact_guard.py, overwrite: false, include-hidden-files: false, isolated $RUNNER_TEMP staging."
+      },
+      {
+        "name": "gradle/actions/setup-gradle",
+        "sha": "ed408507eac070d1f99cc633dbcf757c94c7933a",
+        "version": null,
+        "runtime": "node20",
+        "signatureVerified": true,
+        "signatureReason": "valid",
+        "dependenciesCount": null,
+        "dependencies": null,
+        "entrypoints": {
+          "main": {
+            "path": "dist/setup-gradle/main/index.js",
+            "bytes": 7347089,
+            "sha256": "3dd7f7e68121d05a4d91d7bca36470e443c847e43912ce7e1505fae80d2a8545"
+          },
+          "post": {
+            "path": "dist/setup-gradle/post/index.js",
+            "bytes": 7346648,
+            "sha256": "0d317e6f212e75a983a4771e37b875f7c3f11f78c891451f2f38c4143832fb40"
+          }
+        },
+        "disposition": "QUALIFIED_FOR_CONTROLLED_CI",
+        "notes": "cache-disabled: true, dependency-graph: disabled, build-scan-publish: false, validate-wrappers: true."
+      },
+      {
+        "name": "reactivecircus/android-emulator-runner",
+        "sha": "a421e43855164a8197daf9d8d40fe71c6996bb0d",
+        "version": "0.0.0",
+        "runtime": "node24",
+        "signatureVerified": false,
+        "signatureReason": "unsigned",
+        "dependenciesCount": 5,
+        "dependencies": [
+          "@actions/core",
+          "@actions/exec",
+          "@actions/tool-cache",
+          "minimist",
+          "set-value"
+        ],
+        "entrypoints": {
+          "main": {
+            "path": "lib/main.js",
+            "bytes": 11865,
+            "sha256": "8121ea56f1c89d470071e89f80e15f932b2d8d5f711c28fc99476f34a442bc35"
+          }
+        },
+        "disposition": "DENIED_LOCKED_OFF_IF_FALSE",
+        "notes": "All recent upstream releases (v2.38.0, v2.37.0, v2.36.0) have unsigned commits; all 3 emulator jobs remain locked at if: ${{ false }}."
+      }
+    ]
+  },
+  "distributionContainmentConfirmation": {
+    "originMain": {
+      "sha": "e17e62073d506b1beadb1da6a04f435cad5a67dd",
+      "modified": false,
+      "workflows": 5,
+      "androidApkDenyOnly": true,
+      "otaPreviewDenyOnly": true,
+      "writePermissionsCount": 0,
+      "customSecretsCount": 0,
+      "status": "CONTAINED_DENY_ONLY"
+    },
+    "otherRemoteBranches": {
+      "totalChecked": 403,
+      "modified": false,
+      "dormantAndroidApkWithWriteOrRelease": 401,
+      "dormantAndroidApkWithMainRefGuard": 400,
+      "dormantAndroidApkWithoutMainRefGuard": [
+        {
+          "branch": "origin/docs/negresco-vision-ai-ecosystem-v1",
+          "sha": "177df8c2",
+          "mitigation": "frozen historical docs branch (PR #23); do not push or dispatch; workflow_dispatch is blocked because main is deny-only"
+        }
+      ],
+      "denyOnlyAndroidApk": 2,
+      "withoutAndroidApk": 1,
+      "dormantOtaWithEasOrExpoPublish": 0
+    }
+  },
+  "controlledCiCandidate": {
+    "workflowPath": ".github/workflows/ci.yml",
+    "exactSourceFixture": "tooling/android/fixtures/r00-supply-chain/ci.candidate.yml.txt",
+    "gitBlobSha1": "b5c6cb082d417e56564389fc0b54bfc43a1e4f5f",
+    "trigger": "workflow_dispatch only, branch-guarded to refs/heads/integration/r00-consolidation-firewall-20261204",
+    "permissions": "contents: read",
+    "enabledQualifiedJobs": [
+      "contracts",
+      "expo-native-diagnostic-compile",
+      "native-lock-spike",
+      "native-lock-android-lab",
+      "sqlcipher-android-lab"
+    ],
+    "disabledUnqualifiedJobs": [
+      "expo-native-diagnostic-emulator",
+      "native-lock-android-emulator",
+      "sqlcipher-android-emulator",
+      "authority-postgres-lab"
+    ],
+    "apkOtaReleasePublication": false
+  }
+}

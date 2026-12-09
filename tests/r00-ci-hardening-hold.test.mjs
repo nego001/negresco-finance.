@@ -23,8 +23,12 @@ jobs:
           exit 1
 `;
 for(const [n,sha] of Object.entries(pins)){
- test('R00 CI active denial and exact historical source: '+n,()=>{
-  assert.equal(read('.github/workflows/'+n+'.yml').toString('utf8'),deny(n));
+ test('R00 CI active containment/qualification and exact historical source: '+n,()=>{
+  if(n==='ci'){
+   assert.equal(read('.github/workflows/ci.yml').toString('utf8'),read('tooling/android/fixtures/r00-supply-chain/ci.candidate.yml.txt').toString('utf8'));
+  }else{
+   assert.equal(read('.github/workflows/'+n+'.yml').toString('utf8'),deny(n));
+  }
   assert.equal(blob(read(prefix+n+'.original.yml.txt')),sha);
  });
  test('R00 inert hardening proposal preserves job inventory with explicit isolation: '+n,()=>{

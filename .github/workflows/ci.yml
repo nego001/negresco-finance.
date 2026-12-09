@@ -1,14 +1,581 @@
-name: R00 HOLD - ci
+name: CI
 on:
   workflow_dispatch:
+    inputs:
+      run_emulators:
+        description: Run isolated instrumentation labs
+        type: boolean
+        default: false
 permissions:
   contents: read
+# Only the newest revision of the same branch/PR should consume emulator minutes.
+concurrency:
+  group: negresco-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
-  block-unqualified-ci:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  contracts:
+    if: github.ref == 'refs/heads/integration/r00-consolidation-firewall-20261204'
+    runs-on: ubuntu-24.04
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - name: Deny unqualified CI execution
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Capture reviewed source inputs before tests (no build or signing)
+        run: python3 tooling/android/build_provenance_m219.py "$GITHUB_WORKSPACE" "$GITHUB_SHA" > "$RUNNER_TEMP/negresco-source-inputs-m219.json"
+      - name: Capture reviewed npm lock component metadata
+        run: node tooling/android/npm_lock_inventory_m221.cjs apps/mobile/package.json apps/mobile/package-lock.json > "$RUNNER_TEMP/negresco-npm-lock-m221.json"
+      - run: npm test
+      - name: Validate and stage negresco-npm-lock-m221
+        id: r00_npm_lock
+        if: success()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py negresco-npm-lock-m221
+      - name: Preserve reviewed npm lock component inventory
+        if: success() && steps.r00_npm_lock.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          overwrite: false
+          include-hidden-files: false
+          name: negresco-npm-lock-m221
+          path: ${{ runner.temp }}/r00-artifacts/negresco-npm-lock-m221/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify offline release evidence remains fail-closed
+        run: python3 tooling/android/release_candidate_readiness_m217_test.py
+      - name: Verify offline APK inspection negative controls
+        run: python3 tooling/android/release_artifact_verification_m218_test.py
+      - name: Verify source input provenance controls
+        run: python3 tooling/android/build_provenance_m219_test.py
+      - name: Validate and stage negresco-source-inputs-m219
+        id: r00_source_inputs
+        if: success()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py negresco-source-inputs-m219
+      - name: Preserve source input manifest (not a build attestation)
+        if: success() && steps.r00_source_inputs.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          overwrite: false
+          include-hidden-files: false
+          name: negresco-source-inputs-m219
+          path: ${{ runner.temp }}/r00-artifacts/negresco-source-inputs-m219/
+          if-no-files-found: error
+          retention-days: 7
+  expo-native-diagnostic-compile:
+    if: github.ref == 'refs/heads/integration/r00-consolidation-firewall-20261204'
+    # Compile the actual Expo-local Kotlin module without assembling/publishing
+    # an APK or injecting any bank data, credentials or Keystore operations.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          settings-path: ${{ runner.temp }}/r00-maven-settings
+          server-id: r00-no-publish
+          server-username: R00_UNUSED_MAVEN_USER
+          server-password: R00_UNUSED_MAVEN_PASSWORD
+          overwrite-settings: false
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-disabled: true
+          dependency-graph: disabled
+          build-scan-publish: false
+          develocity-injection-enabled: false
+          validate-wrappers: true
+      - name: Check ephemeral Android SDK
         run: |
-          echo "::error::R00 HOLD: CI execution awaits independent review."
-          exit 1
+          test -d "${ANDROID_HOME:?Android SDK unavailable}"
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" || test -d "$ANDROID_HOME/platforms/android-36"
+          fi
+      - name: Require tracked mobile lockfile (fail closed)
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          git ls-files --error-unmatch package-lock.json
+          test -s package-lock.json
+      - name: Install reviewed mobile lock and explicit Metro adapter
+        working-directory: apps/mobile
+        run: node ../../tooling/android/guardiao_ci_locked_install_m148.mjs install
+      - name: Generate reviewed disposable Android project and verify dependency integrity
+        working-directory: apps/mobile
+        run: node ../../tooling/android/guardiao_ci_locked_install_m148.mjs prebuild
+      - name: Compile local diagnostic Kotlin module (NO APK)
+        run: |
+          set -euo pipefail
+          test -f modules/negresco-finance-security/expo-module.config.json
+          # Only in this ephemeral Expo prebuild: replace the short wrapper
+          # distribution-download timeout. Never bypass Gradle failures.
+          test -f android/gradle/wrapper/gradle-wrapper.properties
+          sed -i '/^networkTimeout=/d' android/gradle/wrapper/gradle-wrapper.properties
+          printf 'networkTimeout=60000\n' >> android/gradle/wrapper/gradle-wrapper.properties
+          grep -Fx 'networkTimeout=60000' android/gradle/wrapper/gradle-wrapper.properties
+          chmod +x android/gradlew
+          cat >> android/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8
+          org.gradle.parallel=false
+          org.gradle.workers.max=2
+          kotlin.compiler.execution.strategy=in-process
+          EOF
+          cd android
+          ./gradlew :negresco-finance-security:compileDebugKotlin :negresco-finance-security:compileDebugAndroidTestKotlin --no-daemon --stacktrace
+      - name: Confirm debug-only biometric Activity is absent in Release AAR (NO APK)
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew :negresco-finance-security:bundleReleaseAar --no-daemon --stacktrace
+          aar="$(find ../modules/negresco-finance-security/android/build/outputs/aar -maxdepth 1 -type f -name '*release*.aar' -print -quit)"
+          test -n "$aar"
+          test -s "$aar"
+          tmpdir="$(mktemp -d)"
+          trap 'rm -rf "$tmpdir"' EXIT
+          unzip -p "$aar" classes.jar > "$tmpdir/classes.jar"
+          jar tf "$tmpdir/classes.jar" > "$tmpdir/classes.txt"
+          grep -q 'com/negresco/finance/security/NegrescoFinanceSecurityV1Module.class' "$tmpdir/classes.txt"
+          if grep -Eq 'SyntheticBiometricManualQaActivity|SyntheticBiometricSqlcipherManualQaActivity|SyntheticJournalCrashWorkerService' "$tmpdir/classes.txt"; then
+            echo 'SEC05 BLOCK: Debug-only QA code incorrectly packaged into Release classes'
+            exit 1
+          fi
+          if unzip -p "$aar" AndroidManifest.xml | strings | grep -Eq 'SyntheticBiometricManualQaActivity|SyntheticBiometricSqlcipherManualQaActivity|SyntheticJournalCrashWorkerService'; then
+            echo 'SEC05 BLOCK: Debug-only QA component incorrectly packaged into Release manifest'
+            exit 1
+          fi
+          echo 'PASS: native security Release AAR excludes biometric QA Activity and crash worker Service'
+
+      - name: Verify native diagnostic Release dependency isolation (NO APK)
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew --no-daemon --stacktrace -Dnegresco.m220.inventory="$RUNNER_TEMP/negresco-native-dependencies-m220.json" -I "$GITHUB_WORKSPACE/tooling/android/guardiao_native_release_dependency_m164.gradle" :negresco-finance-security:verifyDiagnosticDependencyIsolationM164
+      - name: Validate and stage negresco-native-dependencies-m220
+        id: r00_native_graph
+        if: success()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py negresco-native-dependencies-m220
+      - name: Preserve verified native module dependency graph
+        if: success() && steps.r00_native_graph.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          overwrite: false
+          include-hidden-files: false
+          name: negresco-native-dependencies-m220
+          path: ${{ runner.temp }}/r00-artifacts/negresco-native-dependencies-m220/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Exercise native dependency guard against offline synthetic graphs (NO APK)
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/tooling/android/guardiao_native_dependency_negative_m166.py" "$PWD/android/gradlew"
+
+      - name: Audit all synthetic native Debug classes against Release AAR (NO APK)
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew :negresco-finance-security:bundleDebugAar --no-daemon --stacktrace
+          python3 "$GITHUB_WORKSPACE/tooling/android/guardiao_native_aar_isolation_m170.py" ../modules/negresco-finance-security/android/build/outputs/aar
+
+  expo-native-diagnostic-emulator:
+    # Test-only AndroidKeyStore scenario in an isolated CI emulator.
+    # Builds only an instrumentation APK, never the app release APK.
+    # R00 HOLD: emulator action unsigned; previous condition: github.ref == 'refs/heads/integration/r00-consolidation-firewall-20261204' && inputs.run_emulators == true
+    if: ${{ false }}
+    needs: expo-native-diagnostic-compile
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          settings-path: ${{ runner.temp }}/r00-maven-settings
+          server-id: r00-no-publish
+          server-username: R00_UNUSED_MAVEN_USER
+          server-password: R00_UNUSED_MAVEN_PASSWORD
+          overwrite-settings: false
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-disabled: true
+          dependency-graph: disabled
+          build-scan-publish: false
+          develocity-injection-enabled: false
+          validate-wrappers: true
+      - name: Require tracked mobile lockfile (fail closed)
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          git ls-files --error-unmatch package-lock.json
+          test -s package-lock.json
+      - name: Install reviewed mobile lock and explicit Metro adapter
+        working-directory: apps/mobile
+        run: node ../../tooling/android/guardiao_ci_locked_install_m148.mjs install
+      - name: Generate reviewed disposable Android project and verify dependency integrity
+        working-directory: apps/mobile
+        run: node ../../tooling/android/guardiao_ci_locked_install_m148.mjs prebuild
+      - name: Set bounded Gradle resources
+        working-directory: apps/mobile
+        run: |
+          cat >> android/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8
+          org.gradle.parallel=false
+          org.gradle.workers.max=2
+          kotlin.compiler.execution.strategy=in-process
+          EOF
+      - name: Enable Android emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-negresco-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Execute AndroidKeyStore synthetic module instrumentation
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          # android-emulator-runner executes each multiline script line in a
+          # separate shell. Keep cd + chmod + Gradle in ONE shell command.
+          script: bash -c 'cd apps/mobile/android && chmod +x gradlew && ./gradlew :negresco-finance-security:connectedDebugAndroidTest --no-daemon --stacktrace'
+      # Reject green emulator runs with missing or incomplete JUnit evidence.
+      # Always upload the raw report even if this audit fails.
+      - name: Audit SEC-05 Android JUnit evidence
+        run: python3 tooling/sec05_android_junit_audit.py apps/mobile/modules/negresco-finance-security/android/build/outputs/androidTest-results/connected/
+      # Preserve raw instrumentation evidence on both success and failure.
+      # SKIPPED hardlink tests are not a positive verification of st_nlink.
+      - name: Validate and stage expo-native-synthetic-test-reports
+        id: r00_expo_reports
+        if: always() && !cancelled()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py expo-native-synthetic-test-reports
+      - name: Upload synthetic module instrumentation reports
+        if: always() && !cancelled() && steps.r00_expo_reports.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          overwrite: false
+          include-hidden-files: false
+          name: expo-native-synthetic-test-reports
+          path: ${{ runner.temp }}/r00-artifacts/expo-native-synthetic-test-reports/
+          if-no-files-found: error
+          retention-days: 7
+
+  native-lock-spike:
+    if: github.ref == 'refs/heads/integration/r00-consolidation-firewall-20261204'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          settings-path: ${{ runner.temp }}/r00-maven-settings
+          server-id: r00-no-publish
+          server-username: R00_UNUSED_MAVEN_USER
+          server-password: R00_UNUSED_MAVEN_PASSWORD
+          overwrite-settings: false
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-disabled: true
+          dependency-graph: disabled
+          build-scan-publish: false
+          develocity-injection-enabled: false
+          validate-wrappers: true
+          gradle-version: '8.10.2'
+      - name: Compile Kotlin policy and run isolated scenarios
+        run: gradle -p tooling/native-lock-spike policyCheck --no-daemon
+  native-lock-android-lab:
+    if: github.ref == 'refs/heads/integration/r00-consolidation-firewall-20261204'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          settings-path: ${{ runner.temp }}/r00-maven-settings
+          server-id: r00-no-publish
+          server-username: R00_UNUSED_MAVEN_USER
+          server-password: R00_UNUSED_MAVEN_PASSWORD
+          overwrite-settings: false
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-disabled: true
+          dependency-graph: disabled
+          build-scan-publish: false
+          develocity-injection-enabled: false
+          validate-wrappers: true
+          gradle-version: '8.10.2'
+      - name: Verify Android SDK
+        run: test -d "${ANDROID_HOME:?Android SDK unavailable}" && test -d "$ANDROID_HOME/platforms/android-35"
+      - name: Compile isolated native Android adapters (not an APK)
+        run: gradle -p tooling/native-lock-android-lab compileDebugKotlin compileDebugAndroidTestKotlin --no-daemon
+  native-lock-android-emulator:
+    # Real Android DataStore tests in an isolated throwaway emulator, PR only.
+    # Unlike the SQLCipher emulator job this never prompts for fingerprints.
+    # R00 HOLD: emulator action unsigned; previous condition: github.ref == 'refs/heads/integration/r00-consolidation-firewall-20261204' && inputs.run_emulators == true
+    if: ${{ false }}
+    needs: native-lock-android-lab
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          settings-path: ${{ runner.temp }}/r00-maven-settings
+          server-id: r00-no-publish
+          server-username: R00_UNUSED_MAVEN_USER
+          server-password: R00_UNUSED_MAVEN_PASSWORD
+          overwrite-settings: false
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-disabled: true
+          dependency-graph: disabled
+          build-scan-publish: false
+          develocity-injection-enabled: false
+          validate-wrappers: true
+          gradle-version: '8.10.2'
+      - name: Enable hardware accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-negresco-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run isolated native DataStore recovery and revocation tests
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: gradle -p tooling/native-lock-android-lab connectedDebugAndroidTest --no-daemon --stacktrace
+      - name: Validate and stage native-lock-emulator-test-reports
+        id: r00_native_lock_reports
+        if: failure() && !cancelled()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py native-lock-emulator-test-reports
+      - name: Upload synthetic native-lock test reports on failure
+        if: failure() && !cancelled() && steps.r00_native_lock_reports.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          overwrite: false
+          include-hidden-files: false
+          name: native-lock-emulator-test-reports
+          path: ${{ runner.temp }}/r00-artifacts/native-lock-emulator-test-reports/
+          if-no-files-found: error
+          retention-days: 3
+
+  sqlcipher-android-lab:
+    if: github.ref == 'refs/heads/integration/r00-consolidation-firewall-20261204'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          settings-path: ${{ runner.temp }}/r00-maven-settings
+          server-id: r00-no-publish
+          server-username: R00_UNUSED_MAVEN_USER
+          server-password: R00_UNUSED_MAVEN_PASSWORD
+          overwrite-settings: false
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-disabled: true
+          dependency-graph: disabled
+          build-scan-publish: false
+          develocity-injection-enabled: false
+          validate-wrappers: true
+          gradle-version: '8.11.1'
+      - name: Ensure Android SDK API 36 (ephemeral GitHub runner only)
+        run: |
+          test -d "${ANDROID_HOME:?Android SDK unavailable}"
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" || test -d "$ANDROID_HOME/platforms/android-36"
+          fi
+          test -d "$ANDROID_HOME/platforms/android-36"
+      - name: Compile pinned SQLCipher Android library (no APK, no emulator)
+        run: gradle -p tooling/sqlcipher-android-lab compileDebugKotlin compileDebugAndroidTestKotlin --no-daemon
+
+  sqlcipher-android-emulator:
+    # Execute JNI tests only once per PR; push events still compile the lab.
+    # R00 HOLD: emulator action unsigned; previous condition: github.ref == 'refs/heads/integration/r00-consolidation-firewall-20261204' && inputs.run_emulators == true
+    if: ${{ false }}
+    needs: sqlcipher-android-lab
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          settings-path: ${{ runner.temp }}/r00-maven-settings
+          server-id: r00-no-publish
+          server-username: R00_UNUSED_MAVEN_USER
+          server-password: R00_UNUSED_MAVEN_PASSWORD
+          overwrite-settings: false
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-disabled: true
+          dependency-graph: disabled
+          build-scan-publish: false
+          develocity-injection-enabled: false
+          validate-wrappers: true
+          gradle-version: '8.11.1'
+      - name: Enable hardware accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-negresco-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install compile SDK 36 (temporary runner)
+        run: |
+          test -d "${ANDROID_HOME:?Android SDK unavailable}"
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" || test -d "$ANDROID_HOME/platforms/android-36"
+          fi
+          test -d "$ANDROID_HOME/platforms/android-36"
+      - name: Run disposable SQLCipher JNI tests in an isolated Android emulator
+        # Pinned commit behind upstream v2 tag. No user device or production data.
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: gradle -p tooling/sqlcipher-android-lab connectedDebugAndroidTest --no-daemon --stacktrace
+      - name: Validate M214 financial evidence auditor against positive and negative controls
+        run: python3 tooling/android/sqlcipher_financial_qualification_m214_test.py
+      - name: Require all 105 named financial instrumentation scenarios
+        run: python3 tooling/android/sqlcipher_financial_qualification_m214.py tooling/sqlcipher-android-lab/build/outputs/androidTest-results/connected/
+      - name: Validate and stage sqlcipher-emulator-test-reports
+        id: r00_sqlcipher_reports
+        if: always() && !cancelled()
+        working-directory: ${{ github.workspace }}
+        run: python3 tooling/android/r00_artifact_guard.py sqlcipher-emulator-test-reports
+      - name: Preserve synthetic instrumentation evidence
+        if: always() && !cancelled() && steps.r00_sqlcipher_reports.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          overwrite: false
+          include-hidden-files: false
+          name: sqlcipher-emulator-test-reports
+          path: ${{ runner.temp }}/r00-artifacts/sqlcipher-emulator-test-reports/
+          if-no-files-found: error
+          retention-days: 7
+
+  authority-postgres-lab:
+    # R00 HOLD: registry digest and runtime review pending.
+    if: ${{ false }}
+    # Schema smoke in a throwaway CI database. NOT a deployed enrollment server.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: negresco_sec05c_lab
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+          verify-signature: true
+          settings-path: ${{ runner.temp }}/r00-maven-settings
+          server-id: r00-no-publish
+          server-username: R00_UNUSED_MAVEN_USER
+          server-password: R00_UNUSED_MAVEN_PASSWORD
+          overwrite-settings: false
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-disabled: true
+          dependency-graph: disabled
+          build-scan-publish: false
+          develocity-injection-enabled: false
+          validate-wrappers: true
+          gradle-version: '8.10.2'
+      - name: Verify isolated PostgreSQL schema and uniqueness invariants
+        env:
+          PGPASSWORD: disposable_ci_only
+        run: |
+          command -v psql >/dev/null || { echo 'R00 HOLD: reviewed PostgreSQL client required'; exit 1; }
+          psql -h localhost -U postgres -d negresco_sec05c_lab -v ON_ERROR_STOP=1 \
+            -f tooling/security-authority-protocol-lab/postgres/001_sec05c_schema.sql
+          psql -h localhost -U postgres -d negresco_sec05c_lab -v ON_ERROR_STOP=1 \
+            -f tooling/security-authority-protocol-lab/postgres/002_sec05c_schema_smoke.sql
+          # CI-only SQL function is not part of the proposed deployed schema.
+          psql -h localhost -U postgres -d negresco_sec05c_lab -v ON_ERROR_STOP=1 \
+            -f tooling/security-authority-protocol-lab/postgres/003_sec05d_ci_receipt_rehearsal.sql
+          PGHOST=localhost PGUSER=postgres PGDATABASE=negresco_sec05c_lab \
+            python3 tooling/security-authority-protocol-lab/tests/sec05d_multi_connection_smoke.py
+          psql -h localhost -U postgres -d negresco_sec05c_lab -v ON_ERROR_STOP=1 \
+            -f tooling/security-authority-protocol-lab/postgres/004_sec05k_cas_persistence_lab.sql
+          psql -h localhost -U postgres -d negresco_sec05c_lab -v ON_ERROR_STOP=1 \
+            -f tooling/security-authority-protocol-lab/postgres/005_m194_financial_checkpoint_cas_lab.sql
+          PGHOST=localhost PGUSER=postgres PGDATABASE=negresco_sec05c_lab \
+            python3 tooling/security-authority-protocol-lab/tests/m194_financial_checkpoint_cas_smoke.py
+          # Resolve Gradle plugins before assertions, retrying ONLY Maven HTTP 429.
+          # PostgreSQL SQL and Kotlin policy tests are never retried or suppressed.
+          bash tooling/ci/gradle-metadata-429-preflight.sh tooling/native-lock-spike
+          NEGRESCO_LAB_PG_URL=jdbc:postgresql://localhost:5432/negresco_sec05c_lab \
+            PGUSER=postgres gradle -p tooling/native-lock-spike pgBoundProofCheck pgRekeyCasCheck --no-daemon
+          NEGRESCO_LAB_PG_URL=jdbc:postgresql://localhost:5432/negresco_sec05c_lab \
+            PGUSER=postgres gradle -p tooling/native-lock-spike pgFinancialAuthorityCheckM196 --no-daemon

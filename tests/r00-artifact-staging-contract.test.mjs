@@ -19,5 +19,7 @@ test('R00 all six inert CI uploads are gated and target isolated staging',()=>{
   assert.ok(upload.includes('if-no-files-found: error'));
   assert.ok(upload.includes('overwrite: false')&&upload.includes('include-hidden-files: false'));
  }
- assert.doesNotMatch(read('.github/workflows/ci.yml'),/uses:|upload-artifact/);
+ assert.equal(read('.github/workflows/ci.yml'),read('tooling/android/fixtures/r00-supply-chain/ci.candidate.yml.txt'));
+ assert.doesNotMatch(read('.github/workflows/android-apk.yml'),/uses:|upload-artifact/);
+ assert.doesNotMatch(read('.github/workflows/ota-preview.yml'),/uses:|upload-artifact/);
 });
