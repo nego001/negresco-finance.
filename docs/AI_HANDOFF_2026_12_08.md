@@ -6,7 +6,7 @@ Este documento permite continuar em Gemini, Antigravity, Codex ou outro agente s
 
 ## Repositório e referências imutáveis
 - Repo: https://github.com/nego001/negresco-finance. (o ponto final faz parte do nome).
-- Branch de integração: integration/r00-consolidation-firewall-20261204; base deste checkpoint atualizado: 7214918b24e07537fe996c0f4f6b2ed10630e454.
+- Branch de integração: integration/r00-consolidation-firewall-20261204; base verificada na regressão offline: 68f36522ab77387b01b1f5acb4baf3bdbf171b9b.
 - Fonte de governança: audit/ordered-resumption-20261202, SHA ae21e75c804e334afe53beb953375c1b3f832f7c.
 - main protegida: e17e62073d506b1beadb1da6a04f435cad5a67dd.
 - Branch lab/r00-34n-artifact-qualification: 1754703642a5299d1b010d65067f4420984f74a5. Árvore mínima experimental, nunca fazer merge dela em integração/main.
@@ -31,15 +31,11 @@ Fonte: saídas do terminal fornecidas pelo proprietário, registradas em docs/se
 - Receptor aprovado (RECEIVER_EXIT=0); tmpfs ro/nosuid/nodev/noexec, superbloco ro, EROFS, fixture intacta e limpeza aprovados em a2c658bd2560e3f38aa8141631e80854fa59b359, após corrigir reutilização de opções de montagem.
 - Quatro artefatos oficiais aprovados em d6310045f61e90d0c2e81582ba8bbc031415e974: 273722666 bytes, SHA-256 conforme pins. Não repetir download sem necessidade.
 - Transferência integrada 2/2 JARs em df515bd788e803c17d84d2d3dcb64cca32834b4b: 4/4 bytes revalidados, descriptorAudit=true, UID 65534, readOnly=true, writeErrno=EROFS, INTEGRATED_CLEANUP=PASS, INTEGRATED_EXIT=0. Gradle não executado. Qualificação física 8/8; não é certificação de produção nem QA de aplicativos.
-- 6910e5d1a6946df6e110a9fda3d8ee7f43863017: registrou evidência, corrigiu pin do intake e adicionou 37 métodos previstos de regressão offline (19 perfis/montagem, 10 intake, 8 assinatura/timeout). NÃO executados ou relatados até este handoff. Integração completa no perfil antigo de VM não revalidada.
-- 7214918b24e07537fe996c0f4f6b2ed10630e454: inventário de portabilidade, 88 módulos .mjs em dez diretórios, 462 arquivos de teste, 16 módulos inspecionados inicialmente. Contagem estrutural, não resultados de testes. Leia docs/R00_MULTIPLATFORM_PORTABILITY_INVENTORY_2026_12_08.md.
+- 6910e5d1a6946df6e110a9fda3d8ee7f43863017: registrou evidência, corrigiu pin do intake e adicionou 37 métodos de regressão offline (19 perfis/montagem, 10 intake, 8 assinatura/timeout). Executados localmente sem sudo em 68f36522ab77387b01b1f5acb4baf3bdbf171b9b (CachyOS kernel 7.3.7-2-cachyos x86_64, Python 3.14.10, OpenSSL 4.1.1, UID 1000): 37/37 OK em 0.564s (`OWNER_OFFLINE_REGRESSION=PASS`, exit 0). Integração completa no perfil antigo de VM permanece não revalidada.
+- 7214918b24e07537fe996c0f4f6b2ed10630e454: inventário de portabilidade, 88 módulos .mjs em dez diretórios, 462 arquivos de teste, 16 módulos inspecionados inicialmente (72 pendentes + dependências transitivas). Contagem estrutural, não resultados de testes. Leia docs/R00_MULTIPLATFORM_PORTABILITY_INVENTORY_2026_12_08.md.
 
 ### Próxima ação única
-No checkout existente ~/Projetos/negresco-finance, confira branch, HEAD e árvore limpa. Atualize somente fast-forward se necessário, sem sobrescrever alterações locais. Execute como proprietário sem sudo:
-```bash
-bash -n tooling/android/r00_owner_offline_regression.sh && bash tooling/android/r00_owner_offline_regression.sh
-```
-Esperado: Ran 37 tests, OK, OWNER_OFFLINE_REGRESSION=PASS. Não declarar aprovação sem saída e status reais. Se falhar, corrigir apenas causa demonstrada. Se passar, registrar evidência por SHA/ambiente e reconciliar R00 com auditoria canônica, incluindo limitação do perfil antigo de VM e pendências do firewall. Não promover R01 automaticamente. Não baixar artefatos novamente nem executar Gradle.
+Reconciliar as evidências acumuladas em `integration/r00-consolidation-firewall-20261204` (`R00.30A` → `R00.34R`, incluindo regressão offline 37/37 aprovada e limitação do perfil antigo de VM não revalidado) com a auditoria canônica em `origin/audit/ordered-resumption-20261202` (`docs/DEVELOPMENT_STATE.json` e `docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md`), mantendo o inventário multiplataforma paralelo dentro de R00 (classificação dos 72/88 módulos restantes e limites Node/mobile/desktop) e consolidando as pendências abertas de R00 (contratos/rotas de firewall pendentes, PRs divergentes `#146/#148/#17/#23`, revisão `#86`, mapa de integração por SHA). Não promover R01 automaticamente, não alterar `main`, não baixar artefatos novamente e não executar Gradle.
 
 ## Decisão multiplataforma
 Leia docs/decisions/PARALLEL_PLATFORM_DEVELOPMENT_2026_12_08.md. Versões em paralelo dentro do mesmo gate, não filas independentes. R00 permite inventário; desktop somente nos gates aplicáveis. Linux/CachyOS priorizado para QA física disponível; Windows/macOS evidência independente. Núcleo compartilhado candidato, dependências Node e transitivas exigem auditoria; desktop não implementado, framework não decidido. Não confundir testes Linux de ferramentas Android com QA do aplicativo Linux.

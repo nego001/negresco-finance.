@@ -263,7 +263,7 @@
     "total": 4,
     "run": 47967094981
   },
-  "nextAction": "Run offline regression on changed profile and byte gate; reconcile R00 evidence and portability inventory after regression; no gate advancement.",
+  "nextAction": "Reconcile R00 integration evidence (R00.30A–R00.34R, old VM profile limitation, firewall/contract status, and remaining 72/88 multiplatform portability inventory) against canonical audit/ordered-resumption-20261202 before any R00 closure review; keep R00 active, R01–R16 locked, and production HOLD.",
   "executionAuthorized": false,
   "releaseAuthorization": false,
   "production": "HOLD",
@@ -282,7 +282,31 @@
     "status": "PASS_OWNER_REPORTED"
   },
   "regression": {
-    "status": "NOT_RUN",
-    "scope": "unprivileged contract checks, signature and timeout regressions; old VM full integration remains not rerun"
+    "status": "PASS_LOCAL_UNPRIVILEGED",
+    "date": "2026-12-08",
+    "referenceCommit": "68f36522ab77387b01b1f5acb4baf3bdbf171b9b",
+    "command": "bash -n tooling/android/r00_owner_offline_regression.sh && bash tooling/android/r00_owner_offline_regression.sh",
+    "exit": 0,
+    "executed": 37,
+    "passed": 37,
+    "total": 37,
+    "durationSeconds": 0.564,
+    "outputMarker": "OWNER_OFFLINE_REGRESSION=PASS",
+    "breakdown": {
+      "test_r00_owner_profiles": 19,
+      "test_r00_real_artifact_gate": 10,
+      "r00_authenticated_pipeline_signature_and_timeout": 8
+    },
+    "environment": {
+      "os": "CachyOS",
+      "kernel": "7.3.7-2-cachyos",
+      "arch": "x86_64",
+      "python": "3.14.10",
+      "openssl": "4.1.1",
+      "uid": 1000,
+      "privileged": false,
+      "offline": true
+    },
+    "scope": "unprivileged offline contract checks, profile/mount checks, real artifact gate, Ed25519 signature and timeout regressions; old VM full integration remains not rerun; not app QA or production certification"
   }
 }
