@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -8,7 +9,7 @@ const harness = read(base + 'src/androidTest/java/com/negresco/finance/security/
 const tests = read(base + 'src/androidTest/java/com/negresco/finance/security/SyntheticBiometricPromptDispatchHarnessTest.kt');
 const production = read(base + 'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
 const gradle = read(base + 'build.gradle');
-const workflow = read('.github/workflows/ci.yml');
+const workflow = readCiWorkflow();
 const executableTests = tests
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/^\s*\/\/.*$/gm, '');

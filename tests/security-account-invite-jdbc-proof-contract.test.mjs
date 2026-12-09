@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -37,7 +38,7 @@ test('proof-verified database rehearsals never add new trusted devices',()=>{
 
 test('SEC-05E JDBC is test-scope only, CI-only, not an Android dependency or API',()=>{
  const gradle=read('tooling/native-lock-spike/build.gradle.kts');
- const workflow=read('.github/workflows/ci.yml');
+ const workflow=readCiWorkflow();
  const mobile=read('apps/mobile/package.json');
  const app=read('apps/mobile/app.json');
  assert.match(gradle,/testImplementation\("org\.postgresql:postgresql:/);

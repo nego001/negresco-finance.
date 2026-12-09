@@ -1,0 +1,245 @@
+{
+  "summary": {
+    "releases_before": 23,
+    "releases_after": 23,
+    "assets_before": 76,
+    "assets_after": 76,
+    "all_76_assets_identical_id_name_size_digest": true,
+    "all_23_prerelease_true": true,
+    "all_23_marked_deprecated": true,
+    "updated_count": 23,
+    "already_marked_count": 0
+  },
+  "releases": [
+    {
+      "tag": "v3.1-candidate-ead111a",
+      "id": 416787599,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-c8c6153",
+      "id": 416870012,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 4,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-a229880",
+      "id": 416814019,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 4,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-96e60fe",
+      "id": 416824333,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 4,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-763591f",
+      "id": 416850425,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 4,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-2743b36",
+      "id": 416797737,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 4,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-091eb44",
+      "id": 416857872,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 4,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-0469e8f",
+      "id": 416839232,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 4,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-fe59d31",
+      "id": 416786822,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-f935198",
+      "id": 416784519,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-eac7f57",
+      "id": 416779400,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-c2e3f88",
+      "id": 416779217,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-b8961e8",
+      "id": 416778212,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-b7d1d56",
+      "id": 416784317,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-49d7632",
+      "id": 416783363,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-4595103",
+      "id": 416779320,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-3a4456e",
+      "id": 416782746,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-38e1589",
+      "id": 416779386,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-1370ab6",
+      "id": 416766942,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-11866ce",
+      "id": 416786320,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v3.1-candidate-06ae036",
+      "id": 416783486,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": null
+    },
+    {
+      "tag": "v0.2.0-p0",
+      "id": 416615117,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": true
+    },
+    {
+      "tag": "v0.1.0-p0",
+      "id": 416605556,
+      "action": "UPDATED_BODY_ONLY",
+      "prerelease": true,
+      "assets_count": 3,
+      "original_body_preserved": true,
+      "marker_present": true,
+      "p0_addendum_present": true
+    }
+  ]
+}

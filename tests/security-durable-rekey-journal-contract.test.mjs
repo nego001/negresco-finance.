@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -313,7 +314,7 @@ test('SEC-05K PostgreSQL CAS retains operation receipts after process restart an
   const ddl = read('tooling/security-authority-protocol-lab/postgres/004_sec05k_cas_persistence_lab.sql');
   const tests = read(fixtures + 'SyntheticJdbcRekeyCasPersistenceLabTest.kt');
   const gradle = read('tooling/native-lock-spike/build.gradle.kts');
-  const workflow = read('.github/workflows/ci.yml');
+  const workflow = readCiWorkflow();
   assert.match(ddl, /CREATE SCHEMA IF NOT EXISTS negresco_sec05k_cas_lab/);
   assert.match(ddl, /CREATE TABLE IF NOT EXISTS negresco_sec05k_cas_lab\.generations/);
   assert.match(ddl, /CREATE TABLE IF NOT EXISTS negresco_sec05k_cas_lab\.operation_receipts/);

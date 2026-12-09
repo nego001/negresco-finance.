@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,7 +10,8 @@ const manifest = read(dir + 'src/debug/AndroidManifest.xml');
 const tests = read(dir + 'src/androidTest/java/com/negresco/finance/security/SyntheticJournalActualProcessDeathTest.kt');
 const mainManifest = read(dir + 'src/main/AndroidManifest.xml');
 const module = read(dir + 'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
-const ci = read('.github/workflows/ci.yml');
+// R00: historical pre-hardening CI contract (expects @v4); pinned candidate enforces SHA-40 upload-artifact + r00_artifact_guard (checked in r00-ci-firewall-separation.test.mjs).
+const ci = readCiWorkflow('historical');
 const junitAudit = read('tooling/sec05_android_junit_audit.py');
 
 test('real SIGKILL is confined to private non-exported debug worker process and disposable journal fixtures', () => {

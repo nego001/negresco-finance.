@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -6,7 +7,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const root = 'apps/mobile/modules/negresco-finance-security/android/';
 const fixture = read(root + 'src/androidTest/java/com/negresco/finance/security/SyntheticStrongBiometricKeyDenialTest.kt');
 const main = read(root + 'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
-const workflow = read('.github/workflows/ci.yml');
+const workflow = readCiWorkflow();
 const gradle = read(root + 'build.gradle');
 
 test('native Android per-operation strong biometric fixture never enables financial JS grant', () => {

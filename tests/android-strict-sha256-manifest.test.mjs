@@ -60,7 +60,7 @@ function run(t,mode='valid'){
   }
   if(mode==='changed_apk_after_manifest')writeFileSync(join(dir,names[0]),'tampered');
   const result=spawnSync('bash',['-e','-c',script],{
-    cwd:dir,encoding:'utf8',timeout:10000,env:process.env
+    cwd:dir,encoding:'utf8',timeout:10000,env:{...process.env,LC_ALL:'C',LANG:'C'}
   });
   return result;
 }

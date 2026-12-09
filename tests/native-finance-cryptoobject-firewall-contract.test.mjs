@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -7,7 +8,7 @@ const root = 'apps/mobile/modules/negresco-finance-security/android/';
 const fixture = read(root + 'src/androidTest/java/com/negresco/finance/security/SyntheticCryptoObjectCallbackFirewallTest.kt');
 const module = read(root + 'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
 const gradle = read(root + 'build.gradle');
-const workflow = read('.github/workflows/ci.yml');
+const workflow = readCiWorkflow();
 
 test('CryptoObject cannot become trusted just by a success callback or JS flag', () => {
   assert.match(fixture, /Android INSTRUMENTATION ONLY|NEGATIVE CryptoObject boundary, androidTest only/);

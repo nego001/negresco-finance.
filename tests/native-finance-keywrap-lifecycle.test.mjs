@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -8,7 +9,7 @@ const kt = read(base + 'src/androidTest/java/com/negresco/finance/security/Synth
 const module = read(base + 'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
 const gradle = read(base + 'build.gradle');
 const app = read('apps/mobile/App.tsx');
-const ci = read('.github/workflows/ci.yml');
+const ci = readCiWorkflow();
 
 test('Wrapped SQLCipher fixture stays instrumented, never a JavaScript financial key API', () => {
   assert.match(kt, /Android INSTRUMENTATION ONLY/);

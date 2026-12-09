@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -8,7 +9,7 @@ const source = read(root + 'src/androidTest/java/com/negresco/finance/security/S
 const fixtures = read(root + 'src/androidTest/java/com/negresco/finance/security/SyntheticJournalIndependentWitnessTest.kt');
 const main = read(root + 'src/main/java/com/negresco/finance/security/NegrescoFinanceSecurityV1Module.kt');
 const gradle = read(root + 'build.gradle');
-const ci = read('.github/workflows/ci.yml');
+const ci = readCiWorkflow();
 
 test('unilateral local rollback witness is independent, atomic, bounded and strictly fail-closed', () => {
   assert.match(source, /internal class SyntheticJournalIndependentWitness/);

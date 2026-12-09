@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -137,7 +138,7 @@ test('pre-export baseline records categories only after existing PDF button appr
 });
 
 test('disposable Expo compile only increases Gradle wrapper network timeout, never suppresses failures',()=>{
- const yaml=readFileSync('.github/workflows/ci.yml','utf8');
+ const yaml=readCiWorkflow();
  assert.match(yaml,/name: Compile local diagnostic Kotlin module \(NO APK\)[\s\S]+?test -f android\/gradle\/wrapper\/gradle-wrapper\.properties/);
  assert.match(yaml,/sed -i '\/\^networkTimeout=\/d' android\/gradle\/wrapper\/gradle-wrapper\.properties/);
  assert.match(yaml,/grep -Fx 'networkTimeout=60000' android\/gradle\/wrapper\/gradle-wrapper\.properties/);

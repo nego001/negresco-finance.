@@ -1,8 +1,8 @@
 # Proposta de Depreciação — 23 Releases Históricas (Issue #86)
 
-- **Status:** **PROPOSTA PARA APROVAÇÃO DO PROPRIETÁRIO — NENHUMA RELEASE PÚBLICA FOI ALTERADA.**
+- **Status:** **AUTORIZADO PELO PROPRIETÁRIO (D1 em 08/12/2026) — APLICADO EXCLUSIVAMENTE NAS NOTAS DAS 23 PRERELEASES, PRESERVANDO TODOS OS 76 ASSETS, TAGS E EVIDÊNCIAS.**
 - **Data:** 08/12/2026 | **Gate:** R00 | **Referência técnica:** `docs/security/R00_ISSUE86_OFFLINE_BINARY_AUDIT_2026_12_08.json`
-- **Princípio de governança:** preservar integralmente todas as 23 tags, 76 assets, checksums, relatórios e evidências históricas; **não apagar releases**, apenas adicionar aviso claro e padronizado no corpo/título de cada prerelease mediante aprovação específica do proprietário.
+- **Princípio de governança:** preservar integralmente todas as 23 tags, 76 assets, checksums, relatórios e evidências históricas; **não apagar nem substituir binários**, apenas adicionar aviso claro e padronizado no topo do corpo de cada prerelease.
 
 ## 1. Justificativa factual (evidência offline verificada em 23/23 APKs)
 1. **Assinatura exclusivamente de desenvolvimento:** **23/23** APKs são assinados exclusivamente com o certificado `Android Debug` (`CN=Android Debug`, SHA-256 `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`, esquema v2). **0/23** usam chave permanente de produção. Não permitem upgrade in-place para uma release futura assinada com chave de produção.
@@ -21,8 +21,9 @@
 >
 > Esta prerelease histórica é preservada exclusivamente como evidência de auditoria (Issue #86 / Gate R00).
 > - **Inadequada para produção e dados reais:** APK assinado apenas com certificado `Android Debug` (`fac61745dc09...`), com OTA compilado em modo preview sem assinatura de código (`CODE_SIGNING_CERTIFICATE` ausente) e controles de produção pendentes.
-> - **Sem atualização direta:** dispositivos que eventualmente instalaram esta build experimental deverão desinstalá-la antes de usar uma futura versão homologada assinada com chave permanente de produção (Gate R03+).
-> - **Evidência preservada:** nenhum arquivo ou hash histórico foi removido.
+> - **Preservação de dados antes de desinstalar:** antes de desinstalar qualquer build experimental deste histórico, **preserve e exporte/registre separadamente quaisquer dados locais que deseje manter**, pois a desinstalação remove o armazenamento interno do aplicativo no dispositivo.
+> - **Sem atualização direta:** dispositivos que eventualmente instalaram esta build experimental deverão desinstalá-la (somente após preservar os dados locais) antes de usar uma futura versão homologada assinada com chave permanente de produção (Gate R03+).
+> - **Evidência preservada:** nenhum arquivo, tag ou hash histórico foi removido ou substituído.
 
 ### Adendo exclusivo para `v0.1.0-p0` e `v0.2.0-p0`
 > - **Nota de proveniência:** os binários atualmente anexados a esta tag substituíram o build inicial em 18/10/2026 (`versionName 0.2.0`, `versionCode 2`), fato documentado em `docs/security/R00_ISSUE86_OFFLINE_BINARY_AUDIT_2026_12_08.json`.

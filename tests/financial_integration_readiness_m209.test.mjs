@@ -1,3 +1,4 @@
+import {readCiWorkflow} from './helpers/r00_ci_workflow_selector.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -47,7 +48,7 @@ test('M209 module source declarations keep SQLCipher and biometric in QA scopes'
  assert.ok(declarations.some(s=>s.startsWith('debugImplementation')&&s.includes('net.zetetic:sqlcipher-android:4.19.1')));
  assert.ok(declarations.some(s=>s.startsWith('androidTestImplementation')&&s.includes('androidx.biometric:biometric:1.1.0')));
  // Actual resolved graph and compiled AAR checks remain independent CI gates.
- const ci=read('.github/workflows/ci.yml');
+ const ci=readCiWorkflow();
  assert.ok(ci.includes('guardiao_native_release_dependency_m164.gradle'));
  assert.ok(ci.includes('guardiao_native_aar_isolation_m170.py'));
 });
