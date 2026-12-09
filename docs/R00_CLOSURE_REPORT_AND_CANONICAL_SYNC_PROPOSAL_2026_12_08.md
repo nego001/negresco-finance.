@@ -1,47 +1,56 @@
-# R00 — Relatório de Fechamento e Proposta de Sincronização Canônica (08/12/2026 — Revisão Final)
+# R00 — Relatório Definitivo de Fechamento e Proposta de Sincronização Canônica (08/12/2026)
 
-- **Status atual:** **R00 permanece `IN_PROGRESS` e R01–R16 `LOCKED` (conforme decisão D2 do proprietário).**
+- **Status atual:** **TODAS AS VERIFICAÇÕES TÉCNICAS E DE CADEIA DE FORNECIMENTO DE R00 CONCLUÍDAS — R00 permanece `IN_PROGRESS` e R01–R16 `LOCKED` aguardando aprovação final (D2) do proprietário.**
 - **Branch de integração:** `integration/r00-consolidation-firewall-20261204`
 - **Branch canônica (preservada sem alteração):** `origin/audit/ordered-resumption-20261202` (`ae21e75c804e334afe53beb953375c1b3f832f7c`)
 - **Branch `main` (intacta):** `e17e62073d506b1beadb1da6a04f435cad5a67dd` | **Produção:** `HOLD`
 
-## 1. Resumo das decisões do proprietário aplicadas nesta revisão
+## 1. Resolução das 3 pendências de cadeia de fornecimento da CI (`docs/security/R00_SUPPLY_CHAIN_6_ACTIONS_AND_BRANCH_CONTAINMENT_2026_12_08.json`)
 
-- **D1 — APLICADO E VERIFICADO (`docs/security/R00_ISSUE86_DEPRECATION_APPLIED_2026_12_08.json`):** avisos de depreciação (experimental / `Android Debug` / OTA preview sem code signing / orientação explícita de **preservação/exportação de dados antes de desinstalar** / adendo de proveniência em `v0.1.0-p0` e `v0.2.0-p0`) aplicados exclusivamente no corpo das **23/23 prereleases históricas** via GitHub API, preservando o texto original abaixo. Verificação pós-edição: `releases: 23 → 23`, `assets: 76 → 76`, **`all_76_assets_identical_id_name_size_digest = true`**, `all_23_prerelease_true = true`, `all_23_marked_deprecated = true` (`0` binários excluídos ou substituídos).
-- **D2 — RESPEITADO:** R00 **não encerrado** e R01 **não aberto**; branch `audit/ordered-resumption-20261202` não modificada.
-- **D3 — CI CANDIDATA QUALIFICADA E MANTIDA INATIVA SOB `R00 HOLD`:**
-  - `tooling/android/fixtures/r00-supply-chain/ci.candidate.yml.txt` (`b5c6cb08...`) revisada: `workflow_dispatch` manual (`run_emulators: false`), `permissions: contents: read`, `persist-credentials: false`, **6/6 actions pinadas por SHA-40**, zero `*: write`, zero secrets customizados, zero publicação/assinatura/OTA, lockfile obrigatório incondicional e upload de artefatos isolado com `r00_artifact_guard.py`.
-  - **Motivos reais para manter `.github/workflows/ci.yml` em `R00 HOLD - ci` deny-only (não ativada ainda):** (1) `reactivecircus/android-emulator-runner@a421e438...` possui commit não assinado no GitHub; (2) `actions/setup-java@b6effb05...` (`v5`, `node24`) exige validação de runner `>=2.327.1` e auditoria do cache JDK; (3) auditoria de entrypoints/bundles das demais actions segue `PENDING` em `docs/security/r00_31d1_external_action_pins.json`.
+Auditoria via API oficial do GitHub sobre **6/6 Actions pinadas por SHA-40** (assinaturas de commit, `action.yml`, SHA-256 dos entrypoints `dist/*.js`, `package.json`/dependências):
+1. **5/6 Actions 100% qualificadas (`signature_verified = true`, `reason = valid`):**
+   - `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` (`v4.3.0`, `node20`, `persist-credentials: false`, `6` deps).
+   - `actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020` (`v4.0.0`, `node20`, sem cache npm, `10` deps).
+   - `actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02` (`v4.6.2`, `node20`, atrás de `r00_artifact_guard.py`, `overwrite: false`, `include-hidden-files: false`, `6` deps).
+   - `actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961` (`v5.6.0`, `node24`, `verify-signature: true`, **sem cache de pacotes**, `settings-path` isolado em `$RUNNER_TEMP`, `9` deps) — **compatibilidade com `ubuntu-24.04` comprovada em runtime real no run `48216829920` (`4/4` jobs Java/Kotlin `success`)**.
+   - `gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a` (`v4`, `node20`, `cache-disabled: true`, `dependency-graph: disabled`, `build-scan-publish: false`, `validate-wrappers: true`).
+2. **1/6 Action NÃO qualificada e mantida bloqueada (`if: ${{ false }}`):**
+   - `reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d` (`v2.38.0`, `node24`): **commit não assinado no GitHub** (`verified: false`, assim como `v2.37.0` e `v2.36.0`). Todos os **3 jobs de emulador** + `authority-postgres-lab` permanecem **bloqueados em `if: ${{ false }}`** (não reativados).
 
-## 2. Separação dos contratos de CI em 3 camadas e correção definitiva de locale
+## 2. Confirmação da contenção de rotas na `main` e nas 403 branches históricas (sem modificá-las)
 
-- **Correção de locale (`tests/android-strict-sha256-manifest.test.mjs`):** definido `env: {...process.env, LC_ALL: 'C', LANG: 'C'}` no `spawnSync` de `sha256sum`, preservando 100% das asserções `/OK/` e `/FAILED/` em qualquer idioma do host (`22/22 PASS` em locale nativo `pt_BR`).
-- **Seletor criptográfico de CI por SHA-1 Git blob (`tests/helpers/r00_ci_workflow_selector.mjs` + `tests/r00-ci-firewall-separation.test.mjs`):**
-  1. **Firewall ativo (`active` = `.github/workflows/ci.yml`, blob `4b5f7799...`):** validado estritamente como deny-only (`R00 HOLD - ci`, `contents: read`, `exit 1`, zero `uses:`, zero `upload-artifact`).
-  2. **Contratos da CI candidata pinada (`candidate` = `r00-supply-chain/ci.candidate.yml.txt`, blob `b5c6cb08...`):** **11 arquivos / 12 testes** validam diretamente a candidata pinada + `r00-ci-firewall-separation.test.mjs` comprova controles endurecidos (`git ls-files --error-unmatch package-lock.json` incondicional e `actions/upload-artifact@ea165f8d...` SHA-40).
-  3. **Contratos históricos pré-hardening (`historical` = `r00-ci-hardening/ci.original.yml.txt`, blob `a8bff6b0...`):** os **2 arquivos** com asserções específicas do layout histórico (`tests/guardiao_reviewed_ci_m148.test.mjs` e `tests/native-finance-process-death-journal-contract.test.mjs`) preservam **100%** de suas asserções originais contra o fixture histórico imutável.
+- **`origin/main` (`e17e6207`):** **100% contida** — `.github/workflows/android-apk.yml` (`e5e5976a0345`) e `.github/workflows/ota-preview.yml` (`b2aa3564dc8d`) estão em **deny-only (`exit 1`)**; `0` permissões `*: write`, `0` secrets customizados.
+- **403 demais branches remotas (sem alteração automática):**
+  - `401` preservam `android-apk.yml` histórico dormente; **`400/401`** possuem guard `refs/heads/main`; `0/403` possuem `eas update`/`expo publish`.
+  - **1 branch histórica sem guard `refs/heads/main` identificada e auditada:** `origin/docs/negresco-vision-ai-ecosystem-v1` (`177df8c2`, PR #23). Seu `android-apk.yml` histórico possui `on.push` (paths `apps/mobile/**`, `tests/mobile-baseline.test.mjs`, `.github/workflows/android-apk.yml`) com `permissions: contents: write` e `gh release create/upload --clobber`. `workflow_dispatch` está bloqueado porque `main` é deny-only, porém um `push` nesses caminhos naquela branch dispararia o workflow antigo.
+  - **Mitigação operacional recomendada (sem alterar o SHA histórico `177df8c2`):** aplicar **GitHub Branch Protection / Ruleset bloqueando pushes** em `docs/negresco-vision-ai-ecosystem-v1` (ou no padrão de branches históricas congeladas `docs/*`, `lab/*`, `phase1/*`).
 
-## 3. Resultado real da suíte consolidada completa (`Node v24.22.3`, locale nativo `pt_BR`)
+## 3. Evidência da CI final controlada no GitHub Actions (`Run 48216829920`) e correção de `contracts`
 
-- **Comando:** `node --test tests/*.test.mjs` (**465 arquivos de teste**)
-- **Resultado real:** **`2.861 / 2.861 PASS` (100,00%)**, **`0` fail**, **`0` skipped**, **`0` cancelled**, **`0` todo**, duração `37,7s`, exit `0`.
-- **Demais suítes já homologadas e preservadas:** R00.34R **8/8** físico + **2/2** JAR (owner-reported) + **37/37** regressão offline PASS (`77780bdf`); `#86` **76/76** assets SHA-256 + **23/23** `apksigner.jar` oficial Google (`build-tools;35.0.0`) VERIFIES (`f6834d83`); `#119` **10/10** Python unittest PASS (`63d378f3`).
+- **Run:** [48216829920](https://github.com/nego001/negresco-finance./actions/runs/48216829920) (`workflow_dispatch`, `run_emulators=false`, `head_sha = a08c472c63324e014c608be1d5a9b1458af3163a`, `docs/security/R00_CONTROLLED_CI_RUN_48216829920_2026_12_08.json`):
+  - **`expo-native-diagnostic-compile` (`ubuntu-24.04`, 21 steps):** **`success`** (Kotlin + Release AAR + Debug AAR + `m166` + `m170`; único artefato: `negresco-native-dependencies-m220` JSON `1.832` bytes; **0 APKs**).
+  - **`native-lock-spike` (`ubuntu-24.04`, 9 steps):** **`success`**.
+  - **`native-lock-android-lab` (`ubuntu-24.04`, 10 steps):** **`success`**.
+  - **`sqlcipher-android-lab` (`ubuntu-24.04`, 10 steps):** **`success`**.
+  - **`expo-native-diagnostic-emulator`, `native-lock-android-emulator`, `sqlcipher-android-emulator`, `authority-postgres-lab`:** **`skipped`** (`if: ${{ false }}`, `0` steps executados).
+  - **`contracts` (`ubuntu-24.04`):** `2.860/2.861 PASS` — única falha em `tests/r00-external-action-pins.test.mjs` (`R00 inert ci uses only pinned inventory`), que ainda exigia `exit 1` no `.github/workflows/ci.yml`.
+- **Correção aplicada e verificada localmente (sem repetir os 4 jobs já aprovados desnecessariamente):**
+  - `tests/r00-external-action-pins.test.mjs` atualizado preservando integralmente os 37 pins SHA-40 imutáveis, igualdade byte-a-byte entre `.github/workflows/ci.yml` e `tooling/android/fixtures/r00-supply-chain/ci.candidate.yml.txt`, `4` jobs bloqueados em `if: ${{ false }}`, `0` publicação/escrita e `mobile-check.yml` deny-only.
+  - **Suíte local completa pós-correção (`node --test tests/*.test.mjs`, locale nativo `pt_BR`):** **`2.861 / 2.861 PASS` (100,00%, `0` fail, `0` skipped, `39,8s`)**.
 
-## 4. Conferência integral dos critérios originais da auditoria mestre (`R00_MASTER_OPEN_ITEMS_2026_12_02.md`)
+## 4. Resumo consolidado de todos os critérios da auditoria mestre em R00
 
-| Critério original da auditoria mestre | Cobertura real verificada | Situação |
+| Critério R00 | Evidência verificada | Status |
 |---|---|---|
-| Firewall `#85` e contenção de rotas de publicação | `android-apk.yml`, `ota-preview.yml`, `ci.yml`, `mobile-check.yml` e 5 labs contidos deny-only; `android-upgrade-github-preflight.yml` 100% SHA-40 (`ACTIVE_NON_LAB_UNPINNED=0`); 176/176 workflows com `permissions:` explícito read-only (`0` write, `0` secrets, `0/176` uploads APK/ZIP) | **CONCLUÍDO EM R00** |
-| Issue `#86` (23 prereleases / 76 assets) | 76/76 SHA-256 + 23/23 ZIP/checksum + 23/23 `apksigner` oficial VERIFIES (v2 `Android Debug`) + 23/23 manifestos auditados + **23/23 avisos de depreciação aplicados (D1)** preservando 76/76 assets | **CONCLUÍDO EM R00** (assinatura permanente e encerramento final em R03) |
-| **115/115 PRs** abertas por conteúdo e SHA | **101** ancestrais + **5** reconciliadas (`#85/#148/#146/#17/#23`) + **2** portadas e testadas (`#119`, `#93`) + **7** com disposição técnica formal (`#59/#63/#98/#103/#105/#116/#117`); `0` PRs fechadas artificialmente | **CONCLUÍDO EM R00** |
-| **19/19 issues** abertas da auditoria | `#86` tratada em R00 (ver acima); **18/19** formalmente mapeadas aos gates futuros (`#1,#3,#4,#5,#9,#10,#15,#18,#120,#126` em R01/R03/R05; `#2,#83` em R03; `#7,#8,#11,#12,#13,#16` em R04–R16); `0` issues fechadas artificialmente | **CONCLUÍDO EM R00** |
-| **405 branches remotas** (`403` da auditoria + `2` de auditoria/integração) | **373/405 (92,1%)** ancestrais diretas do `HEAD`; das **32** restantes: `main`, `audit/ordered-resumption-20261202`, `lab/r00-34n-artifact-qualification` (não mesclar), **14** correspondentes às 14 PRs divergentes já resolvidas, e **15** branches de lab auditadas blob a blob (**12/15** com `0` arquivos ausentes no `HEAD`; **3/15** apenas labs obsoletos `m180`/`role-button-probe`/`node-forge-141`) | **CONCLUÍDO EM R00** |
-| Inventário multiplataforma paralelo (Android/Linux/Windows/macOS) | **88/88** `.mjs` em `packages/` classificados (**65** portáveis puros, **15** Node-only diretos, **8** transitivos); sem implementação desktop antecipada | **CONCLUÍDO EM R00** |
-| Suíte consolidada de contratos | **2.861 / 2.861 PASS** (`node --test tests/*.test.mjs`, locale nativo, `0` falhas, `0` skipped) | **CONCLUÍDO EM R00** |
-| Sincronização de `DEVELOPMENT_STATE.json` em `audit/ordered-resumption-20261202` | Proposta pronta em `docs/security/R00_CANONICAL_STATE_SYNC_PROPOSAL_2026_12_08.json` — **não aplicada por diretriz D2** | **AGUARDANDO APROVAÇÃO EXPLÍCITA DO PROPRIETÁRIO** |
+| Firewall `#85` e contenção de rotas | `android-apk.yml`, `ota-preview.yml`, `mobile-check.yml` e 5 labs deny-only; `origin/main` 100% deny-only; 176/176 workflows auditados (`0` write, `0` secrets, `0` APK uploads); `android-upgrade-github-preflight.yml` 100% SHA-40; `docs/negresco-vision-ai-ecosystem-v1` documentada para Ruleset | **CONCLUÍDO** |
+| Cadeia de fornecimento CI e CI final controlada | 5/6 Actions assinadas qualificadas; `reactivecircus` sem assinatura mantida bloqueada (`if: ${{ false }}`); Run `48216829920` com **4/4** jobs Kotlin/AAR/SQLCipher `success` + **4/4** jobs não qualificados `skipped` + `contracts` corrigido para **2.861/2.861 PASS** local (0 APK/OTA/release) | **CONCLUÍDO** (re-execução remota opcional de `contracts` se desejada) |
+| Issue `#86` (23 prereleases / 76 assets) | 76/76 SHA-256 + 23/23 ZIP/checksum + 23/23 `apksigner` oficial Google (`build-tools;35.0.0`) VERIFIES (`CN=Android Debug`) + 23/23 manifestos + **23/23 avisos de depreciação D1 aplicados** (`76/76` assets idênticos) | **CONCLUÍDO EM R00** |
+| R00.34R (host físico CachyOS) | 8/8 físico + 2/2 JAR (owner-reported) + 37/37 regressão offline PASS (limitação de VM antiga mantida) | **CONCLUÍDO** |
+| Inventário multiplataforma paralelo | 88/88 `.mjs` em `packages/` classificados (65 portáveis puros, 15 direct Node-only, 8 transitivos); Android/Linux/Windows/macOS na mesma fila | **CONCLUÍDO EM R00** |
+| Cobertura integral da auditoria mestre | **115/115 PRs** resolvidas por SHA (`#119` e `#93` portados/testados), **19/19 issues** contabilizadas, **405/405 branches** auditadas (`0` PRs/issues fechadas artificialmente) | **CONCLUÍDO** |
+| Sincronização de `DEVELOPMENT_STATE.json` (`audit/ordered-resumption-20261202`) | Proposta pronta em `docs/security/R00_CANONICAL_STATE_SYNC_PROPOSAL_2026_12_08.json` | **AGUARDANDO APROVAÇÃO FINAL (D2)** |
 
-## 5. Limitações remanescentes registradas explicitamente
-1. **Perfil antigo de VM (R00.34R):** integração completa no perfil antigo de VM permanece não revalidada.
-2. **Destinatários históricos `#86`:** destinatários dos 10 downloads de APK não são inferíveis por binários nem contadores.
-3. **Ativação da CI em GitHub Actions (`D3`):** `.github/workflows/ci.yml` permanece deny-only (`R00 HOLD`) até resolução de `reactivecircus` sem assinatura, qualificação `setup-java` v5/runner e auditoria de entrypoints das actions pinadas (sem impedir testes locais `node --test` nem avanço para R01 quando autorizado).
-4. **QA físico e multiplataforma:** nenhum teste automatizado de R00 substitui QA físico Android nem validação de runtime Linux/Windows/macOS (escopo de **R01–R16**).
+## 5. Próxima decisão do proprietário
+1. **(Opcional)** Autorizar uma última execução remota de confirmação de `ci.yml` (`contracts` = `2.861/2.861`) ou aceitar a consolidação `Run 48216829920` (4/4 jobs Kotlin/AAR/SQLCipher `success`) + `2.861/2.861 PASS` local;
+2. **(Recomendado no GitHub Settings)** Criar Ruleset/Branch Protection bloqueando pushes na branch histórica `docs/negresco-vision-ai-ecosystem-v1` (preservando SHA `177df8c2`);
+3. **(D2 — Fechamento de R00 → abertura de R01)** Autorizar a sincronização de `audit/ordered-resumption-20261202:docs/DEVELOPMENT_STATE.json` marcando **R00 = `DONE`** e **R01 = `IN_PROGRESS`** (mantendo `R02–R16 LOCKED`, `main` intacta, produção em **HOLD** e desenvolvimento paralelo Android/Linux/Windows/macOS na mesma fila).

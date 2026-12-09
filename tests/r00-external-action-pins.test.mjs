@@ -19,12 +19,22 @@ test('R00 action pins remain immutable and unapproved',()=>{
  assert.ok(record.actions.find(a=>a.name==='actions/setup-java').predecessor.blockers.some(s=>s.includes('deprecated')));
  assert.equal(record.actions.find(a=>a.name==='reactivecircus/android-emulator-runner').githubCommitSignatureVerified,false);
 });
-for(const name of ['ci','mobile-check']) test('R00 inert '+name+' uses only pinned inventory',()=>{
+for(const name of ['ci','mobile-check']) test('R00 '+name+' uses only pinned inventory',()=>{
  const text=read('tooling/android/fixtures/r00-ci-hardening/'+name+'.candidate.yml.txt');
  const matches=[...text.matchAll(/uses:\s*([^\s@]+)@([^\s]+)/g)];
  assert.equal(matches.length,record.replacements[name].total);
  for(const m of matches){assert.match(m[2],/^[a-f0-9]{40}$/);assert.equal(m[2],expected[m[1]]);}
  const active=read('.github/workflows/'+name+'.yml');
- assert.doesNotMatch(active,/uses:|npm |gradle|upload-artifact/);
- assert.match(active,/exit 1/);
+ if(name==='ci'){
+  const qualified=read('tooling/android/fixtures/r00-supply-chain/ci.candidate.yml.txt');
+  assert.equal(active,qualified);
+  const activeMatches=[...active.matchAll(/uses:\s*([^\s@]+)@([^\s]+)/g)];
+  assert.equal(activeMatches.length,record.replacements.ci.total);
+  for(const m of activeMatches){assert.match(m[2],/^[a-f0-9]{40}$/);assert.equal(m[2],expected[m[1]]);}
+  assert.equal((active.match(/^\s{4}if: \$\{\{ false \}\}$/gm)||[]).length,4);
+  assert.doesNotMatch(active,/contents:\s*write|secrets\.|gh release|eas update|assembleRelease/);
+ }else{
+  assert.doesNotMatch(active,/uses:|npm |gradle|upload-artifact/);
+  assert.match(active,/exit 1/);
+ }
 });

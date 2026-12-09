@@ -1,0 +1,140 @@
+{
+  "run_id": 48216829920,
+  "html_url": "https://github.com/nego001/negresco-finance./actions/runs/48216829920",
+  "head_sha": "a08c472c63324e014c608be1d5a9b1458af3163a",
+  "head_branch": "integration/r00-consolidation-firewall-20261204",
+  "event": "workflow_dispatch",
+  "status": "completed",
+  "conclusion": "failure",
+  "created_at": "2026-12-09T02:54:55Z",
+  "updated_at": "2026-12-09T03:01:16Z",
+  "jobs": [
+    {
+      "id": 148006698047,
+      "name": "native-lock-android-lab",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_name": "GitHub Actions 1000062864",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps_count": 10,
+      "failed_steps": []
+    },
+    {
+      "id": 148006698192,
+      "name": "expo-native-diagnostic-compile",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_name": "GitHub Actions 1000062863",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps_count": 21,
+      "failed_steps": []
+    },
+    {
+      "id": 148006698231,
+      "name": "native-lock-spike",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_name": "GitHub Actions 1000062861",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps_count": 9,
+      "failed_steps": []
+    },
+    {
+      "id": 148006698294,
+      "name": "contracts",
+      "status": "completed",
+      "conclusion": "failure",
+      "runner_name": "GitHub Actions 1000062860",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps_count": 16,
+      "failed_steps": [
+        "Run npm test"
+      ]
+    },
+    {
+      "id": 148006698333,
+      "name": "sqlcipher-android-lab",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_name": "GitHub Actions 1000062862",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps_count": 10,
+      "failed_steps": []
+    },
+    {
+      "id": 148006699455,
+      "name": "authority-postgres-lab",
+      "status": "completed",
+      "conclusion": "skipped",
+      "runner_name": null,
+      "runner_group_name": null,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps_count": 0,
+      "failed_steps": []
+    },
+    {
+      "id": 148007342388,
+      "name": "native-lock-android-emulator",
+      "status": "completed",
+      "conclusion": "skipped",
+      "runner_name": null,
+      "runner_group_name": null,
+      "labels": [
+        "ubuntu-22.04"
+      ],
+      "steps_count": 0,
+      "failed_steps": []
+    },
+    {
+      "id": 148007453203,
+      "name": "sqlcipher-android-emulator",
+      "status": "completed",
+      "conclusion": "skipped",
+      "runner_name": null,
+      "runner_group_name": null,
+      "labels": [
+        "ubuntu-22.04"
+      ],
+      "steps_count": 0,
+      "failed_steps": []
+    },
+    {
+      "id": 148009446765,
+      "name": "expo-native-diagnostic-emulator",
+      "status": "completed",
+      "conclusion": "skipped",
+      "runner_name": null,
+      "runner_group_name": null,
+      "labels": [
+        "ubuntu-22.04"
+      ],
+      "steps_count": 0,
+      "failed_steps": []
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16243962800,
+      "name": "negresco-native-dependencies-m220",
+      "size_in_bytes": 1832,
+      "expired": false
+    }
+  ]
+}
