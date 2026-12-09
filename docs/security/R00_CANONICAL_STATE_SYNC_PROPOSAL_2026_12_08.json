@@ -1,0 +1,80 @@
+{
+  "proposal_status": "PENDING_OWNER_APPROVAL_NOT_APPLIED_TO_AUDIT_BRANCH",
+  "target_branch": "audit/ordered-resumption-20261202",
+  "target_file": "docs/DEVELOPMENT_STATE.json",
+  "prepared_on": "2026-12-08",
+  "integration_branch": "integration/r00-consolidation-firewall-20261204",
+  "previous_canonical_commit": "ae21e75c804e334afe53beb953375c1b3f832f7c",
+  "main_preserved": "e17e62073d506b1beadb1da6a04f435cad5a67dd",
+  "production": "HOLD",
+  "proposed_gate_transition": {
+    "current_active_gate": "R00",
+    "proposed_r00_status_after_owner_approval": "DONE",
+    "proposed_next_active_gate_after_owner_approval": "R01",
+    "locked_gates": ["R02", "R03", "R04", "R05", "R06", "R07", "R08", "R09", "R10", "R11", "R12", "R13", "R14", "R15", "R16"],
+    "automatic_promotion": false
+  },
+  "verified_r00_evidence_summary": {
+    "publication_firewall": {
+      "active_workflows_deny_only": ["android-apk.yml", "ota-preview.yml", "ci.yml", "mobile-check.yml"],
+      "direct_firewall_tests": "28/28 PASS (candidate) + 5/5 PASS (baseline)",
+      "contained_lab_tests": "141/141 PASS (18 files)"
+    },
+    "ci_deep_audit_and_pinning": {
+      "workflows_audited": 176,
+      "explicit_top_readonly_permissions": "176/176 (0 write, 0 custom secrets)",
+      "apk_or_zip_uploads": "0/176",
+      "unscoped_push_triggers": "0/167 (165 lab/ai branch-scoped, 2 read-only path-scoped)",
+      "active_non_lab_unpinned_actions": 0,
+      "pinned_active_workflow": ".github/workflows/android-upgrade-github-preflight.yml (actions/checkout@11d5960a..., actions/upload-artifact@ea165f8d..., reactivecircus/android-emulator-runner@a421e438... [unsigned commit noted])",
+      "historical_labs_kept_inert": 165,
+      "contract_test": "tests/security-operation-policy-contract.test.mjs 3/3 PASS"
+    },
+    "r00_34r_owner_host": {
+      "physical_qualification": "8/8 PASS (owner-reported, CachyOS rootless)",
+      "integrated_jar_transfer": "2/2 PASS (owner-reported)",
+      "offline_regression": "37/37 PASS (0.564s, local unprivileged)",
+      "limitation": "old VM profile full integration not rerun"
+    },
+    "multiplatform_inventory_within_r00": {
+      "modules_classified": "88/88 .mjs in packages/",
+      "pure_portable_candidates": 65,
+      "direct_node_only": 15,
+      "transitive_node_only": 8,
+      "desktop_implementation_started": false,
+      "parallel_platforms_policy": "Android, Linux, Windows, macOS advance strictly within each active gate R00-R16"
+    },
+    "master_prs_115_by_sha": {
+      "total": 115,
+      "ancestors_of_head": 101,
+      "reconciled_by_sha_disposition": 5,
+      "ported_and_tested": {"pr119": "10/10 python + 5/5 node PASS", "pr93": "3/3 node PASS"},
+      "formally_disposed": 7,
+      "prs_closed_artificially": 0
+    },
+    "issue_86_historical_releases": {
+      "releases_audited": 23,
+      "assets_verified_sha256": "76/76 match (2,027,399,320 bytes)",
+      "checksum_and_zip_match": "23/23 exact",
+      "apksigner_cryptographic_verification": "23/23 PASS (Official Google build-tools;35.0.0 apksigner.jar v0.9, SHA-256 00ef9948..., isolated in /tmp and cleaned; v2 only, 0 cryptographic warnings)",
+      "signing_certificate": "23/23 CN=Android Debug (SHA-256 fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c); 0/23 production keys",
+      "compiled_manifest_findings": "23/23 OTA ENABLED=true with 0/23 CODE_SIGNING_CERTIFICATE; 16/23 allowBackup=true; 2 P0 tag provenance replacements confirmed; 23/23 surface & no-lab-markers PASS",
+      "deprecation_proposal": "docs/security/R00_ISSUE86_DEPRECATION_PROPOSAL_2026_12_08.md (awaiting owner approval; 0 public releases modified)"
+    },
+    "consolidated_candidate_validation": {
+      "command": "node --test tests/*.test.mjs",
+      "node_version": "v24.22.3",
+      "total_tests": 2859,
+      "passed_pt_br_locale": 2843,
+      "locale_pt_br_sha256sum_confirmed_in_lc_all_c": "2/2 (tests/android-strict-sha256-manifest.test.mjs 22/22 PASS in LC_ALL=C -> 2845/2859)",
+      "expected_r00_hold_ci_deny_only_failures": 14,
+      "unexplained_failures": 0,
+      "skipped": 0
+    }
+  },
+  "owner_decisions_required_before_r00_closure": [
+    "D1: Approve (or edit) applying the deprecation notice in docs/security/R00_ISSUE86_DEPRECATION_PROPOSAL_2026_12_08.md to the 23 public GitHub prereleases without deleting evidence.",
+    "D2: Approve syncing docs/DEVELOPMENT_STATE.json on audit/ordered-resumption-20261202 to mark R00 DONE and unlock R01 (keeping R02-R16 LOCKED, main intact, production HOLD).",
+    "D3: Confirm whether .github/workflows/ci.yml remains R00 HOLD deny-only at the start of R01 (accepting the 14 known ci.yml-expecting contract failures while held) or should activate the pinned ci.candidate.yml.txt proposal."
+  ]
+}

@@ -10,13 +10,16 @@
     "python": "3.14.10",
     "openssl": "4.1.1",
     "apksignerInstalled": false,
-    "tempDirCleaned": true
+    "tempDirCleaned": true,
+    "isolatedOfficialApksignerQualified": true,
+    "javaVersion": "OpenJDK 25.0.5.1"
   },
   "reusedTools": [
     "tooling/android/verify_compiled_ota_manifest.py (--parse-only / binary AXML)",
     "tooling/android/verify_release_apk_surface.py",
     "tooling/android/verify_guardiao_release_no_lab_markers.py",
-    "openssl x509 (on X.509 DER extracted directly from APK Signing Block v2)"
+    "openssl x509 (on X.509 DER extracted directly from APK Signing Block v2)",
+    "Official Google Android Build Tools 35.0.0 apksigner.jar (version 0.9, isolated in /tmp, SHA-256 00ef9948f843fe395d2440ae3ef41405b8040a6d5d46493bd1902ac0ee6deae7, verified against Google repository2-3.xml SHA-1 2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc)"
   ],
   "totals": {
     "releasesChecked": 23,
@@ -83,9 +86,8 @@
     "Confirmed P0 tag provenance replacements in actual binaries: v0.1.0-p0 (caf5771d...5c, version 0.2.0/2, OTA enabled without URL) and v0.2.0-p0 (2b5cc6fa...f2, version 0.2.0/2, OTA preview enabled)."
   ],
   "limitations": [
-    "apksigner is not installed on this host; X.509 certificates were extracted directly from APK Signing Block v2 and parsed with openssl x509, without full 1 MiB chunk cryptographic signature verification by apksigner verify.",
     "Historical test recipients for the 10 APK downloads cannot be inferred from binaries or download counters.",
-    "Owner governance disposition on warning/deprecation of the 23 public prereleases remains pending; no historical releases were modified or deleted."
+    "Owner governance approval is still required before applying the deprecation notice in docs/security/R00_ISSUE86_DEPRECATION_PROPOSAL_2026_12_08.md to the 23 public GitHub prereleases; no historical releases were modified or deleted."
   ],
   "releases": [
     {
@@ -111,7 +113,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-c8c6153",
@@ -136,7 +141,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 11,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-a229880",
@@ -161,7 +169,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-96e60fe",
@@ -186,7 +197,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-763591f",
@@ -211,7 +225,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 11,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-2743b36",
@@ -236,7 +253,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-091eb44",
@@ -261,7 +281,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 11,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-0469e8f",
@@ -286,7 +309,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-fe59d31",
@@ -311,7 +337,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-f935198",
@@ -336,7 +365,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-eac7f57",
@@ -361,7 +393,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-c2e3f88",
@@ -386,7 +421,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-b8961e8",
@@ -411,7 +449,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-b7d1d56",
@@ -436,7 +477,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-49d7632",
@@ -461,7 +505,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-4595103",
@@ -486,7 +533,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-3a4456e",
@@ -511,7 +561,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-38e1589",
@@ -536,7 +589,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-1370ab6",
@@ -561,7 +617,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-11866ce",
@@ -586,7 +645,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v3.1-candidate-06ae036",
@@ -611,7 +673,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 9,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v0.2.0-p0",
@@ -636,7 +701,10 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 7,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     },
     {
       "tag": "v0.1.0-p0",
@@ -661,8 +729,52 @@
       "otaHasCodeSigningCert": false,
       "permissionsCount": 7,
       "surfacePass": true,
-      "noLabMarkersPass": true
+      "noLabMarkersPass": true,
+      "apksignerVerified": true,
+      "apksignerV2": true,
+      "apksignerSignerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
     }
   ],
-  "production": "HOLD"
+  "production": "HOLD",
+  "apksignerCryptographicVerification": {
+    "status": "VERIFIED_23_OF_23_DEBUG_V2_ONLY",
+    "apksignerVersion": "0.9",
+    "toolQualification": {
+      "sourceCatalog": "https://dl.google.com/android/repository/repository2-3.xml",
+      "package": "build-tools;35.0.0",
+      "downloadUrl": "https://dl.google.com/android/repository/build-tools_r35_linux.zip",
+      "expectedSize": 61958799,
+      "officialChecksumType": "sha1",
+      "officialChecksum": "2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc",
+      "officialChecksumMatched": true,
+      "zipSha256": "bd3a4966912eb8b30ed0d00b0cda6b6543b949d5ffe00bea54c04c81e1561d88",
+      "extractedEntry": "android-15/lib/apksigner.jar",
+      "apksignerJarPath": "/tmp/r00-apksigner-isolated/apksigner.jar",
+      "apksignerJarSize": 1074241,
+      "apksignerJarSha256": "00ef9948f843fe395d2440ae3ef41405b8040a6d5d46493bd1902ac0ee6deae7"
+    },
+    "totalApks": 23,
+    "verifiedOk": 23,
+    "verifiedFail": 0,
+    "schemes": {
+      "v1": 0,
+      "v2": 23,
+      "v3": 0,
+      "v31": 0,
+      "v4": 0
+    },
+    "uniqueSignerSha256": [
+      "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
+    ],
+    "uniqueSignerDn": [
+      "CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US"
+    ],
+    "warningsTotal": 92,
+    "uniqueWarnings": [
+      "WARNING: A restricted method in java.lang.System has been called",
+      "WARNING: Restricted methods will be blocked in a future release unless native access is enabled",
+      "WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module",
+      "WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/tmp/r00-apksigner-isolated/apksigner.jar)"
+    ]
+  }
 }
