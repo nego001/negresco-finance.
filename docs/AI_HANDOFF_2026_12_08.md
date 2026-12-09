@@ -6,7 +6,7 @@ Este documento permite continuar em Gemini, Antigravity, Codex ou outro agente s
 
 ## Repositório e referências imutáveis
 - Repo: https://github.com/nego001/negresco-finance. (o ponto final faz parte do nome).
-- Branch de integração: integration/r00-consolidation-firewall-20261204; base deste checkpoint: 95bf6f5e846132c5feba8c218f7b2b52dba4bce5.
+- Branch de integração: integration/r00-consolidation-firewall-20261204; base deste checkpoint atualizado: 7214918b24e07537fe996c0f4f6b2ed10630e454.
 - Fonte de governança: audit/ordered-resumption-20261202, SHA ae21e75c804e334afe53beb953375c1b3f832f7c.
 - main protegida: e17e62073d506b1beadb1da6a04f435cad5a67dd.
 - Branch lab/r00-34n-artifact-qualification: 1754703642a5299d1b010d65067f4420984f74a5. Árvore mínima experimental, nunca fazer merge dela em integração/main.
@@ -23,46 +23,30 @@ Aplicativo financeiro modular Negresco Finance, parte do futuro ecossistema Negr
 - R00.34N: GitHub run 47967094981, 54/54 métodos executados e 4/4 artefatos oficiais com SHA-256 correto; conclusão do job FAILURE por newuidmap. R00.34O run 47967557755: 45/45 métodos executados e 4/4 bytes; falha no mapeamento reduzido. R00.34P: checkout v6 node24 (commit d23441a48e516b6c34aea4fa41551a30e30af803) funcionou 3/3; run 48058386301 diagnóstico sucesso, 48058519954 falha de sintaxe, 48058654536 falha na propagação de montagem. Não repetir a mesma rota hospedada sem uma mudança justificada.
 - R00.34Q: commit b54f271a1082c21f7edbb016c39bfe0acd91c9e8; preflight sintético passou no container da IA, DNS bloqueou download. NÃO foi teste no PC do proprietário. Runbook anterior exige VM e root; NÃO executar aquele runbook privilegiado no host diário. O proprietário optou por testar no CachyOS real, inicialmente sem sudo.
 - Consulte docs/security/R00_34N_CONTROLLED_CI_REPORT.json, R00_34P_AUTHORIZED_UID_DELEGATION_REPORT.json, R00_34Q_NATIVE_LINUX_REPORT.json e R00_34R_OWNER_HOST_CHECKPOINT.json (neste handoff).
-- Integração real JAR: 0/2 executados. ZIPs: 2/2 verificados como bytes no GitHub, não extraídos nem executados. Nenhum Gradle autorizado. OpenSSL/Node/SDK e dependências ainda precisam de qualificação apropriada, bem como CI completa, segurança de distribuição e todos os itens da auditoria. Não declarar R00 fechado.
+- Integração real JAR: 2/2 aprovados segundo saída do proprietário no CachyOS, em df515bd788e803c17d84d2d3dcb64cca32834b4b. Quatro artefatos oficiais verificados novamente; ZIPs não extraídos nem executados. Nenhum Gradle autorizado. OpenSSL/Node/SDK e dependências ainda precisam de qualificação apropriada, bem como CI completa, segurança de distribuição e todos os itens da auditoria. Não declarar R00 fechado.
 
-## Último ponto real — R00.34R
-Relato do proprietário no terminal, não observado diretamente pelo agente:
-CachyOS kernel 7.3.7-2-cachyos; util-linux 2.42.4; OpenSSL 4.1.1; Python 3.14.10; git 2.56.1; curl 8.23.0. LSM capability,landlock,lockdown,yama,bpf; user.max_user_namespaces=47145. systemd-detect-virt=none; NAMESPACE_EXIT=0. Delegação do usuário UID/GID 100000..165535 (65536 IDs). MAPPING_EXIT=0, mapas UID e GID internos 0→1000 (1), 65534→100000 (1); setgroups=allow. Supervisor dentro do namespace uid/gid 0, grupos 0 e 65534; CapInh/CapAmb zero, CapPrm/CapEff/CapBnd=000001ffffffffff, NoNewPrivs=0. Isso é normal no supervisor e NÃO prova receptor sem privilégios.
-Próxima ação: executar o teste fixo de receptor abaixo, sem sudo, pedir o resultado real ao proprietário, ou executar diretamente somente se a ferramenta tiver acesso autorizado ao ambiente e o comando for revisado. Nenhum resultado de RECEIVER_EXIT foi fornecido. Não repetir perguntas já respondidas.
+## Último ponto real — R00.34R (atualizado em 08/12/2026)
+Fonte: saídas do terminal fornecidas pelo proprietário, registradas em docs/security/R00_34R_OWNER_HOST_CHECKPOINT.json; não observadas diretamente pelo agente.
+- CachyOS kernel 7.3.7-2-cachyos, util-linux 2.42.4, OpenSSL 4.1.1, Python 3.14.10. Mapeamento rootless UID/GID 0→1000 (1), 65534→100000 (1); namespaces privados, receptor sem capabilities, grupos suplementares ou novos privilégios.
+- Receptor aprovado (RECEIVER_EXIT=0); tmpfs ro/nosuid/nodev/noexec, superbloco ro, EROFS, fixture intacta e limpeza aprovados em a2c658bd2560e3f38aa8141631e80854fa59b359, após corrigir reutilização de opções de montagem.
+- Quatro artefatos oficiais aprovados em d6310045f61e90d0c2e81582ba8bbc031415e974: 273722666 bytes, SHA-256 conforme pins. Não repetir download sem necessidade.
+- Transferência integrada 2/2 JARs em df515bd788e803c17d84d2d3dcb64cca32834b4b: 4/4 bytes revalidados, descriptorAudit=true, UID 65534, readOnly=true, writeErrno=EROFS, INTEGRATED_CLEANUP=PASS, INTEGRATED_EXIT=0. Gradle não executado. Qualificação física 8/8; não é certificação de produção nem QA de aplicativos.
+- 6910e5d1a6946df6e110a9fda3d8ee7f43863017: registrou evidência, corrigiu pin do intake e adicionou 37 métodos previstos de regressão offline (19 perfis/montagem, 10 intake, 8 assinatura/timeout). NÃO executados ou relatados até este handoff. Integração completa no perfil antigo de VM não revalidada.
+- 7214918b24e07537fe996c0f4f6b2ed10630e454: inventário de portabilidade, 88 módulos .mjs em dez diretórios, 462 arquivos de teste, 16 módulos inspecionados inicialmente. Contagem estrutural, não resultados de testes. Leia docs/R00_MULTIPLATFORM_PORTABILITY_INVENTORY_2026_12_08.md.
 
-### Próximo comando (Bash; funciona a partir do Fish)
+### Próxima ação única
+No checkout existente ~/Projetos/negresco-finance, confira branch, HEAD e árvore limpa. Atualize somente fast-forward se necessário, sem sobrescrever alterações locais. Execute como proprietário sem sudo:
 ```bash
-bash -c '
-uid=$(id -u)
-gid=$(id -g)
-test "$uid" = 1000 && test "$gid" = 1000 || exit 1
-unshare --user --map-users="0:$uid:1" --map-users=65534:100000:1 \
-  --map-groups="0:$gid:1" --map-groups=65534:100000:1 \
-  --mount --net --fork --kill-child --propagation private \
-  /usr/bin/setpriv --reuid=65534 --regid=65534 --clear-groups \
-  --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs \
-  /usr/bin/python3 -I -B -c "
-import os, pathlib
-fields = dict(line.split(\":\",1) for line in pathlib.Path(\"/proc/self/status\").read_text().splitlines() if \":\" in line)
-assert os.getresuid() == (65534,)*3
-assert os.getresgid() == (65534,)*3
-assert not os.getgroups()
-assert all(int(fields[k],16)==0 for k in (\"CapInh\",\"CapPrm\",\"CapEff\",\"CapBnd\",\"CapAmb\"))
-assert fields[\"NoNewPrivs\"].strip()==\"1\"
-print(\"RECEIVER_IDENTITY=PASS\")
-print(\"CAPABILITIES=ZERO; GROUPS=EMPTY; NO_NEW_PRIVS=1\")
-"
-code=$?
-echo "RECEIVER_EXIT=$code"
-exit "$code"
-'
+bash -n tooling/android/r00_owner_offline_regression.sh && bash tooling/android/r00_owner_offline_regression.sh
 ```
+Esperado: Ran 37 tests, OK, OWNER_OFFLINE_REGRESSION=PASS. Não declarar aprovação sem saída e status reais. Se falhar, corrigir apenas causa demonstrada. Se passar, registrar evidência por SHA/ambiente e reconciliar R00 com auditoria canônica, incluindo limitação do perfil antigo de VM e pendências do firewall. Não promover R01 automaticamente. Não baixar artefatos novamente nem executar Gradle.
 
-Expected: RECEIVER_EXIT=0 and all assertions pass. Stop and diagnose any failure. Command not executed as part of this handoff; do not claim approval. For subsequent steps: verify private tmpfs read-only/nosuid/nodev/noexec with a fixed synthetic fixture and EROFS, then download exact artifacts to a private directory and verify with tooling/android/r00_real_artifact_gate.py (without --integrated initially). Before running real integration, adapt the old root identity mapping check to the actual delegated rootless maps; audit file readability for receiver, inherited FD set, group removal, cleanup and timeouts. Do not change /etc/subuid or /etc/subgid, use sudo, disable LSMs, weaken checks, or run on production files to force a pass. The Q preflight and existing integrated gate hardcode different identity mappings and must not be blindly invoked on the owner's host. If safe rootless qualification fails, report blocker and discuss a disposable VM. Use only synthetic fixtures or pinned official binaries, never financial data. No Gradle extraction/execution.
-Known artifact pins: see docs/security/R00_34N_CONTROLLED_CI_REPORT.json and tooling/android/r00_real_artifact_gate.py. Both Wrapper JAR references share identical 43583-byte content. Both ZIPs are old versions used for historical verification, not new production recommendations.
+## Decisão multiplataforma
+Leia docs/decisions/PARALLEL_PLATFORM_DEVELOPMENT_2026_12_08.md. Versões em paralelo dentro do mesmo gate, não filas independentes. R00 permite inventário; desktop somente nos gates aplicáveis. Linux/CachyOS priorizado para QA física disponível; Windows/macOS evidência independente. Núcleo compartilhado candidato, dependências Node e transitivas exigem auditoria; desktop não implementado, framework não decidido. Não confundir testes Linux de ferramentas Android com QA do aplicativo Linux.
 
 ## How to work
 Read actual repository files and tests, use real tools, verify exact branch and SHA. Prefer small integrated changes over multiplying labs. Preserve prior tests; no fabricated output, no marking skipped jobs as passes. Report separately planned, implemented, executed, qualified and blocked. Log commit SHA, command, environment, counts and actual result in durable files; reconcile canonical state, update the next action, keep R00 open until all audit criteria satisfied. No broad permission changes, external sharing, new production credentials, publication or destructive operations without specific approval. Do not commit tokens, secrets, machine credentials or financial records. Keep local host tests unprivileged and scoped. User likes clear Brazilian Portuguese, commands one stage at a time and concise progress. Ask only for necessary access/results; do not repeatedly request facts already in this file.
 
-## Entry point for a new agent
-Read this entire handoff and the governance files. Confirm current branch and SHA, inspect the exact pending receiver test, and continue R00.34R from the last observed owner output. Do not restart R00, claim full CI success, begin the desktop implementation prematurely, or close the gate. If your environment cannot run the owner-host test, provide the single next command and wait for actual output.
+## Entrada para novo agente e economia de contexto
+Leia este handoff e AGENTS.md, política, estado e auditoria na referência canônica (git show origin/audit/ordered-resumption-20261202:<caminho>, sem trocar de branch). Confira branch/SHA e execute somente a regressão pendente. Use Request Review, comandos delimitados, evidência real e commits pequenos. Não repita testes aprovados sem motivo de regressão. Se não houver execução local autorizada, solicite apenas o próximo comando. Preserve R00, HOLD e main.
+Para economizar contexto: leia arquivos necessários à tarefa, não todo o repo repetidamente; agrupe mudanças relacionadas, use scripts locais, resuma logs com contagens e erros e atualize o checkpoint a cada etapa. Não reduzir cobertura, verificações de segurança ou revisão humana para poupar cota. Não criar automações, agentes paralelos, despesas ou integrações adicionais sem autorização. Não ler segredos, dados pessoais/financeiros ou arquivos alheios ao projeto. Não executar sudo, alterar configurações globais ou publicar.
