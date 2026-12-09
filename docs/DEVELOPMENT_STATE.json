@@ -6,13 +6,14 @@
   "technical_baseline": "a9501d6431182e19513a24df141ff41cccababc5",
   "audit_master_commit": "5bc678325959780584485b26448764756610008d",
   "production": "HOLD",
-  "active_gate": "R00",
+  "active_gate": "R01",
   "next_action": {
-    "id": "R00-MIGRATE-FIREWALL-CONTRACTS",
-    "description": "Inventariar contratos que referenciam os dois workflows substituídos na branch isolada integration/r00-consolidation-firewall-20261204 (SHA 402bcdcd50e55d0ca232b0ccc815bb0a99953f23); separar verificação histórica dos contratos ativos deny-only, migrar sem enfraquecer verificadores, revisar demais rotas e validar antes de habilitar build QA. Sem merge, publicação ou avanço de gate.",
+    "id": "R01-STORAGE-SECURITY-BASELINE",
+    "description": "Iniciar R01 recuperando e consolidando as implementacoes existentes de armazenamento e seguranca nativa (apps/mobile/modules/negresco-finance-security, apps/mobile/security, packages/security-core, tooling/sqlcipher-android-lab, tooling/native-lock-android-lab, tooling/native-lock-spike) antes de criar codigo novo; desenvolver em paralelo Android, Linux (homologacao nativa prioritaria no CachyOS), Windows e macOS dentro de R01, mantendo main intacta, R02-R16 LOCKED e producao em HOLD.",
     "references": [
-      "docs/R00_PUBLICATION_FIREWALL_PORT_2026_12_04.md",
-      "docs/security/R00_CONSOLIDATION_FIREWALL_HOLD.md",
+      "docs/R00_CLOSURE_REPORT_AND_CANONICAL_SYNC_PROPOSAL_2026_12_08.md",
+      "docs/R01_EXISTING_IMPLEMENTATION_AUDIT_AND_PARALLEL_PLAN_2026_12_08.md",
+      "docs/R00_MULTIPLATFORM_PORTABILITY_INVENTORY_2026_12_08.md",
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md"
     ]
   },
@@ -20,12 +21,12 @@
     {
       "id": "R00",
       "title": "Auditoria e consolidação",
-      "status": "IN_PROGRESS"
+      "status": "DONE"
     },
     {
       "id": "R01",
       "title": "Armazenamento e segurança nativa",
-      "status": "LOCKED"
+      "status": "IN_PROGRESS"
     },
     {
       "id": "R02",
@@ -103,7 +104,9 @@
       "status": "LOCKED"
     }
   ],
-  "completed_gates": [],
+  "completed_gates": [
+    "R00"
+  ],
   "evidence": {
     "ci_run": 46802644122,
     "required_jobs_passed": 6,
@@ -2249,19 +2252,104 @@
         "Design fail-closed test-signed embedded-only QA build with exact M148, M154 semantics, independently verified compiled artifact, source-set and no distribution",
         "Preserve remaining P0 issues and missing controls; no release, merge or QA dispatch"
       ]
+    },
+    "r00_closure": {
+      "closed_on": "2026-12-09",
+      "owner_authorization": "P1, P2 and conditional D2 approved by owner after verifying effective rulesets, distribution containment and 9207d10f..2e0c68a4 functional equivalence",
+      "integration_branch": "integration/r00-consolidation-firewall-20261204",
+      "ci_verified_sha": "9207d10ffa6bc39a40b8854a03ee81068b52050b",
+      "closure_checkpoint_sha": "2e0c68a449244bf980bb9c2f94bf673c0530a174",
+      "functional_equivalence_9207d10f_to_2e0c68a4": "VERIFIED_DOCS_AND_EVIDENCE_ONLY_ZERO_CODE_OR_WORKFLOW_DIFF",
+      "main_preserved": "e17e62073d506b1beadb1da6a04f435cad5a67dd",
+      "controlled_ci_run": {
+        "run_id": 48218580196,
+        "url": "https://github.com/nego001/negresco-finance./actions/runs/48218580196",
+        "conclusion": "success",
+        "qualified_jobs_success": 5,
+        "unqualified_jobs_skipped": 4,
+        "contracts_tests_passed": "2861/2861",
+        "apk_ota_release_published": false
+      },
+      "github_rulesets_applied": [
+        {
+          "name": "r00-freeze-historical-docs-vision-branch",
+          "id": 29075725,
+          "enforcement": "active",
+          "action": "CREATED"
+        },
+        {
+          "name": "r00-protect-main-hold",
+          "id": 29075727,
+          "enforcement": "active",
+          "action": "CREATED"
+        },
+        {
+          "name": "r00-protect-integration-history",
+          "id": 29075728,
+          "enforcement": "active",
+          "action": "CREATED"
+        }
+      ],
+      "github_branches_verified": {
+        "main": {
+          "sha": "e17e62073d506b1beadb1da6a04f435cad5a67dd",
+          "sha_preserved": true,
+          "protected_flag": true,
+          "effective_rule_types": [
+            "deletion",
+            "non_fast_forward",
+            "update"
+          ],
+          "effective_rules_count": 3
+        },
+        "docs/negresco-vision-ai-ecosystem-v1": {
+          "sha": "177df8c2a89b0a5c762de54e51a43b8dd81d8757",
+          "sha_preserved": true,
+          "protected_flag": true,
+          "effective_rule_types": [
+            "deletion",
+            "non_fast_forward",
+            "update"
+          ],
+          "effective_rules_count": 3
+        },
+        "integration/r00-consolidation-firewall-20261204": {
+          "sha": "2e0c68a449244bf980bb9c2f94bf673c0530a174",
+          "sha_preserved": true,
+          "protected_flag": true,
+          "effective_rule_types": [
+            "deletion",
+            "non_fast_forward"
+          ],
+          "effective_rules_count": 2
+        }
+      },
+      "issue_86_d1_completed": {
+        "releases_audited_and_deprecated": 23,
+        "assets_verified_identical": 76,
+        "apksigner_official_google_35_0_0_verifies": "23/23 (v2 Android Debug fac61745dc09..., 0 production keys)"
+      },
+      "master_audit_coverage": {
+        "prs_accounted_by_sha": "115/115 (101 ancestors, 5 reconciled, 2 ported & tested #119/#93, 7 formally disposed; 0 artificially closed)",
+        "issues_accounted": "19/19 (#86 completed for R00 scope; 18 mapped to R01-R16; 0 artificially closed)",
+        "branches_audited": "405/405",
+        "multiplatform_modules_classified": "88/88 (65 pure portable, 15 direct Node-only, 8 transitive Node-only)"
+      },
+      "r00_34r_owner_host": {
+        "physical_qualification": "8/8 PASS (owner-reported)",
+        "integrated_jar_transfer": "2/2 PASS (owner-reported)",
+        "offline_regression": "37/37 PASS (0.564s)",
+        "limitation": "old VM profile full integration not rerun"
+      },
+      "actions_supply_chain": "5/6 pinned Actions signed & qualified; reactivecircus/android-emulator-runner unsigned kept locked at if: ${{ false }}"
     }
   },
-  "remaining_R00": [
-    "Firewall #85 integrado e CI pós-merge aprovada; #86 revisão histórica e porte seletivo da contenção à candidata experimental ainda pendentes",
-    "Reconciliar PRs divergentes e demais PRs por conteúdo",
-    "Mapear critérios e evidências de integração por SHA",
-    "Encerrar R00 somente após critérios da auditoria mestre"
-  ],
+  "remaining_R00": [],
   "rules": {
     "advance_only_after_verified_closure": true,
     "owner_explicit_authorization_for_order_change": true,
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "R00.30A: branch isolada 402bcdc, duas rotas deny-only, dois YAMLs originais arquivados por blob exato, 10/10 verificações estruturais, 4 contratos novos ainda não executados; 174 workflows preservados, CI deliberadamente não acionada. Próximo migrar contratos e revisar rotas antes de qualquer build QA."
+  "checkpoint": "R00 DONE (09/12/2026): Run 48218580196 5/5 qualified jobs SUCCESS (2861/2861 contracts, 4/4 unqualified skipped, 0 APK/OTA/release); P1/P2 Rulesets 29075725/29075727/29075728 active and verified (main, integration, docs/negresco-vision-ai-ecosystem-v1 SHAs preserved); D1 #86 23/23 deprecated (76/76 assets identical) + official Google apksigner 23/23 VERIFIES; 115/115 PRs, 19/19 issues, 405/405 branches, 88/88 multiplatform modules complete. R01 IN_PROGRESS (R02-R16 LOCKED, production HOLD, main intact, parallel Android/Linux/Windows/macOS)."
 }
