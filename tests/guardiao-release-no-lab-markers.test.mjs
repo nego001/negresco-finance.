@@ -4,9 +4,10 @@ import {mkdtempSync,mkdirSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {readHistoricalAndroidWorkflow} from './helpers/r00_historical_android_workflow.mjs';
 
 const script='tooling/android/verify_guardiao_release_no_lab_markers.py';
-const workflow=readFileSync('.github/workflows/android-apk.yml','utf8');
+const workflow=readHistoricalAndroidWorkflow();
 
 function withTemp(fn){
   const dir=mkdtempSync(join(tmpdir(),'negresco-lab-bundle-'));
