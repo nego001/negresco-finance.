@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-09",
+  "repo": "nego001/negresco-finance.",
+  "applied": [
+    {
+      "name": "r00-freeze-historical-docs-vision-branch",
+      "id": 29075725,
+      "enforcement": "active",
+      "action": "CREATED"
+    },
+    {
+      "name": "r00-protect-main-hold",
+      "id": 29075727,
+      "enforcement": "active",
+      "action": "CREATED"
+    },
+    {
+      "name": "r00-protect-integration-history",
+      "id": 29075728,
+      "enforcement": "active",
+      "action": "CREATED"
+    }
+  ],
+  "total_repository_rulesets": 3,
+  "branches_verified": {
+    "main": {
+      "sha": "e17e62073d506b1beadb1da6a04f435cad5a67dd",
+      "sha_preserved": true,
+      "protected_flag": true,
+      "effective_rule_types": [
+        "deletion",
+        "non_fast_forward",
+        "update"
+      ],
+      "effective_rules_count": 3
+    },
+    "docs/negresco-vision-ai-ecosystem-v1": {
+      "sha": "177df8c2a89b0a5c762de54e51a43b8dd81d8757",
+      "sha_preserved": true,
+      "protected_flag": true,
+      "effective_rule_types": [
+        "deletion",
+        "non_fast_forward",
+        "update"
+      ],
+      "effective_rules_count": 3
+    },
+    "integration/r00-consolidation-firewall-20261204": {
+      "sha": "2e0c68a449244bf980bb9c2f94bf673c0530a174",
+      "sha_preserved": true,
+      "protected_flag": true,
+      "effective_rule_types": [
+        "deletion",
+        "non_fast_forward"
+      ],
+      "effective_rules_count": 2
+    }
+  }
+}
