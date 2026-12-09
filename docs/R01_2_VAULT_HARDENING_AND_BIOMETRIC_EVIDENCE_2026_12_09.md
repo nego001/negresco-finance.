@@ -46,6 +46,11 @@
 - **Status:** **NÃO instalado** — aguardando autorização explícita do proprietário para executar `sudo pacman -S --needed cachyos-extra-v3/sqlcipher`.
 
 ## 5. Resultados reais verificados
-- **Suíte direcionada R01.2 + M209 + Expo module:** **`16 / 16 PASS`** (`0` fail, `0` skipped, `623,8 ms`), incluindo execução nativa real de **Linux Secret Service** (`/usr/bin/dbus-run-session` + `/usr/bin/gnome-keyring-daemon` + `/usr/bin/secret-tool` em sessão isolada com `ProviderExecutionMode.NATIVE_OS_PROCESS`).
-- **Regressão completa do repositório (`466` arquivos `tests/*.test.mjs`):** **`2.869 / 2.869 PASS`** (`0` fail, `0` skipped, `42,3 s`).
+- **Suíte direcionada R01.2 + M209 + Expo module:** **`16 / 16 PASS`** (`0` fail, `0` skipped), incluindo execução nativa real de **Linux Secret Service** (`/usr/bin/dbus-run-session` + `/usr/bin/gnome-keyring-daemon` + `/usr/bin/secret-tool` em sessão isolada com `ProviderExecutionMode.NATIVE_OS_PROCESS`), verificação de export WAL (`wal_checkpoint(TRUNCATE)` + `sqlcipher_export`), staging restore com rejeição de backup corrompido/conta estrangeira (ambas tabelas `ledger_entries` e `operation_receipts`) e rollback automático em falha pós-troca, além de `0600` estrito nos sidecars `-wal`/`-shm`.
+- **Regressão completa do repositório (`466` arquivos `tests/*.test.mjs`):** **`2.869 / 2.869 PASS`** (`0` fail, `0` skipped).
+- **CI controlada GitHub Actions (Run `48313993061` em `f0852130`, `run_emulators=false`, 0 APK/OTA/release):**
+  - `expo-native-diagnostic-compile`: **SUCCESS** (`7m48s`) — compilou os 4 arquivos Kotlin promovidos (`:compileDebugKotlin`, `:compileDebugAndroidTestKotlin`, `:bundleReleaseAar`) e aprovou a auditoria de isolamento da Release AAR.
+  - `contracts`: **SUCCESS** (`1m8s`), `native-lock-spike`: **SUCCESS** (`1m44s`), `native-lock-android-lab`: **SUCCESS** (`1m38s`).
+  - `sqlcipher-android-lab`: **FAILURE** transiente por `HTTP 429 Too Many Requests` do Maven Central (`repo.maven.apache.org`, não relacionado às alterações da R01.2).
+  - 4 jobs de emulador/postgres não qualificados permaneceram `SKIPPED`.
 - **Pendente de QA nativo/físico:** execução do binário `sqlcipher 4.18.0` no CachyOS após autorização de instalação; QA física Android em dispositivo real; execução nativa em hosts reais Windows e macOS.

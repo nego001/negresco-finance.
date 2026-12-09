@@ -153,6 +153,23 @@ async function enforcePrivateFileMode(filePath, platform = process.platform) {
   await assertSecurePosixPath(filePath, { isDir: false, platform });
 }
 
+async function enforcePrivateDbSidecars(dbPath, platform = process.platform) {
+  if (platform === 'win32') return;
+  for (const suffix of ['-wal', '-shm']) {
+    const p = `${dbPath}${suffix}`;
+    try {
+      await stat(p);
+    } catch (err) {
+      if (err?.code === 'ENOENT') continue;
+      throw new VaultStorageError(
+        VaultErrorCode.INSECURE_FILESYSTEM_STATE,
+        `Failed to stat SQLCipher sidecar ${suffix}: ${err.code || err.message}`
+      );
+    }
+    await enforcePrivateFileMode(p, platform);
+  }
+}
+
 async function atomicWritePrivateFile(filePath, dataBuffer, { platform = process.platform, signal = null } = {}) {
   const dir = dirname(filePath);
   await ensurePrivateDir(dir, platform);
@@ -1053,6 +1070,7 @@ export class SqlCipherNativeVaultAdapter {
           { signal }
         );
         await enforcePrivateFileMode(this.dbPath, this.#hostPlatform);
+        await enforcePrivateDbSidecars(this.dbPath, this.#hostPlatform);
         await this.#verifyDbFileStrict(this.dbPath, key, { signal });
         this.#unlocked = true;
         return Object.freeze({ opened: true, accountId: this.#accountId, storageEngine: this.capabilities.storageEngine });
@@ -1082,6 +1100,7 @@ export class SqlCipherNativeVaultAdapter {
           'COMMIT;'
         );
         await this.#execSqlCipher(stmts.join('\n'), key, { signal });
+        await enforcePrivateDbSidecars(this.dbPath, this.#hostPlatform);
         return Object.freeze({
           operationId: validated.operationId,
           accountId: this.#accountId,
@@ -1256,7 +1275,7 @@ export class SqlCipherNativeVaultAdapter {
           throw new VaultStorageError(VaultErrorCode.BACKUP_VALIDATION_FAILED, 'Staged backup missing required ledger tables');
         }
         const foreignRows = await this.#execMarkedJsonQuery(
-          `SELECT COUNT(*) AS cnt FROM ledger_entries WHERE account_id != '${escapeSqlLiteral(this.#accountId)}';`,
+          `SELECT (SELECT COUNT(*) FROM ledger_entries WHERE account_id != '${escapeSqlLiteral(this.#accountId)}') + (SELECT COUNT(*) FROM operation_receipts WHERE account_id != '${escapeSqlLiteral(this.#accountId)}') AS cnt;`,
           key,
           { targetDbPath: stageDbPath, signal }
         );

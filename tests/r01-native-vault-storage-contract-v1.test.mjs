@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -433,8 +433,10 @@ test('R01.2 SQLCipher hardening: strict cipher_integrity_check + marked JSON par
   );
 
   // 4. Simulated runner: verify Buffer stdin (key never in argv), WAL export via sqlcipher_export,
-  //    cancellation via AbortSignal, and dedicated WIPE authorization
+  //    isolated staging restore with rollback, cancellation via AbortSignal, and dedicated WIPE authorization
   const capturedInputs = [];
+  let simMode = 'ok';
+  let postSwapFail = false;
   const simAdapter = new SqlCipherNativeVaultAdapter({
     rootDir: dir,
     accountId: ACCT_A,
@@ -448,16 +450,34 @@ test('R01.2 SQLCipher hardening: strict cipher_integrity_check + marked JSON par
       assert.ok(Buffer.isBuffer(opts.input), 'SQLCipher stdin must be a Buffer');
       const text = opts.input.toString('utf8');
       capturedInputs.push(text);
-      // Create file on open or export so fs checks see it
       const dbTarget = args[0];
+      if (text.includes("SELECT sqlcipher_export('backup');")) {
+        const m = text.match(/ATTACH DATABASE '([^']+)' AS backup KEY/);
+        assert.ok(m, 'ATTACH DATABASE staging path must be present');
+        writeFileSync(m[1], Buffer.from('SIM_SQLCIPHER_EXPORTED_BACKUP'), { mode: 0o600 });
+        return { status: 0, stdout: Buffer.from('wal\n') };
+      }
       if (text.includes('CREATE TABLE IF NOT EXISTS')) {
         return { status: 0, stdout: Buffer.from('wal\n') };
       }
       if (text.includes('PRAGMA cipher_integrity_check;')) {
+        if (simMode === 'corrupt-stage' && dbTarget.includes('restore-stage-')) {
+          return { status: 0, stdout: Buffer.from('wal\n__NGF_SQLCIPHER_JSON_BEGIN__\n[{"cipher_integrity_check":"HMAC mismatch page 1"}]\n__NGF_SQLCIPHER_JSON_END__\n') };
+        }
+        if (postSwapFail && dbTarget === simAdapter.dbPath) {
+          return { status: 0, stdout: Buffer.from('wal\n__NGF_SQLCIPHER_JSON_BEGIN__\n[{"cipher_integrity_check":"post-swap fault"}]\n__NGF_SQLCIPHER_JSON_END__\n') };
+        }
         return { status: 0, stdout: Buffer.from('wal\n__NGF_SQLCIPHER_JSON_BEGIN__\n\n__NGF_SQLCIPHER_JSON_END__\n') };
       }
       if (text.includes('PRAGMA integrity_check;')) {
         return { status: 0, stdout: Buffer.from('wal\n__NGF_SQLCIPHER_JSON_BEGIN__\n[{"integrity_check":"ok"}]\n__NGF_SQLCIPHER_JSON_END__\n') };
+      }
+      if (text.includes("FROM sqlite_master WHERE type='table'")) {
+        return { status: 0, stdout: Buffer.from('wal\n__NGF_SQLCIPHER_JSON_BEGIN__\n[{"name":"ledger_entries"},{"name":"operation_receipts"}]\n__NGF_SQLCIPHER_JSON_END__\n') };
+      }
+      if (text.includes('WHERE account_id !=')) {
+        const cnt = simMode === 'foreign-stage' ? 1 : 0;
+        return { status: 0, stdout: Buffer.from(`wal\n__NGF_SQLCIPHER_JSON_BEGIN__\n[{"cnt":${cnt}}]\n__NGF_SQLCIPHER_JSON_END__\n`) };
       }
       return { status: 0, stdout: Buffer.from('wal\n__NGF_SQLCIPHER_JSON_BEGIN__\n[]\n__NGF_SQLCIPHER_JSON_END__\n') };
     },
@@ -466,12 +486,44 @@ test('R01.2 SQLCipher hardening: strict cipher_integrity_check + marked JSON par
 
   // Pre-create private db file for simulated open chmod/stat checks
   await mkdir(simAdapter.accountDir, { recursive: true, mode: 0o700 });
-  await writeFile(simAdapter.dbPath, Buffer.from('sim-encrypted-placeholder'), { mode: 0o600 });
+  const liveSentinel = Buffer.from('LIVE_SQLCIPHER_DB_BEFORE_RESTORE');
+  await writeFile(simAdapter.dbPath, liveSentinel, { mode: 0o600 });
 
   await simAdapter.open(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }));
   assert.ok(capturedInputs.some(s => /PRAGMA key = "x'[0-9a-f]{64}'";/.test(s)));
   assert.ok(capturedInputs.some(s => s.includes('PRAGMA cipher_integrity_check;')));
   assert.ok(capturedInputs.some(s => s.includes('PRAGMA integrity_check;')));
+
+  // WAL-consistent encrypted backup via PRAGMA wal_checkpoint(TRUNCATE) + sqlcipher_export
+  const simBackup = await simAdapter.exportEncryptedBackup(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.EXPORT }));
+  assert.ok(capturedInputs.some(s => s.includes('PRAGMA wal_checkpoint(TRUNCATE);') && s.includes("SELECT sqlcipher_export('backup');")));
+  assert.ok(simBackup.bytes.equals(Buffer.from('SIM_SQLCIPHER_EXPORTED_BACKUP')));
+
+  // Corrupted staged backup rejected BEFORE touching live DB
+  simMode = 'corrupt-stage';
+  await assert.rejects(
+    async () => simAdapter.restoreEncryptedBackup(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.RESTORE }), Buffer.from('BAD_BACKUP')),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.INTEGRITY_CORRUPTION_DETECTED
+  );
+  assert.ok((await readFile(simAdapter.dbPath)).equals(liveSentinel), 'live DB must stay untouched when staging fails');
+
+  // Foreign-account staged backup rejected BEFORE touching live DB
+  simMode = 'foreign-stage';
+  await assert.rejects(
+    async () => simAdapter.restoreEncryptedBackup(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.RESTORE }), Buffer.from('FOREIGN_BACKUP')),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.ACCOUNT_ISOLATION_VIOLATION
+  );
+  assert.ok((await readFile(simAdapter.dbPath)).equals(liveSentinel), 'live DB must stay untouched on cross-account backup');
+
+  // Post-swap integrity fault triggers automatic rollback to original live DB
+  simMode = 'ok';
+  postSwapFail = true;
+  await assert.rejects(
+    async () => simAdapter.restoreEncryptedBackup(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.RESTORE }), Buffer.from('POST_SWAP_FAULT_BACKUP')),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.INTEGRITY_CORRUPTION_DETECTED
+  );
+  postSwapFail = false;
+  assert.ok((await readFile(simAdapter.dbPath)).equals(liveSentinel), 'rollback must restore original live DB on post-swap fault');
 
   // AbortSignal cancellation before SQLCipher execution
   const ac = new AbortController();

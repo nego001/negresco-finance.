@@ -366,8 +366,8 @@ internal class AndroidSqlCipherVaultAdapterV1(
         ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
         if (tableCount != 2) throw IllegalStateException("MISSING_TABLES")
         val foreignRows = db.rawQuery(
-          "SELECT COUNT(*) FROM r01_ledger_entries WHERE account_id != ?",
-          arrayOf(accountId),
+          "SELECT (SELECT COUNT(*) FROM r01_ledger_entries WHERE account_id != ?) + (SELECT COUNT(*) FROM r01_operation_receipts WHERE account_id != ?)",
+          arrayOf(accountId, accountId),
         ).use { c -> if (c.moveToFirst()) c.getInt(0) else 1 }
         if (foreignRows != 0) throw IllegalStateException("ACCOUNT_ISOLATION_VIOLATION")
         true
