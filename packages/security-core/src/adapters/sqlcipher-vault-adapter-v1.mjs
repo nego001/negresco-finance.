@@ -1,30 +1,38 @@
 /**
- * Negresco Finance — Multiplatform Encrypted Vault Storage Adapters V1 (R01.1)
+ * Negresco Finance — Multiplatform Encrypted Vault Storage Adapters V1 (R01.1, hardened R01.2)
  *
  * Provides two strictly fail-closed, standard-cryptography implementations of
  * NativeVaultStorageContractV1:
  *
  * 1. SqlCipherNativeVaultAdapter:
- *    Targets official SQLCipher 4 (PRAGMA key via stdin only, WAL, FULL sync,
- *    cipher_integrity_check, atomic transactions, per-account DB isolation).
+ *    Targets official SQLCipher 4 (PRAGMA key via Buffer stdin only, WAL, FULL sync,
+ *    strict cipher_integrity_check + integrity_check interpretation, atomic transactions,
+ *    AbortSignal child-process termination, WAL-consistent encrypted backup via
+ *    sqlcipher_export, isolated staging restore with rollback, per-account DB isolation).
  *    FAILS CLOSED (VAULT_SQLCIPHER_BINARY_UNAVAILABLE) if official sqlcipher is
  *    absent on the host — NEVER falls back to plaintext sqlite3.
  *
  * 2. AuthenticatedAeadVaultStore:
  *    Standard NIST AES-256-GCM + RFC 5869 HKDF-SHA256 (via OpenSSL / node:crypto)
- *    transactional file vault for immediate native OS execution on Linux/CachyOS
- *    (0700 dir, 0600 file, O_EXCL lock, write->fsync->atomic rename->dir fsync,
+ *    transactional file vault for native OS execution (0700 dir, 0600 file, strict
+ *    POSIX ownership & permission checks, O_EXCL lock, write->fsync->atomic rename->
+ *    dir fsync without silent failures, isolated staging restore with rollback,
  *    crash orphan cleanup, 1-bit tamper detection, AbortSignal rollback,
  *    cross-account isolation). Explicitly reports storageEngine='authenticated-aead-store-v1'
  *    and NEVER claims to be native-sqlcipher-4.
+ *
+ * R01.2 Hardening:
+ * - Both adapters require a NativeOperationAuthority (caller-declared proofs rejected).
+ * - Destructive operations (wipe, restore) require dedicated native authorization.
+ * - Permissions, ownership, integrity and durability failures are NEVER ignored.
+ * - Key material is passed as Buffers (never immutable JS strings) and zeroed in finally.
  */
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
-import { chmod, mkdir, open as fsOpen, readdir, readFile, rename, rm, stat, unlink } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, open as fsOpen, readdir, readFile, rename, rm, stat, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
-  OperationAuthorizationGuard,
   VAULT_CONTRACT_SCHEMA_VERSION,
   VaultErrorCode,
   VaultOperation,
@@ -32,9 +40,13 @@ import {
   VaultStorageEngine,
   VaultStorageError,
   assertValidAccountId,
+  assertValidOperationId,
   assertValidVaultAdapter,
+  assertVaultAuthority,
   validateFinancialEntries,
+  validateLedgerSnapshot,
 } from '../native-vault-storage-contract-v1.mjs';
+import { ProviderExecutionMode, hexEncodeToBuffer } from './vault-key-providers-v1.mjs';
 
 const MAGIC = Buffer.from('NGFV1\x00\x01\x00', 'binary'); // 8 bytes
 const SALT_LEN = 32;
@@ -43,6 +55,9 @@ const TAG_LEN = 16;
 const HKDF_INFO_VAULT = Buffer.from('negresco-finance-vault-v1-aead', 'utf8');
 const HKDF_INFO_BACKUP = Buffer.from('negresco-finance-vault-v1-backup', 'utf8');
 
+const JSON_BEGIN_MARKER = '__NGF_SQLCIPHER_JSON_BEGIN__';
+const JSON_END_MARKER = '__NGF_SQLCIPHER_JSON_END__';
+
 function detectPlatform(p = process.platform) {
   if (p === 'linux') return VaultPlatform.LINUX;
   if (p === 'win32') return VaultPlatform.WINDOWS;
@@ -50,25 +65,92 @@ function detectPlatform(p = process.platform) {
   throw new VaultStorageError(VaultErrorCode.UNSUPPORTED_PLATFORM, `Unsupported host platform: ${p}`);
 }
 
-async function fsyncDirectoryBestEffort(dirPath, platform = process.platform) {
+/**
+ * Strict POSIX ownership and permission enforcement (fail-closed, never ignored).
+ */
+async function assertSecurePosixPath(targetPath, { isDir = false, platform = process.platform } = {}) {
   if (platform === 'win32') {
-    // Explicit Windows boundary documented in R00: POSIX dir fsync is unsupported on win32.
+    return { checked: false, posixMode: null, uid: null, note: 'POSIX mode/uid checks apply on Unix; Windows ACL qualification pending on win32 host' };
+  }
+  let st;
+  try {
+    st = await stat(targetPath);
+  } catch (err) {
+    throw new VaultStorageError(
+      VaultErrorCode.INSECURE_FILESYSTEM_STATE,
+      `Failed to stat vault path: ${err.code || err.message}`
+    );
+  }
+  if (typeof process.getuid === 'function' && st.uid !== process.getuid()) {
+    throw new VaultStorageError(
+      VaultErrorCode.INSECURE_FILESYSTEM_STATE,
+      `Vault path owner mismatch (uid=${st.uid}, expected=${process.getuid()})`
+    );
+  }
+  const mode = st.mode & 0o777;
+  if ((mode & 0o077) !== 0) {
+    throw new VaultStorageError(
+      VaultErrorCode.INSECURE_FILESYSTEM_STATE,
+      `Unsafe vault ${isDir ? 'directory' : 'file'} permissions: 0${mode.toString(8)}`
+    );
+  }
+  const expectedMin = isDir ? 0o700 : 0o600;
+  if ((mode & expectedMin) !== expectedMin) {
+    throw new VaultStorageError(
+      VaultErrorCode.INSECURE_FILESYSTEM_STATE,
+      `Unexpected vault ${isDir ? 'directory' : 'file'} mode: 0${mode.toString(8)}`
+    );
+  }
+  return { checked: true, posixMode: `0${mode.toString(8)}`, uid: st.uid };
+}
+
+async function fsyncDirectoryStrict(dirPath, platform = process.platform) {
+  if (platform === 'win32') {
     return { dirFsyncExecuted: false, platform: 'win32', note: 'Windows file FlushFileBuffers used per file; directory fsync requires Win32 qualification' };
   }
-  const dh = await fsOpen(dirPath, fsConstants.O_RDONLY);
+  let dh = null;
   try {
+    dh = await fsOpen(dirPath, fsConstants.O_RDONLY);
     await dh.sync();
+  } catch (err) {
+    throw new VaultStorageError(
+      VaultErrorCode.DURABILITY_FAILURE,
+      `Directory fsync failed: ${err.code || err.message}`
+    );
   } finally {
-    await dh.close();
+    if (dh) {
+      await dh.close().catch(() => {});
+    }
   }
   return { dirFsyncExecuted: true, platform };
 }
 
 async function ensurePrivateDir(dirPath, platform = process.platform) {
-  await mkdir(dirPath, { recursive: true, mode: 0o700 });
-  if (platform !== 'win32') {
-    await chmod(dirPath, 0o700);
+  try {
+    await mkdir(dirPath, { recursive: true, mode: 0o700 });
+    if (platform !== 'win32') {
+      await chmod(dirPath, 0o700);
+    }
+  } catch (err) {
+    throw new VaultStorageError(
+      VaultErrorCode.INSECURE_FILESYSTEM_STATE,
+      `Failed to enforce private directory permissions: ${err.code || err.message}`
+    );
   }
+  await assertSecurePosixPath(dirPath, { isDir: true, platform });
+}
+
+async function enforcePrivateFileMode(filePath, platform = process.platform) {
+  if (platform === 'win32') return;
+  try {
+    await chmod(filePath, 0o600);
+  } catch (err) {
+    throw new VaultStorageError(
+      VaultErrorCode.INSECURE_FILESYSTEM_STATE,
+      `Failed to enforce 0600 file permissions: ${err.code || err.message}`
+    );
+  }
+  await assertSecurePosixPath(filePath, { isDir: false, platform });
 }
 
 async function atomicWritePrivateFile(filePath, dataBuffer, { platform = process.platform, signal = null } = {}) {
@@ -82,7 +164,11 @@ async function atomicWritePrivateFile(filePath, dataBuffer, { platform = process
     }
     handle = await fsOpen(tmpPath, fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL, 0o600);
     await handle.writeFile(dataBuffer);
-    await handle.sync();
+    try {
+      await handle.sync();
+    } catch (syncErr) {
+      throw new VaultStorageError(VaultErrorCode.DURABILITY_FAILURE, `File fsync failed: ${syncErr.code || syncErr.message}`);
+    }
     await handle.close();
     handle = null;
 
@@ -90,11 +176,9 @@ async function atomicWritePrivateFile(filePath, dataBuffer, { platform = process
       await unlink(tmpPath).catch(() => {});
       throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Aborted before atomic commit rename');
     }
-    if (platform !== 'win32') {
-      await chmod(tmpPath, 0o600);
-    }
+    await enforcePrivateFileMode(tmpPath, platform);
     await rename(tmpPath, filePath);
-    await fsyncDirectoryBestEffort(dir, platform);
+    await fsyncDirectoryStrict(dir, platform);
   } catch (err) {
     if (handle) {
       await handle.close().catch(() => {});
@@ -203,27 +287,57 @@ function openEnvelope(masterKeyBuf, expectedAccountId, fileBytes, expectedKind =
   }
 }
 
+async function acquireExclusiveLock(lockFilePath, accountId, { platform = process.platform, signal = null } = {}) {
+  await ensurePrivateDir(dirname(lockFilePath), platform);
+  if (signal?.aborted) {
+    throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Aborted before acquiring vault lock');
+  }
+  let lockHandle = null;
+  try {
+    lockHandle = await fsOpen(
+      lockFilePath,
+      fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL,
+      0o600
+    );
+    await lockHandle.writeFile(JSON.stringify({ pid: process.pid, ts: Date.now() }));
+    await lockHandle.sync();
+    await lockHandle.close();
+    lockHandle = null;
+  } catch (err) {
+    if (lockHandle) await lockHandle.close().catch(() => {});
+    if (err && err.code === 'EEXIST') {
+      throw new VaultStorageError(
+        VaultErrorCode.CONCURRENCY_LOCK_CONFLICT,
+        `Concurrent write conflict on account ${accountId}`
+      );
+    }
+    throw new VaultStorageError(VaultErrorCode.TRANSACTION_ABORTED, `Lock acquisition failed: ${err.message}`);
+  }
+  return async () => {
+    await unlink(lockFilePath).catch(() => {});
+  };
+}
+
 /**
  * Authenticated AEAD transactional vault store (AES-256-GCM + HKDF-SHA256 via OpenSSL/node:crypto).
- * Provides real native Linux/CachyOS execution today without improvised crypto or plaintext fallback.
+ * Provides real native Linux/CachyOS execution without improvised crypto or plaintext fallback.
  */
 export class AuthenticatedAeadVaultStore {
   #rootDir;
   #accountId;
   #keyProvider;
+  #authority;
   #platform;
   #hostPlatform;
-  #guard = new OperationAuthorizationGuard();
   #unlocked = false;
-  #requireProductionAuth;
 
   constructor({
     rootDir,
     accountId,
     keyProvider,
+    authority,
     platform = detectPlatform(),
     hostPlatform = process.platform,
-    requireProductionAuth = false,
   }) {
     assertValidAccountId(accountId);
     if (!rootDir || typeof rootDir !== 'string') {
@@ -232,21 +346,23 @@ export class AuthenticatedAeadVaultStore {
     if (!keyProvider || typeof keyProvider.retrieveKey !== 'function') {
       throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, 'Valid keyProvider required');
     }
+    this.#authority = assertVaultAuthority(authority);
     this.#rootDir = resolve(rootDir);
     this.#accountId = accountId;
     this.#keyProvider = keyProvider;
     this.#platform = platform;
     this.#hostPlatform = hostPlatform;
-    this.#requireProductionAuth = requireProductionAuth;
 
     this.capabilities = Object.freeze({
       schemaVersion: VAULT_CONTRACT_SCHEMA_VERSION,
       platform: this.#platform,
       storageEngine: VaultStorageEngine.AUTHENTICATED_AEAD_STORE_V1,
       keyCustodyBackend: keyProvider.backend,
+      keyCustodyExecutionMode: keyProvider.executionMode || ProviderExecutionMode.IN_MEMORY_TEST_ONLY,
       plaintextFallbackAllowed: false,
       atomicTransactions: true,
       perOperationAuthorization: true,
+      nativeBoundaryAuthorization: true,
       accountIsolated: true,
     });
     assertValidVaultAdapter(this);
@@ -265,35 +381,14 @@ export class AuthenticatedAeadVaultStore {
   }
 
   async #withAccountLock(fn, { signal = null } = {}) {
-    await ensurePrivateDir(this.accountDir, this.#hostPlatform);
-    if (signal?.aborted) {
-      throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Aborted before acquiring vault lock');
-    }
-    let lockHandle = null;
-    try {
-      lockHandle = await fsOpen(
-        this.lockFilePath,
-        fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL,
-        0o600
-      );
-      await lockHandle.writeFile(JSON.stringify({ pid: process.pid, ts: Date.now() }));
-      await lockHandle.sync();
-      await lockHandle.close();
-      lockHandle = null;
-    } catch (err) {
-      if (lockHandle) await lockHandle.close().catch(() => {});
-      if (err && err.code === 'EEXIST') {
-        throw new VaultStorageError(
-          VaultErrorCode.CONCURRENCY_LOCK_CONFLICT,
-          `Concurrent write conflict on account ${this.#accountId}`
-        );
-      }
-      throw new VaultStorageError(VaultErrorCode.TRANSACTION_ABORTED, `Lock acquisition failed: ${err.message}`);
-    }
+    const release = await acquireExclusiveLock(this.lockFilePath, this.#accountId, {
+      platform: this.#hostPlatform,
+      signal,
+    });
     try {
       return await fn();
     } finally {
-      await unlink(this.lockFilePath).catch(() => {});
+      await release();
     }
   }
 
@@ -302,8 +397,8 @@ export class AuthenticatedAeadVaultStore {
     try {
       const files = await readdir(this.accountDir);
       for (const f of files) {
-        if (f.endsWith('.tmp')) {
-          await unlink(join(this.accountDir, f)).catch(() => {});
+        if (f.endsWith('.tmp') || f.startsWith('restore-stage-')) {
+          await rm(join(this.accountDir, f), { recursive: true, force: true }).catch(() => {});
           removed += 1;
         }
       }
@@ -317,12 +412,31 @@ export class AuthenticatedAeadVaultStore {
     return this.#keyProvider.retrieveKey(this.#accountId);
   }
 
+  #authorize(auth, operation, { nowMs = Date.now(), signal = null } = {}) {
+    return this.#authority.verifyAndConsume(
+      auth,
+      { accountId: this.#accountId, operation, platform: this.#platform },
+      { nowMs, signal }
+    );
+  }
+
   async #readState(masterKeyBuf) {
     try {
+      await assertSecurePosixPath(this.accountDir, { isDir: true, platform: this.#hostPlatform });
+      await assertSecurePosixPath(this.vaultFilePath, { isDir: false, platform: this.#hostPlatform });
       const raw = await readFile(this.vaultFilePath);
       return openEnvelope(masterKeyBuf, this.#accountId, raw, 'vault').state;
     } catch (err) {
       if (err && err.code === 'ENOENT') {
+        return {
+          schemaVersion: VAULT_CONTRACT_SCHEMA_VERSION,
+          accountId: this.#accountId,
+          revision: 0,
+          entries: [],
+          receipts: {},
+        };
+      }
+      if (err instanceof VaultStorageError && err.code === VaultErrorCode.INSECURE_FILESYSTEM_STATE && err.message.includes('ENOENT')) {
         return {
           schemaVersion: VAULT_CONTRACT_SCHEMA_VERSION,
           accountId: this.#accountId,
@@ -336,24 +450,14 @@ export class AuthenticatedAeadVaultStore {
   }
 
   async open(auth, { nowMs = Date.now(), signal = null } = {}) {
-    this.#guard.consume(
-      auth,
-      {
-        accountId: this.#accountId,
-        operation: VaultOperation.OVERVIEW,
-        platform: this.#platform,
-        requireProductionAuth: this.#requireProductionAuth,
-      },
-      { nowMs, signal }
-    );
+    const validated = this.#authorize(auth, VaultOperation.OVERVIEW, { nowMs, signal });
     await ensurePrivateDir(this.accountDir, this.#hostPlatform);
     const orphansRemoved = await this.#cleanupOrphanTemps();
     const key = this.#acquireKey();
     try {
       const state = await this.#readState(key);
       if (state.revision === 0) {
-        // Initialize empty authenticated vault file on first open (no plaintext)
-        const sealed = sealEnvelope(key, this.#accountId, 1, auth.operationId, { ...state, revision: 1 }, 'vault');
+        const sealed = sealEnvelope(key, this.#accountId, 1, validated.operationId, { ...state, revision: 1 }, 'vault');
         await atomicWritePrivateFile(this.vaultFilePath, sealed, { platform: this.#hostPlatform, signal });
       }
       this.#unlocked = true;
@@ -373,16 +477,7 @@ export class AuthenticatedAeadVaultStore {
     if (!this.#unlocked) {
       throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault must be opened before transactions');
     }
-    const validatedAuth = this.#guard.consume(
-      auth,
-      {
-        accountId: this.#accountId,
-        operation: VaultOperation.APPEND,
-        platform: this.#platform,
-        requireProductionAuth: this.#requireProductionAuth,
-      },
-      { nowMs, signal }
-    );
+    const validatedAuth = this.#authorize(auth, VaultOperation.APPEND, { nowMs, signal });
     const normalizedEntries = validateFinancialEntries(entries, this.#accountId);
 
     return this.#withAccountLock(async () => {
@@ -440,16 +535,7 @@ export class AuthenticatedAeadVaultStore {
     if (!this.#unlocked) {
       throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
     }
-    this.#guard.consume(
-      auth,
-      {
-        accountId: this.#accountId,
-        operation: VaultOperation.OVERVIEW,
-        platform: this.#platform,
-        requireProductionAuth: this.#requireProductionAuth,
-      },
-      { nowMs, signal }
-    );
+    this.#authorize(auth, VaultOperation.OVERVIEW, { nowMs, signal });
     const key = this.#acquireKey();
     try {
       const state = await this.#readState(key);
@@ -472,16 +558,7 @@ export class AuthenticatedAeadVaultStore {
     if (!this.#unlocked) {
       throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
     }
-    this.#guard.consume(
-      auth,
-      {
-        accountId: this.#accountId,
-        operation: VaultOperation.HISTORY,
-        platform: this.#platform,
-        requireProductionAuth: this.#requireProductionAuth,
-      },
-      { nowMs, signal }
-    );
+    this.#authorize(auth, VaultOperation.HISTORY, { nowMs, signal });
     const key = this.#acquireKey();
     try {
       const state = await this.#readState(key);
@@ -501,16 +578,8 @@ export class AuthenticatedAeadVaultStore {
     if (!this.#unlocked) {
       throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
     }
-    this.#guard.consume(
-      auth,
-      {
-        accountId: this.#accountId,
-        operation: VaultOperation.RECOVER_RECEIPT,
-        platform: this.#platform,
-        requireProductionAuth: this.#requireProductionAuth,
-      },
-      { nowMs, signal }
-    );
+    assertValidOperationId(targetOperationId);
+    this.#authorize(auth, VaultOperation.RECOVER_RECEIPT, { nowMs, signal });
     const key = this.#acquireKey();
     try {
       const state = await this.#readState(key);
@@ -527,25 +596,21 @@ export class AuthenticatedAeadVaultStore {
   }
 
   async verifyIntegrity() {
+    const dirCheck = await assertSecurePosixPath(this.accountDir, { isDir: true, platform: this.#hostPlatform });
+    const fileCheck = await assertSecurePosixPath(this.vaultFilePath, { isDir: false, platform: this.#hostPlatform });
     const key = this.#acquireKey();
     try {
       const raw = await readFile(this.vaultFilePath);
       const { aad, state } = openEnvelope(key, this.#accountId, raw, 'vault');
-      const st = await stat(this.vaultFilePath);
-      const posixMode = this.#hostPlatform === 'win32' ? null : (st.mode & 0o777);
-      if (posixMode !== null && (posixMode & 0o077) !== 0) {
-        throw new VaultStorageError(
-          VaultErrorCode.INTEGRITY_CORRUPTION_DETECTED,
-          `Unsafe vault file permissions: 0${posixMode.toString(8)}`
-        );
-      }
+      validateLedgerSnapshot(state, this.#accountId);
       return Object.freeze({
         valid: true,
         accountId: this.#accountId,
         revision: state.revision,
         aadRevision: aad.revision,
         entryCount: state.entries.length,
-        posixMode: posixMode !== null ? `0${posixMode.toString(8)}` : null,
+        posixMode: fileCheck.posixMode,
+        dirPosixMode: dirCheck.posixMode,
       });
     } finally {
       key.fill(0);
@@ -556,50 +621,71 @@ export class AuthenticatedAeadVaultStore {
     if (!this.#unlocked) {
       throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
     }
-    const validated = this.#guard.consume(
-      auth,
-      {
-        accountId: this.#accountId,
-        operation: VaultOperation.EXPORT,
-        platform: this.#platform,
-        requireProductionAuth: this.#requireProductionAuth,
-      },
-      { nowMs, signal }
-    );
-    const key = this.#acquireKey();
-    try {
-      const state = await this.#readState(key);
-      const blob = sealEnvelope(key, this.#accountId, state.revision, validated.operationId, state, 'backup');
-      return Object.freeze({
-        accountId: this.#accountId,
-        revision: state.revision,
-        backupSha256: createHash('sha256').update(blob).digest('hex'),
-        bytes: blob,
-      });
-    } finally {
-      key.fill(0);
-    }
-  }
-
-  async restoreEncryptedBackup(auth, backupBytes, { nowMs = Date.now(), signal = null } = {}) {
-    const validated = this.#guard.consume(
-      auth,
-      {
-        accountId: this.#accountId,
-        operation: VaultOperation.RESTORE,
-        platform: this.#platform,
-        requireProductionAuth: this.#requireProductionAuth,
-      },
-      { nowMs, signal }
-    );
+    const validated = this.#authorize(auth, VaultOperation.EXPORT, { nowMs, signal });
     return this.#withAccountLock(async () => {
       const key = this.#acquireKey();
       try {
+        const state = await this.#readState(key);
+        const blob = sealEnvelope(key, this.#accountId, state.revision, validated.operationId, state, 'backup');
+        return Object.freeze({
+          accountId: this.#accountId,
+          revision: state.revision,
+          backupSha256: createHash('sha256').update(blob).digest('hex'),
+          bytes: blob,
+        });
+      } finally {
+        key.fill(0);
+      }
+    }, { signal });
+  }
+
+  /**
+   * R01.2: Validates the backup in isolated temporary storage (decrypt + schema +
+   * re-seal + stage file verification) BEFORE replacing the live vault file.
+   * If any step fails, the existing vault remains untouched.
+   */
+  async restoreEncryptedBackup(auth, backupBytes, { nowMs = Date.now(), signal = null, beforeSwapHook = null } = {}) {
+    const validated = this.#authorize(auth, VaultOperation.RESTORE, { nowMs, signal });
+    if (!Buffer.isBuffer(backupBytes) || backupBytes.length === 0) {
+      throw new VaultStorageError(VaultErrorCode.BACKUP_VALIDATION_FAILED, 'Backup bytes must be a non-empty Buffer');
+    }
+    return this.#withAccountLock(async () => {
+      const stageDir = join(this.accountDir, `restore-stage-${process.pid}-${randomBytes(6).toString('hex')}`);
+      const stageVaultPath = join(stageDir, 'staged.enc');
+      const key = this.#acquireKey();
+      try {
+        // 1. Validate backup envelope and full ledger snapshot BEFORE touching live vault.
         const { state } = openEnvelope(key, this.#accountId, backupBytes, 'backup');
+        validateLedgerSnapshot(state, this.#accountId);
+
+        if (signal?.aborted) {
+          throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Restore cancelled during staging validation');
+        }
+
+        // 2. Write and verify re-sealed vault in isolated staging directory first.
+        await ensurePrivateDir(stageDir, this.#hostPlatform);
         const nextRev = state.revision + 1;
         const restoredState = { ...state, revision: nextRev };
         const sealed = sealEnvelope(key, this.#accountId, nextRev, validated.operationId, restoredState, 'vault');
-        await atomicWritePrivateFile(this.vaultFilePath, sealed, { platform: this.#hostPlatform, signal });
+        await atomicWritePrivateFile(stageVaultPath, sealed, { platform: this.#hostPlatform, signal });
+
+        // Re-read from staging disk and verify AEAD + snapshot integrity before swap.
+        const stagedRaw = await readFile(stageVaultPath);
+        const verifiedStage = openEnvelope(key, this.#accountId, stagedRaw, 'vault');
+        validateLedgerSnapshot(verifiedStage.state, this.#accountId);
+
+        if (typeof beforeSwapHook === 'function') {
+          await beforeSwapHook({ stageVaultPath, signal });
+        }
+        if (signal?.aborted) {
+          throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Restore cancelled before live swap');
+        }
+
+        // 3. Atomic swap into live vault path + strict dir fsync.
+        await enforcePrivateFileMode(stageVaultPath, this.#hostPlatform);
+        await rename(stageVaultPath, this.vaultFilePath);
+        await fsyncDirectoryStrict(this.accountDir, this.#hostPlatform);
+
         this.#unlocked = true;
         return Object.freeze({
           restored: true,
@@ -609,6 +695,7 @@ export class AuthenticatedAeadVaultStore {
         });
       } finally {
         key.fill(0);
+        await rm(stageDir, { recursive: true, force: true }).catch(() => {});
       }
     }, { signal });
   }
@@ -618,11 +705,144 @@ export class AuthenticatedAeadVaultStore {
     return Object.freeze({ locked: true, accountId: this.#accountId });
   }
 
-  async wipe() {
-    this.#unlocked = false;
-    await rm(this.accountDir, { recursive: true, force: true });
-    return Object.freeze({ wiped: true, accountId: this.#accountId });
+  /**
+   * R01.2: Destructive wipe requires dedicated native authorization (VaultOperation.WIPE).
+   */
+  async wipe(auth, { nowMs = Date.now(), signal = null } = {}) {
+    this.#authorize(auth, VaultOperation.WIPE, { nowMs, signal });
+    const release = await acquireExclusiveLock(this.lockFilePath, this.#accountId, {
+      platform: this.#hostPlatform,
+      signal,
+    });
+    try {
+      this.#unlocked = false;
+      await rm(this.accountDir, { recursive: true, force: true });
+      return Object.freeze({ wiped: true, accountId: this.#accountId });
+    } finally {
+      await release();
+    }
   }
+}
+
+/**
+ * Parses the JSON output emitted strictly between JSON_BEGIN_MARKER and JSON_END_MARKER.
+ * Avoids corruption from PRAGMA stdout lines (such as "wal") preceding the query.
+ */
+export function parseMarkedSqlCipherJson(rawStdout) {
+  const text = Buffer.isBuffer(rawStdout) ? rawStdout.toString('utf8') : String(rawStdout || '');
+  const startIdx = text.indexOf(JSON_BEGIN_MARKER);
+  const endIdx = text.indexOf(JSON_END_MARKER, startIdx >= 0 ? startIdx + JSON_BEGIN_MARKER.length : 0);
+  if (startIdx < 0 || endIdx < 0) {
+    throw new VaultStorageError(
+      VaultErrorCode.INTEGRITY_CORRUPTION_DETECTED,
+      'SQLCipher JSON output markers missing or truncated'
+    );
+  }
+  const body = text.slice(startIdx + JSON_BEGIN_MARKER.length, endIdx).trim();
+  if (!body) return [];
+  let parsed;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    throw new VaultStorageError(
+      VaultErrorCode.INTEGRITY_CORRUPTION_DETECTED,
+      'SQLCipher emitted malformed JSON payload'
+    );
+  }
+  if (!Array.isArray(parsed)) {
+    throw new VaultStorageError(
+      VaultErrorCode.INTEGRITY_CORRUPTION_DETECTED,
+      'SQLCipher JSON result must be an array'
+    );
+  }
+  return parsed;
+}
+
+/**
+ * Evaluates SQLCipher 4 PRAGMA cipher_integrity_check (must return 0 rows)
+ * and SQLite PRAGMA integrity_check (must return exactly 1 row "ok").
+ */
+export function evaluateSqlCipherIntegrityResults(cipherRows, sqliteRows) {
+  if (!Array.isArray(cipherRows) || !Array.isArray(sqliteRows)) {
+    return Object.freeze({ valid: false, reason: 'NON_ARRAY_INTEGRITY_RESULT' });
+  }
+  if (cipherRows.length !== 0) {
+    return Object.freeze({ valid: false, reason: 'CIPHER_INTEGRITY_ERRORS', errorRowCount: cipherRows.length });
+  }
+  if (sqliteRows.length !== 1) {
+    return Object.freeze({ valid: false, reason: 'SQLITE_INTEGRITY_ROW_COUNT', rowCount: sqliteRows.length });
+  }
+  const firstVal = Object.values(sqliteRows[0] || {})[0];
+  if (firstVal !== 'ok') {
+    return Object.freeze({ valid: false, reason: 'SQLITE_INTEGRITY_NOT_OK' });
+  }
+  return Object.freeze({ valid: true, reason: 'OK' });
+}
+
+function escapeSqlLiteral(s) {
+  return String(s).replaceAll("'", "''");
+}
+
+/**
+ * Spawns SQLCipher asynchronously with Buffer stdin (never JS string for key)
+ * and AbortSignal cancellation (SIGKILL on abort).
+ */
+function defaultAsyncSpawnRunner(bin, args, { inputBuffer, timeoutMs = 15000, signal = null } = {}) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    if (signal?.aborted) {
+      rejectPromise(new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Aborted before spawning SQLCipher'));
+      return;
+    }
+    const child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    const stdoutChunks = [];
+    let settled = false;
+    let aborted = false;
+    let timedOut = false;
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try { child.kill('SIGKILL'); } catch {}
+    }, timeoutMs);
+
+    const onAbort = () => {
+      aborted = true;
+      try { child.kill('SIGKILL'); } catch {}
+    };
+    if (signal) {
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+
+    const cleanup = () => {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onAbort);
+    };
+
+    child.stdout.on('data', chunk => stdoutChunks.push(chunk));
+    // Drain stderr without retaining or logging secret-adjacent diagnostics.
+    child.stderr.on('data', () => {});
+
+    child.on('error', err => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolvePromise({ status: null, error: err, stdout: Buffer.alloc(0), aborted, timedOut });
+    });
+
+    child.on('close', code => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      const stdout = Buffer.concat(stdoutChunks);
+      resolvePromise({ status: code, error: null, stdout, aborted, timedOut });
+    });
+
+    child.stdin.on('error', () => {});
+    if (inputBuffer) {
+      child.stdin.end(inputBuffer);
+    } else {
+      child.stdin.end();
+    }
+  });
 }
 
 /**
@@ -634,60 +854,117 @@ export class SqlCipherNativeVaultAdapter {
   #rootDir;
   #accountId;
   #keyProvider;
+  #authority;
   #platform;
+  #hostPlatform;
   #binaryPath;
-  #runner;
-  #guard = new OperationAuthorizationGuard();
+  #probeRunner;
+  #execRunner;
   #unlocked = false;
 
   constructor({
     rootDir,
     accountId,
     keyProvider,
+    authority,
     platform = detectPlatform(),
+    hostPlatform = process.platform,
     binaryPath = process.platform === 'win32' ? 'sqlcipher.exe' : 'sqlcipher',
-    runner = spawnSync,
+    runner = null,
+    asyncRunner = null,
   }) {
     assertValidAccountId(accountId);
     if (!keyProvider || typeof keyProvider.retrieveKey !== 'function') {
       throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, 'Valid keyProvider required');
     }
+    this.#authority = assertVaultAuthority(authority);
     this.#rootDir = resolve(rootDir);
     this.#accountId = accountId;
     this.#keyProvider = keyProvider;
     this.#platform = platform;
+    this.#hostPlatform = hostPlatform;
     this.#binaryPath = binaryPath;
-    this.#runner = runner;
+    this.#probeRunner = runner || spawnSync;
+    this.#execRunner = asyncRunner || (runner
+      ? async (bin, args, opts) => {
+          if (opts.signal?.aborted) {
+            throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Aborted before SQLCipher execution');
+          }
+          const res = runner(bin, args, { input: opts.inputBuffer, timeout: opts.timeoutMs });
+          const stdout = Buffer.isBuffer(res?.stdout) ? res.stdout : Buffer.from(String(res?.stdout || ''), 'utf8');
+          return { status: res?.status ?? null, error: res?.error ?? null, stdout, aborted: Boolean(opts.signal?.aborted), timedOut: false };
+        }
+      : defaultAsyncSpawnRunner);
+
+    const isNativeProcess = !runner && !asyncRunner;
     this.capabilities = Object.freeze({
       schemaVersion: VAULT_CONTRACT_SCHEMA_VERSION,
       platform: this.#platform,
       storageEngine: VaultStorageEngine.NATIVE_SQLCIPHER_4,
       keyCustodyBackend: keyProvider.backend,
+      keyCustodyExecutionMode: keyProvider.executionMode || ProviderExecutionMode.IN_MEMORY_TEST_ONLY,
+      sqlCipherExecutionMode: isNativeProcess ? ProviderExecutionMode.NATIVE_OS_PROCESS : ProviderExecutionMode.INJECTED_SIMULATION,
       plaintextFallbackAllowed: false,
       atomicTransactions: true,
       perOperationAuthorization: true,
+      nativeBoundaryAuthorization: true,
       accountIsolated: true,
     });
     assertValidVaultAdapter(this);
   }
 
+  get accountDir() {
+    return join(this.#rootDir, this.#accountId);
+  }
+
   get dbPath() {
-    return join(this.#rootDir, this.#accountId, 'vault.sqlcipher.db');
+    return join(this.accountDir, 'vault.sqlcipher.db');
+  }
+
+  get lockFilePath() {
+    return join(this.accountDir, 'vault.sqlcipher.lock');
+  }
+
+  #authorize(auth, operation, { nowMs = Date.now(), signal = null } = {}) {
+    return this.#authority.verifyAndConsume(
+      auth,
+      { accountId: this.#accountId, operation, platform: this.#platform },
+      { nowMs, signal }
+    );
+  }
+
+  async #withAccountLock(fn, { signal = null } = {}) {
+    const release = await acquireExclusiveLock(this.lockFilePath, this.#accountId, {
+      platform: this.#hostPlatform,
+      signal,
+    });
+    try {
+      return await fn();
+    } finally {
+      await release();
+    }
   }
 
   probeOfficialSqlCipher() {
-    const res = this.#runner(this.#binaryPath, [':memory:', 'PRAGMA cipher_version;'], {
+    const res = this.#probeRunner(this.#binaryPath, [':memory:', 'PRAGMA cipher_version;'], {
       encoding: 'utf8',
       timeout: 5000,
     });
-    const ver = (res.stdout || '').trim();
-    if (res.error || res.status !== 0 || !/^4\.\d+/.test(ver)) {
+    const ver = (Buffer.isBuffer(res?.stdout) ? res.stdout.toString('utf8') : String(res?.stdout || '')).trim();
+    if (res?.error || res?.status !== 0 || !/^4\.\d+/.test(ver)) {
       return Object.freeze({ available: false, cipherVersion: null });
     }
     return Object.freeze({ available: true, cipherVersion: ver });
   }
 
-  #execSqlCipher(sqlBody, keyBuf) {
+  /**
+   * Builds SQLCipher stdin as a Buffer (avoiding immutable JS strings containing key hex),
+   * runs with AbortSignal support, and zeroes the input Buffer in finally.
+   */
+  async #execSqlCipher(sqlBody, keyBuf, { targetDbPath = this.dbPath, signal = null, timeoutMs = 15000, extraKeyBindings = null } = {}) {
+    if (signal?.aborted) {
+      throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Aborted before SQLCipher execution');
+    }
     const probe = this.probeOfficialSqlCipher();
     if (!probe.available) {
       throw new VaultStorageError(
@@ -695,102 +972,152 @@ export class SqlCipherNativeVaultAdapter {
         `Official SQLCipher 4 binary unavailable (${this.#binaryPath}); plaintext sqlite3 fallback is strictly forbidden`
       );
     }
-    const keyHex = keyBuf.toString('hex');
-    const script = [
-      '.bail on',
-      `PRAGMA key = "x'${keyHex}'";`,
-      'PRAGMA cipher_compatibility = 4;',
-      'PRAGMA journal_mode = WAL;',
-      'PRAGMA synchronous = FULL;',
-      'PRAGMA foreign_keys = ON;',
-      sqlBody,
-      '',
-    ].join('\n');
-    const res = this.#runner(this.#binaryPath, [this.dbPath], {
-      input: script,
-      encoding: 'utf8',
-      timeout: 15000,
-    });
-    if (res.status !== 0) {
+
+    const keyHexBuf = hexEncodeToBuffer(keyBuf);
+    const parts = [
+      Buffer.from('.bail on\nPRAGMA key = "x\'', 'ascii'),
+      keyHexBuf,
+      Buffer.from('\'";\nPRAGMA cipher_compatibility = 4;\nPRAGMA busy_timeout = 5000;\nPRAGMA journal_mode = WAL;\nPRAGMA synchronous = FULL;\nPRAGMA foreign_keys = ON;\n', 'ascii'),
+    ];
+    if (Array.isArray(extraKeyBindings)) {
+      for (const b of extraKeyBindings) parts.push(b);
+    } else {
+      parts.push(Buffer.from(sqlBody, 'utf8'));
+    }
+    parts.push(Buffer.from('\n', 'ascii'));
+    const inputBuffer = Buffer.concat(parts);
+    keyHexBuf.fill(0);
+    if (Array.isArray(extraKeyBindings)) {
+      for (const b of extraKeyBindings) b.fill(0);
+    }
+
+    let res;
+    try {
+      res = await this.#execRunner(this.#binaryPath, [targetDbPath], { inputBuffer, timeoutMs, signal });
+    } finally {
+      inputBuffer.fill(0);
+    }
+    if (res.aborted || signal?.aborted) {
+      throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'SQLCipher operation cancelled');
+    }
+    if (res.timedOut) {
+      throw new VaultStorageError(VaultErrorCode.TRANSACTION_ABORTED, 'SQLCipher operation timed out');
+    }
+    if (res.error || res.status !== 0) {
       throw new VaultStorageError(
         VaultErrorCode.INTEGRITY_CORRUPTION_DETECTED,
         `SQLCipher execution failed (exit=${res.status})`
       );
     }
-    return res.stdout || '';
+    return res.stdout;
+  }
+
+  async #execMarkedJsonQuery(querySql, keyBuf, opts = {}) {
+    const body = [
+      '.mode json',
+      `.print ${JSON_BEGIN_MARKER}`,
+      querySql,
+      `.print ${JSON_END_MARKER}`,
+    ].join('\n');
+    const stdout = await this.#execSqlCipher(body, keyBuf, opts);
+    return parseMarkedSqlCipherJson(stdout);
+  }
+
+  async #verifyDbFileStrict(targetDbPath, keyBuf, { signal = null } = {}) {
+    const cipherRows = await this.#execMarkedJsonQuery('PRAGMA cipher_integrity_check;', keyBuf, { targetDbPath, signal });
+    const sqliteRows = await this.#execMarkedJsonQuery('PRAGMA integrity_check;', keyBuf, { targetDbPath, signal });
+    const evalRes = evaluateSqlCipherIntegrityResults(cipherRows, sqliteRows);
+    if (!evalRes.valid) {
+      throw new VaultStorageError(
+        VaultErrorCode.INTEGRITY_CORRUPTION_DETECTED,
+        `SQLCipher integrity verification failed: ${evalRes.reason}`
+      );
+    }
+    return evalRes;
   }
 
   async open(auth, { nowMs = Date.now(), signal = null } = {}) {
-    this.#guard.consume(
-      auth,
-      { accountId: this.#accountId, operation: VaultOperation.OVERVIEW, platform: this.#platform },
-      { nowMs, signal }
-    );
-    await ensurePrivateDir(dirname(this.dbPath), process.platform);
-    const key = this.#keyProvider.retrieveKey(this.#accountId);
-    try {
-      this.#execSqlCipher(
-        [
-          'BEGIN IMMEDIATE;',
-          'CREATE TABLE IF NOT EXISTS ledger_entries (entry_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, occurred_at_ms INTEGER NOT NULL);',
-          'CREATE TABLE IF NOT EXISTS operation_receipts (operation_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, entries_count INTEGER NOT NULL, batch_digest TEXT NOT NULL, committed_at_ms INTEGER NOT NULL);',
-          'COMMIT;',
-          'PRAGMA cipher_integrity_check;',
-        ].join('\n'),
-        key
-      );
-      if (process.platform !== 'win32') {
-        await chmod(this.dbPath, 0o600).catch(() => {});
+    this.#authorize(auth, VaultOperation.OVERVIEW, { nowMs, signal });
+    await ensurePrivateDir(this.accountDir, this.#hostPlatform);
+    return this.#withAccountLock(async () => {
+      const key = this.#keyProvider.retrieveKey(this.#accountId);
+      try {
+        await this.#execSqlCipher(
+          [
+            'BEGIN IMMEDIATE;',
+            'CREATE TABLE IF NOT EXISTS ledger_entries (entry_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, occurred_at_ms INTEGER NOT NULL);',
+            'CREATE TABLE IF NOT EXISTS operation_receipts (operation_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, entries_count INTEGER NOT NULL, batch_digest TEXT NOT NULL, committed_at_ms INTEGER NOT NULL);',
+            'COMMIT;',
+          ].join('\n'),
+          key,
+          { signal }
+        );
+        await enforcePrivateFileMode(this.dbPath, this.#hostPlatform);
+        await this.#verifyDbFileStrict(this.dbPath, key, { signal });
+        this.#unlocked = true;
+        return Object.freeze({ opened: true, accountId: this.#accountId, storageEngine: this.capabilities.storageEngine });
+      } finally {
+        key.fill(0);
       }
-      this.#unlocked = true;
-      return Object.freeze({ opened: true, accountId: this.#accountId, storageEngine: this.capabilities.storageEngine });
-    } finally {
-      key.fill(0);
-    }
+    }, { signal });
   }
 
   async appendTransaction(auth, entries, { nowMs = Date.now(), signal = null } = {}) {
     if (!this.#unlocked) throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
-    const validated = this.#guard.consume(
-      auth,
-      { accountId: this.#accountId, operation: VaultOperation.APPEND, platform: this.#platform },
-      { nowMs, signal }
-    );
+    const validated = this.#authorize(auth, VaultOperation.APPEND, { nowMs, signal });
     const normalized = validateFinancialEntries(entries, this.#accountId);
-    const key = this.#keyProvider.retrieveKey(this.#accountId);
-    try {
-      const esc = s => String(s).replaceAll("'", "''");
-      const batchDigest = createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
-      const stmts = ['BEGIN IMMEDIATE;'];
-      for (const e of normalized) {
+    return this.#withAccountLock(async () => {
+      await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
+      const key = this.#keyProvider.retrieveKey(this.#accountId);
+      try {
+        const batchDigest = createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
+        const stmts = ['BEGIN IMMEDIATE;'];
+        for (const e of normalized) {
+          stmts.push(
+            `INSERT INTO ledger_entries(entry_id,account_id,amount_cents,currency,category,description,occurred_at_ms) VALUES('${escapeSqlLiteral(e.entryId)}','${escapeSqlLiteral(e.accountId)}',${e.amountCents},'${escapeSqlLiteral(e.currency)}','${escapeSqlLiteral(e.category)}','${escapeSqlLiteral(e.description)}',${e.occurredAtMs});`
+          );
+        }
         stmts.push(
-          `INSERT INTO ledger_entries(entry_id,account_id,amount_cents,currency,category,description,occurred_at_ms) VALUES('${esc(e.entryId)}','${esc(e.accountId)}',${e.amountCents},'${esc(e.currency)}','${esc(e.category)}','${esc(e.description)}',${e.occurredAtMs});`
+          `INSERT INTO operation_receipts(operation_id,account_id,entries_count,batch_digest,committed_at_ms) VALUES('${escapeSqlLiteral(validated.operationId)}','${escapeSqlLiteral(this.#accountId)}',${normalized.length},'${batchDigest}',${nowMs});`,
+          'COMMIT;'
         );
+        await this.#execSqlCipher(stmts.join('\n'), key, { signal });
+        return Object.freeze({
+          operationId: validated.operationId,
+          accountId: this.#accountId,
+          entriesCount: normalized.length,
+          batchDigest,
+          committedAtMs: nowMs,
+        });
+      } finally {
+        key.fill(0);
       }
-      stmts.push(
-        `INSERT INTO operation_receipts(operation_id,account_id,entries_count,batch_digest,committed_at_ms) VALUES('${esc(validated.operationId)}','${esc(this.#accountId)}',${normalized.length},'${batchDigest}',${nowMs});`,
-        'COMMIT;'
-      );
-      this.#execSqlCipher(stmts.join('\n'), key);
-      return Object.freeze({
-        operationId: validated.operationId,
-        accountId: this.#accountId,
-        entriesCount: normalized.length,
-        batchDigest,
-        committedAtMs: nowMs,
-      });
-    } finally {
-      key.fill(0);
-    }
+    }, { signal });
   }
 
   async getOverview(auth, { nowMs = Date.now(), signal = null } = {}) {
     if (!this.#unlocked) throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
-    this.#guard.consume(auth, { accountId: this.#accountId, operation: VaultOperation.OVERVIEW, platform: this.#platform }, { nowMs, signal });
+    this.#authorize(auth, VaultOperation.OVERVIEW, { nowMs, signal });
+    await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
     const key = this.#keyProvider.retrieveKey(this.#accountId);
     try {
-      const out = this.#execSqlCipher(`.mode json\nSELECT currency, COUNT(*) AS cnt, COALESCE(SUM(amount_cents),0) AS total FROM ledger_entries WHERE account_id='${this.#accountId}' GROUP BY currency;`, key);
-      return Object.freeze({ accountId: this.#accountId, rawRows: out.trim() ? JSON.parse(out) : [] });
+      const rows = await this.#execMarkedJsonQuery(
+        `SELECT currency, COUNT(*) AS cnt, COALESCE(SUM(amount_cents),0) AS total FROM ledger_entries WHERE account_id='${escapeSqlLiteral(this.#accountId)}' GROUP BY currency;`,
+        key,
+        { signal }
+      );
+      const totalsByCurrency = {};
+      let entryCount = 0;
+      for (const r of rows) {
+        totalsByCurrency[r.currency] = Number(r.total);
+        entryCount += Number(r.cnt);
+      }
+      return Object.freeze({
+        accountId: this.#accountId,
+        entryCount,
+        totalsByCurrency: Object.freeze(totalsByCurrency),
+        rawRows: Object.freeze(rows),
+      });
     } finally {
       key.fill(0);
     }
@@ -798,11 +1125,18 @@ export class SqlCipherNativeVaultAdapter {
 
   async getHistory(auth, { limit = 50, offset = 0, nowMs = Date.now(), signal = null } = {}) {
     if (!this.#unlocked) throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
-    this.#guard.consume(auth, { accountId: this.#accountId, operation: VaultOperation.HISTORY, platform: this.#platform }, { nowMs, signal });
+    this.#authorize(auth, VaultOperation.HISTORY, { nowMs, signal });
+    await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
+    const safeLimit = Math.max(1, Math.min(Number(limit) || 50, 500));
+    const safeOffset = Math.max(0, Number(offset) || 0);
     const key = this.#keyProvider.retrieveKey(this.#accountId);
     try {
-      const out = this.#execSqlCipher(`.mode json\nSELECT * FROM ledger_entries WHERE account_id='${this.#accountId}' ORDER BY occurred_at_ms ASC LIMIT ${Math.min(limit, 500)} OFFSET ${Math.max(0, offset)};`, key);
-      return Object.freeze({ accountId: this.#accountId, entries: out.trim() ? JSON.parse(out) : [] });
+      const entries = await this.#execMarkedJsonQuery(
+        `SELECT entry_id, account_id, amount_cents, currency, category, description, occurred_at_ms FROM ledger_entries WHERE account_id='${escapeSqlLiteral(this.#accountId)}' ORDER BY occurred_at_ms ASC LIMIT ${safeLimit} OFFSET ${safeOffset};`,
+        key,
+        { signal }
+      );
+      return Object.freeze({ accountId: this.#accountId, entries: Object.freeze(entries) });
     } finally {
       key.fill(0);
     }
@@ -810,41 +1144,168 @@ export class SqlCipherNativeVaultAdapter {
 
   async recoverReceipt(auth, targetOperationId, { nowMs = Date.now(), signal = null } = {}) {
     if (!this.#unlocked) throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
-    this.#guard.consume(auth, { accountId: this.#accountId, operation: VaultOperation.RECOVER_RECEIPT, platform: this.#platform }, { nowMs, signal });
+    assertValidOperationId(targetOperationId);
+    this.#authorize(auth, VaultOperation.RECOVER_RECEIPT, { nowMs, signal });
+    await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
     const key = this.#keyProvider.retrieveKey(this.#accountId);
     try {
-      const esc = String(targetOperationId).replaceAll("'", "''");
-      const out = this.#execSqlCipher(`.mode json\nSELECT * FROM operation_receipts WHERE account_id='${this.#accountId}' AND operation_id='${esc}';`, key);
-      const rows = out.trim() ? JSON.parse(out) : [];
+      const rows = await this.#execMarkedJsonQuery(
+        `SELECT operation_id, account_id, entries_count, batch_digest, committed_at_ms FROM operation_receipts WHERE account_id='${escapeSqlLiteral(this.#accountId)}' AND operation_id='${escapeSqlLiteral(targetOperationId)}';`,
+        key,
+        { signal }
+      );
       return Object.freeze({ accountId: this.#accountId, targetOperationId, found: rows.length === 1, receipt: rows[0] || null });
     } finally {
       key.fill(0);
     }
   }
 
-  async verifyIntegrity() {
+  async verifyIntegrity({ signal = null } = {}) {
+    const dirCheck = await assertSecurePosixPath(this.accountDir, { isDir: true, platform: this.#hostPlatform });
+    const fileCheck = await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
     const key = this.#keyProvider.retrieveKey(this.#accountId);
     try {
-      const out = this.#execSqlCipher('PRAGMA cipher_integrity_check;\nPRAGMA integrity_check;', key);
-      return Object.freeze({ valid: out.includes('ok'), output: out.trim() });
+      await this.#verifyDbFileStrict(this.dbPath, key, { signal });
+      return Object.freeze({
+        valid: true,
+        accountId: this.#accountId,
+        posixMode: fileCheck.posixMode,
+        dirPosixMode: dirCheck.posixMode,
+      });
     } finally {
       key.fill(0);
     }
   }
 
+  /**
+   * R01.2: WAL-consistent encrypted SQLCipher backup.
+   * Under exclusive account lock: checkpoints WAL (TRUNCATE) and exports an
+   * encrypted SQLCipher 4 database via ATTACH ... KEY + sqlcipher_export() into
+   * an isolated 0600 staging file, then verifies cipher_integrity_check +
+   * integrity_check on the exported file before returning bytes.
+   */
   async exportEncryptedBackup(auth, { nowMs = Date.now(), signal = null } = {}) {
     if (!this.#unlocked) throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
-    this.#guard.consume(auth, { accountId: this.#accountId, operation: VaultOperation.EXPORT, platform: this.#platform }, { nowMs, signal });
-    const raw = await readFile(this.dbPath);
-    return Object.freeze({ accountId: this.#accountId, backupSha256: createHash('sha256').update(raw).digest('hex'), bytes: raw });
+    this.#authorize(auth, VaultOperation.EXPORT, { nowMs, signal });
+    return this.#withAccountLock(async () => {
+      await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
+      const stageDir = join(this.accountDir, `backup-stage-${process.pid}-${randomBytes(6).toString('hex')}`);
+      const exportPath = join(stageDir, 'backup.sqlcipher.db');
+      const key = this.#keyProvider.retrieveKey(this.#accountId);
+      const exportKeyHex = hexEncodeToBuffer(key);
+      try {
+        await ensurePrivateDir(stageDir, this.#hostPlatform);
+        const bindings = [
+          Buffer.from('PRAGMA wal_checkpoint(TRUNCATE);\n', 'ascii'),
+          Buffer.from(`ATTACH DATABASE '${escapeSqlLiteral(exportPath)}' AS backup KEY "x'`, 'utf8'),
+          Buffer.from(exportKeyHex),
+          Buffer.from('\'";\nSELECT sqlcipher_export(\'backup\');\nDETACH DATABASE backup;\n', 'ascii'),
+        ];
+        await this.#execSqlCipher('', key, { signal, extraKeyBindings: bindings });
+        await enforcePrivateFileMode(exportPath, this.#hostPlatform);
+        await this.#verifyDbFileStrict(exportPath, key, { signal });
+        const raw = await readFile(exportPath);
+        return Object.freeze({
+          accountId: this.#accountId,
+          backupSha256: createHash('sha256').update(raw).digest('hex'),
+          bytes: raw,
+        });
+      } finally {
+        exportKeyHex.fill(0);
+        key.fill(0);
+        await rm(stageDir, { recursive: true, force: true }).catch(() => {});
+      }
+    }, { signal });
   }
 
-  async restoreEncryptedBackup(auth, backupBytes, { nowMs = Date.now(), signal = null } = {}) {
-    this.#guard.consume(auth, { accountId: this.#accountId, operation: VaultOperation.RESTORE, platform: this.#platform }, { nowMs, signal });
-    await atomicWritePrivateFile(this.dbPath, backupBytes, { platform: process.platform, signal });
-    await this.verifyIntegrity();
-    this.#unlocked = true;
-    return Object.freeze({ restored: true, accountId: this.#accountId });
+  /**
+   * R01.2: Isolated staging restore with safe rollback.
+   * 1. Writes backup bytes into an isolated staging dir (0700/0600).
+   * 2. Verifies cipher_integrity_check (0 rows), integrity_check ("ok"),
+   *    required tables, and account isolation (0 foreign-account rows) on the
+   *    STAGING file BEFORE touching the live database.
+   * 3. Preserves a rollback copy of the live database until swap + post-swap
+   *    verification succeed; automatically restores rollback copy on failure.
+   */
+  async restoreEncryptedBackup(auth, backupBytes, { nowMs = Date.now(), signal = null, beforeSwapHook = null } = {}) {
+    this.#authorize(auth, VaultOperation.RESTORE, { nowMs, signal });
+    if (!Buffer.isBuffer(backupBytes) || backupBytes.length === 0) {
+      throw new VaultStorageError(VaultErrorCode.BACKUP_VALIDATION_FAILED, 'Backup bytes must be a non-empty Buffer');
+    }
+    return this.#withAccountLock(async () => {
+      await ensurePrivateDir(this.accountDir, this.#hostPlatform);
+      const stageDir = join(this.accountDir, `restore-stage-${process.pid}-${randomBytes(6).toString('hex')}`);
+      const stageDbPath = join(stageDir, 'staged.sqlcipher.db');
+      const rollbackDbPath = join(stageDir, 'rollback.sqlcipher.db');
+      const key = this.#keyProvider.retrieveKey(this.#accountId);
+      let hadExistingDb = false;
+      let swapped = false;
+      try {
+        await ensurePrivateDir(stageDir, this.#hostPlatform);
+        await atomicWritePrivateFile(stageDbPath, backupBytes, { platform: this.#hostPlatform, signal });
+
+        // Validate staged backup BEFORE touching live DB.
+        await this.#verifyDbFileStrict(stageDbPath, key, { signal });
+
+        const tables = await this.#execMarkedJsonQuery(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('ledger_entries','operation_receipts') ORDER BY name;",
+          key,
+          { targetDbPath: stageDbPath, signal }
+        );
+        if (tables.length !== 2) {
+          throw new VaultStorageError(VaultErrorCode.BACKUP_VALIDATION_FAILED, 'Staged backup missing required ledger tables');
+        }
+        const foreignRows = await this.#execMarkedJsonQuery(
+          `SELECT COUNT(*) AS cnt FROM ledger_entries WHERE account_id != '${escapeSqlLiteral(this.#accountId)}';`,
+          key,
+          { targetDbPath: stageDbPath, signal }
+        );
+        if (Number(foreignRows[0]?.cnt || 0) !== 0) {
+          throw new VaultStorageError(VaultErrorCode.ACCOUNT_ISOLATION_VIOLATION, 'Staged backup contains foreign accountId rows');
+        }
+
+        if (typeof beforeSwapHook === 'function') {
+          await beforeSwapHook({ stageDbPath, signal });
+        }
+        if (signal?.aborted) {
+          throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Restore cancelled before live swap');
+        }
+
+        // Preserve existing DB for rollback if present.
+        try {
+          await stat(this.dbPath);
+          hadExistingDb = true;
+          await copyFile(this.dbPath, rollbackDbPath);
+          await enforcePrivateFileMode(rollbackDbPath, this.#hostPlatform);
+        } catch (err) {
+          if (err?.code !== 'ENOENT') throw err;
+        }
+
+        // Remove stale WAL/SHM sidecars of the replaced DB and atomically swap staged DB in.
+        await unlink(`${this.dbPath}-wal`).catch(() => {});
+        await unlink(`${this.dbPath}-shm`).catch(() => {});
+        await enforcePrivateFileMode(stageDbPath, this.#hostPlatform);
+        await rename(stageDbPath, this.dbPath);
+        swapped = true;
+        await fsyncDirectoryStrict(this.accountDir, this.#hostPlatform);
+
+        // Post-swap verification on live path.
+        await this.#verifyDbFileStrict(this.dbPath, key, { signal });
+        this.#unlocked = true;
+        return Object.freeze({ restored: true, accountId: this.#accountId });
+      } catch (err) {
+        if (swapped && hadExistingDb) {
+          await unlink(`${this.dbPath}-wal`).catch(() => {});
+          await unlink(`${this.dbPath}-shm`).catch(() => {});
+          await rename(rollbackDbPath, this.dbPath).catch(() => {});
+          await fsyncDirectoryStrict(this.accountDir, this.#hostPlatform).catch(() => {});
+        }
+        throw err;
+      } finally {
+        key.fill(0);
+        await rm(stageDir, { recursive: true, force: true }).catch(() => {});
+      }
+    }, { signal });
   }
 
   async lock() {
@@ -852,9 +1313,21 @@ export class SqlCipherNativeVaultAdapter {
     return Object.freeze({ locked: true, accountId: this.#accountId });
   }
 
-  async wipe() {
-    this.#unlocked = false;
-    await rm(dirname(this.dbPath), { recursive: true, force: true });
-    return Object.freeze({ wiped: true, accountId: this.#accountId });
+  /**
+   * R01.2: Destructive wipe requires dedicated native authorization (VaultOperation.WIPE).
+   */
+  async wipe(auth, { nowMs = Date.now(), signal = null } = {}) {
+    this.#authorize(auth, VaultOperation.WIPE, { nowMs, signal });
+    const release = await acquireExclusiveLock(this.lockFilePath, this.#accountId, {
+      platform: this.#hostPlatform,
+      signal,
+    });
+    try {
+      this.#unlocked = false;
+      await rm(this.accountDir, { recursive: true, force: true });
+      return Object.freeze({ wiped: true, accountId: this.#accountId });
+    } finally {
+      await release();
+    }
   }
 }

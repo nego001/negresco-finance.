@@ -1,5 +1,5 @@
 /**
- * Negresco Finance — Platform Native Key Custody Providers V1 (R01.1)
+ * Negresco Finance — Platform Native Key Custody Providers V1 (R01.1, hardened in R01.2)
  *
  * Implements strict fail-closed native key custody boundaries for:
  * - Linux: Freedesktop Secret Service via /usr/bin/secret-tool (libsecret, secret via stdin only)
@@ -11,11 +11,19 @@
  * - NEVER stores plaintext keys on disk.
  * - NEVER passes key material in command-line arguments (argv).
  * - ALWAYS fails closed when native OS custody is unavailable.
+ * - R01.2: key material is handled exclusively as Buffers (no immutable JS strings):
+ *   hex encoding/decoding is done byte-wise into Buffers that are zeroed after use,
+ *   child-process stdin/stdout are Buffers, stderr is never logged or surfaced.
+ * - R01.2: every provider reports `executionMode` — 'native-os-process' only when the
+ *   real OS binary is spawned; injected runners are labelled 'injected-simulation'
+ *   and can never count as native execution or physical QA.
  */
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import {
+  AuthorizationAssurance,
+  VaultAuthMechanism,
   VaultErrorCode,
   VaultKeyCustodyBackend,
   VaultPlatform,
@@ -24,20 +32,84 @@ import {
 } from '../native-vault-storage-contract-v1.mjs';
 
 const KEY_BYTES = 32;
-const HEX_64_RE = /^[0-9a-f]{64}$/;
 const SERVICE_PREFIX = 'com.negresco.finance.vault';
+const HEX_ALPHABET = Buffer.from('0123456789abcdef', 'ascii');
 
-function assertKeyHex(hex) {
-  if (typeof hex !== 'string' || !HEX_64_RE.test(hex)) {
+export const ProviderExecutionMode = Object.freeze({
+  NATIVE_OS_PROCESS: 'native-os-process',
+  INJECTED_SIMULATION: 'injected-simulation',
+  IN_MEMORY_TEST_ONLY: 'in-memory-test-only',
+});
+
+/** Byte-wise lowercase hex encoding into a Buffer (caller must zero the result). */
+export function hexEncodeToBuffer(keyBuf) {
+  if (!Buffer.isBuffer(keyBuf)) {
+    throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, 'Buffer required');
+  }
+  const out = Buffer.alloc(keyBuf.length * 2);
+  for (let i = 0; i < keyBuf.length; i += 1) {
+    out[2 * i] = HEX_ALPHABET[keyBuf[i] >> 4];
+    out[2 * i + 1] = HEX_ALPHABET[keyBuf[i] & 0x0f];
+  }
+  return out;
+}
+
+function nibble(c) {
+  if (c >= 0x30 && c <= 0x39) return c - 0x30;
+  if (c >= 0x61 && c <= 0x66) return c - 0x61 + 10;
+  if (c >= 0x41 && c <= 0x46) return c - 0x41 + 10;
+  return -1;
+}
+
+/**
+ * Strict 256-bit hex decoder working on raw bytes (no intermediate JS string).
+ * Accepts surrounding whitespace only. Zeroes partial output on failure.
+ */
+export function hexDecodeKeyStrict(asciiBuf) {
+  if (!Buffer.isBuffer(asciiBuf)) {
+    throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, 'Key output must be a Buffer');
+  }
+  let start = 0;
+  let end = asciiBuf.length;
+  const ws = c => c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09;
+  while (start < end && ws(asciiBuf[start])) start += 1;
+  while (end > start && ws(asciiBuf[end - 1])) end -= 1;
+  if (end - start !== KEY_BYTES * 2) {
     throw new VaultStorageError(
       VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-      'Key material must be a strict 64-char lowercase hex 256-bit key'
+      'Key material must be a strict 64-char hex 256-bit key'
     );
+  }
+  const out = Buffer.alloc(KEY_BYTES);
+  for (let i = 0; i < KEY_BYTES; i += 1) {
+    const hi = nibble(asciiBuf[start + 2 * i]);
+    const lo = nibble(asciiBuf[start + 2 * i + 1]);
+    if (hi < 0 || lo < 0) {
+      out.fill(0);
+      throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, 'Key material contains non-hex bytes');
+    }
+    out[i] = (hi << 4) | lo;
+  }
+  return out;
+}
+
+function zeroResult(res) {
+  if (res && Buffer.isBuffer(res.stdout)) res.stdout.fill(0);
+  if (res && Buffer.isBuffer(res.stderr)) res.stderr.fill(0);
+}
+
+function assertKeyBuffer(keyBuffer) {
+  if (!Buffer.isBuffer(keyBuffer) || keyBuffer.length !== KEY_BYTES) {
+    throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, '256-bit Buffer required');
   }
 }
 
 export function generateVaultKeyMaterial() {
   return randomBytes(KEY_BYTES);
+}
+
+function executionModeFor(runner) {
+  return runner === spawnSync ? ProviderExecutionMode.NATIVE_OS_PROCESS : ProviderExecutionMode.INJECTED_SIMULATION;
 }
 
 /**
@@ -56,7 +128,10 @@ export class LinuxSecretServiceKeyProvider {
     this.env = env;
     this.runner = runner;
     this.backend = VaultKeyCustodyBackend.LINUX_SECRET_SERVICE;
+    this.vaultPlatform = VaultPlatform.LINUX;
+    this.authMechanism = VaultAuthMechanism.LINUX_SECRET_SERVICE_SESSION;
     this.plaintextFallbackAllowed = false;
+    this.executionMode = executionModeFor(runner);
   }
 
   #assertAvailable() {
@@ -83,25 +158,32 @@ export class LinuxSecretServiceKeyProvider {
   storeKey(accountId, keyBuffer) {
     assertValidAccountId(accountId);
     this.#assertAvailable();
-    if (!Buffer.isBuffer(keyBuffer) || keyBuffer.length !== KEY_BYTES) {
-      throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, '256-bit Buffer required');
+    assertKeyBuffer(keyBuffer);
+    const hex = hexEncodeToBuffer(keyBuffer);
+    const input = Buffer.concat([hex, Buffer.from('\n', 'ascii')]);
+    hex.fill(0);
+    let res;
+    try {
+      res = this.runner(
+        this.binaryPath,
+        [
+          'store',
+          `--label=Negresco Finance Vault (${accountId})`,
+          'service', SERVICE_PREFIX,
+          'account', accountId,
+          'purpose', 'sqlcipher-page',
+        ],
+        { input, timeout: 10000, env: this.env, windowsHide: true }
+      );
+    } finally {
+      input.fill(0);
     }
-    const hex = keyBuffer.toString('hex');
-    const res = this.runner(
-      this.binaryPath,
-      [
-        'store',
-        `--label=Negresco Finance Vault (${accountId})`,
-        'service', SERVICE_PREFIX,
-        'account', accountId,
-        'purpose', 'sqlcipher-page',
-      ],
-      { input: `${hex}\n`, encoding: 'utf8', timeout: 10000, env: this.env }
-    );
-    if (res.status !== 0) {
+    const status = res?.status;
+    zeroResult(res);
+    if (status !== 0) {
       throw new VaultStorageError(
         VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-        `Linux Secret Service store failed (exit=${res.status}); plaintext fallback forbidden`
+        `Linux Secret Service store failed (exit=${status}); plaintext fallback forbidden`
       );
     }
     return Object.freeze({ stored: true, backend: this.backend, accountId });
@@ -113,17 +195,30 @@ export class LinuxSecretServiceKeyProvider {
     const res = this.runner(
       this.binaryPath,
       ['lookup', 'service', SERVICE_PREFIX, 'account', accountId, 'purpose', 'sqlcipher-page'],
-      { encoding: 'utf8', timeout: 10000, env: this.env }
+      { timeout: 10000, env: this.env, windowsHide: true }
     );
-    if (res.status !== 0) {
-      throw new VaultStorageError(
-        VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-        `Linux Secret Service lookup failed (exit=${res.status})`
-      );
+    try {
+      if (res?.status !== 0) {
+        throw new VaultStorageError(
+          VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
+          `Linux Secret Service lookup failed (exit=${res?.status})`
+        );
+      }
+      const out = Buffer.isBuffer(res.stdout) ? res.stdout : Buffer.from(String(res.stdout || ''), 'ascii');
+      try {
+        return hexDecodeKeyStrict(out);
+      } finally {
+        out.fill(0);
+      }
+    } finally {
+      zeroResult(res);
     }
-    const hex = (res.stdout || '').trim().toLowerCase();
-    assertKeyHex(hex);
-    return Buffer.from(hex, 'hex');
+  }
+
+  probeCustody(accountId) {
+    const k = this.retrieveKey(accountId);
+    k.fill(0);
+    return Object.freeze({ available: true, backend: this.backend, executionMode: this.executionMode });
   }
 
   deleteKey(accountId) {
@@ -132,12 +227,14 @@ export class LinuxSecretServiceKeyProvider {
     const res = this.runner(
       this.binaryPath,
       ['clear', 'service', SERVICE_PREFIX, 'account', accountId, 'purpose', 'sqlcipher-page'],
-      { encoding: 'utf8', timeout: 10000, env: this.env }
+      { timeout: 10000, env: this.env, windowsHide: true }
     );
-    if (res.status !== 0) {
+    const status = res?.status;
+    zeroResult(res);
+    if (status !== 0) {
       throw new VaultStorageError(
         VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-        `Linux Secret Service clear failed (exit=${res.status})`
+        `Linux Secret Service clear failed (exit=${status})`
       );
     }
     return Object.freeze({ deleted: true, backend: this.backend, accountId });
@@ -161,7 +258,10 @@ export class WindowsDpapiCredentialProvider {
     this.env = env;
     this.runner = runner;
     this.backend = VaultKeyCustodyBackend.WINDOWS_DPAPI_CREDENTIAL_MANAGER;
+    this.vaultPlatform = VaultPlatform.WINDOWS;
+    this.authMechanism = VaultAuthMechanism.WINDOWS_DPAPI_CURRENT_USER;
     this.plaintextFallbackAllowed = false;
+    this.executionMode = executionModeFor(runner);
   }
 
   #assertWindows() {
@@ -210,9 +310,13 @@ export class WindowsDpapiCredentialProvider {
       `$entropy = [Text.Encoding]::UTF8.GetBytes('${target}')`,
       action === 'store'
         ? [
-            "$hex = [Console]::In.ReadToEnd().Trim()",
-            "if ($hex -notmatch '^[0-9a-f]{64}$') { throw 'INVALID_KEY_HEX' }",
-            "$raw = [Text.Encoding]::ASCII.GetBytes($hex)",
+            // Read raw stdin bytes (no PowerShell string for the secret).
+            "$stdin = [Console]::OpenStandardInput()",
+            "$raw = New-Object byte[] 64",
+            "$read = 0",
+            "while ($read -lt 64) { $n = $stdin.Read($raw, $read, 64 - $read); if ($n -le 0) { break }; $read += $n }",
+            "if ($read -ne 64) { [Array]::Clear($raw, 0, $raw.Length); throw 'INVALID_KEY_LENGTH' }",
+            "foreach ($b in $raw) { if (-not (($b -ge 48 -and $b -le 57) -or ($b -ge 97 -and $b -le 102))) { [Array]::Clear($raw, 0, $raw.Length); throw 'INVALID_KEY_HEX' } }",
             "$protected = [Security.Cryptography.ProtectedData]::Protect($raw, $entropy, [Security.Cryptography.DataProtectionScope]::CurrentUser)",
             "$ptr = [Runtime.InteropServices.Marshal]::AllocHGlobal($protected.Length)",
             "try {",
@@ -232,7 +336,8 @@ export class WindowsDpapiCredentialProvider {
             "  $protected = New-Object byte[] $c.CredentialBlobSize",
             "  [Runtime.InteropServices.Marshal]::Copy($c.CredentialBlob, $protected, 0, $protected.Length)",
             "  $raw = [Security.Cryptography.ProtectedData]::Unprotect($protected, $entropy, [Security.Cryptography.DataProtectionScope]::CurrentUser)",
-            "  try { [Console]::Out.Write([Text.Encoding]::ASCII.GetString($raw)) }",
+            // Write raw bytes to stdout (no intermediate PowerShell string).
+            "  try { $out = [Console]::OpenStandardOutput(); $out.Write($raw, 0, $raw.Length); $out.Flush() }",
             "  finally { [Array]::Clear($raw, 0, $raw.Length) }",
             "} finally { [NegrescoCredMan]::CredFree($ptr) }",
           ].join('\n')
@@ -243,19 +348,25 @@ export class WindowsDpapiCredentialProvider {
   storeKey(accountId, keyBuffer) {
     assertValidAccountId(accountId);
     this.#assertWindows();
-    if (!Buffer.isBuffer(keyBuffer) || keyBuffer.length !== KEY_BYTES) {
-      throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, '256-bit Buffer required');
-    }
+    assertKeyBuffer(keyBuffer);
     const script = this.buildDpapiCredentialScript('store', accountId);
-    const res = this.runner(
-      this.powershellPath,
-      ['-NoProfile', '-NonInteractive', '-Command', script],
-      { input: keyBuffer.toString('hex'), encoding: 'utf8', timeout: 15000, env: this.env }
-    );
-    if (res.status !== 0) {
+    const input = hexEncodeToBuffer(keyBuffer);
+    let res;
+    try {
+      res = this.runner(
+        this.powershellPath,
+        ['-NoProfile', '-NonInteractive', '-Command', script],
+        { input, timeout: 15000, env: this.env, windowsHide: true }
+      );
+    } finally {
+      input.fill(0);
+    }
+    const status = res?.status;
+    zeroResult(res);
+    if (status !== 0) {
       throw new VaultStorageError(
         VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-        `Windows DPAPI/Credential Manager store failed (exit=${res.status}); plaintext fallback forbidden`
+        `Windows DPAPI/Credential Manager store failed (exit=${status}); plaintext fallback forbidden`
       );
     }
     return Object.freeze({ stored: true, backend: this.backend, accountId });
@@ -268,17 +379,30 @@ export class WindowsDpapiCredentialProvider {
     const res = this.runner(
       this.powershellPath,
       ['-NoProfile', '-NonInteractive', '-Command', script],
-      { encoding: 'utf8', timeout: 15000, env: this.env }
+      { timeout: 15000, env: this.env, windowsHide: true }
     );
-    if (res.status !== 0) {
-      throw new VaultStorageError(
-        VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-        `Windows DPAPI/Credential Manager retrieve failed (exit=${res.status})`
-      );
+    try {
+      if (res?.status !== 0) {
+        throw new VaultStorageError(
+          VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
+          `Windows DPAPI/Credential Manager retrieve failed (exit=${res?.status})`
+        );
+      }
+      const out = Buffer.isBuffer(res.stdout) ? res.stdout : Buffer.from(String(res.stdout || ''), 'ascii');
+      try {
+        return hexDecodeKeyStrict(out);
+      } finally {
+        out.fill(0);
+      }
+    } finally {
+      zeroResult(res);
     }
-    const hex = (res.stdout || '').trim().toLowerCase();
-    assertKeyHex(hex);
-    return Buffer.from(hex, 'hex');
+  }
+
+  probeCustody(accountId) {
+    const k = this.retrieveKey(accountId);
+    k.fill(0);
+    return Object.freeze({ available: true, backend: this.backend, executionMode: this.executionMode });
   }
 
   deleteKey(accountId) {
@@ -288,12 +412,14 @@ export class WindowsDpapiCredentialProvider {
     const res = this.runner(
       this.powershellPath,
       ['-NoProfile', '-NonInteractive', '-Command', script],
-      { encoding: 'utf8', timeout: 15000, env: this.env }
+      { timeout: 15000, env: this.env, windowsHide: true }
     );
-    if (res.status !== 0) {
+    const status = res?.status;
+    zeroResult(res);
+    if (status !== 0) {
       throw new VaultStorageError(
         VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-        `Windows DPAPI/Credential Manager delete failed (exit=${res.status})`
+        `Windows DPAPI/Credential Manager delete failed (exit=${status})`
       );
     }
     return Object.freeze({ deleted: true, backend: this.backend, accountId });
@@ -317,7 +443,10 @@ export class MacOsKeychainKeyProvider {
     this.env = env;
     this.runner = runner;
     this.backend = VaultKeyCustodyBackend.MACOS_KEYCHAIN_SERVICES;
+    this.vaultPlatform = VaultPlatform.MACOS;
+    this.authMechanism = VaultAuthMechanism.MACOS_KEYCHAIN_AUTH;
     this.plaintextFallbackAllowed = false;
+    this.executionMode = executionModeFor(runner);
   }
 
   #assertMacOs() {
@@ -332,21 +461,30 @@ export class MacOsKeychainKeyProvider {
   storeKey(accountId, keyBuffer) {
     assertValidAccountId(accountId);
     this.#assertMacOs();
-    if (!Buffer.isBuffer(keyBuffer) || keyBuffer.length !== KEY_BYTES) {
-      throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, '256-bit Buffer required');
+    assertKeyBuffer(keyBuffer);
+    const hex = hexEncodeToBuffer(keyBuffer);
+    const input = Buffer.concat([
+      Buffer.from(`add-generic-password -U -s ${SERVICE_PREFIX} -a ${accountId} -w `, 'ascii'),
+      hex,
+      Buffer.from('\n', 'ascii'),
+    ]);
+    hex.fill(0);
+    let res;
+    try {
+      res = this.runner(this.binaryPath, ['-i'], {
+        input,
+        timeout: 10000,
+        env: this.env,
+      });
+    } finally {
+      input.fill(0);
     }
-    const hex = keyBuffer.toString('hex');
-    const batchCmd = `add-generic-password -U -s ${SERVICE_PREFIX} -a ${accountId} -w ${hex}\n`;
-    const res = this.runner(this.binaryPath, ['-i'], {
-      input: batchCmd,
-      encoding: 'utf8',
-      timeout: 10000,
-      env: this.env,
-    });
-    if (res.status !== 0) {
+    const status = res?.status;
+    zeroResult(res);
+    if (status !== 0) {
       throw new VaultStorageError(
         VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-        `macOS Keychain store failed (exit=${res.status}); plaintext fallback forbidden`
+        `macOS Keychain store failed (exit=${status}); plaintext fallback forbidden`
       );
     }
     return Object.freeze({ stored: true, backend: this.backend, accountId });
@@ -358,17 +496,30 @@ export class MacOsKeychainKeyProvider {
     const res = this.runner(
       this.binaryPath,
       ['find-generic-password', '-s', SERVICE_PREFIX, '-a', accountId, '-w'],
-      { encoding: 'utf8', timeout: 10000, env: this.env }
+      { timeout: 10000, env: this.env }
     );
-    if (res.status !== 0) {
-      throw new VaultStorageError(
-        VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-        `macOS Keychain lookup failed (exit=${res.status})`
-      );
+    try {
+      if (res?.status !== 0) {
+        throw new VaultStorageError(
+          VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
+          `macOS Keychain lookup failed (exit=${res?.status})`
+        );
+      }
+      const out = Buffer.isBuffer(res.stdout) ? res.stdout : Buffer.from(String(res.stdout || ''), 'ascii');
+      try {
+        return hexDecodeKeyStrict(out);
+      } finally {
+        out.fill(0);
+      }
+    } finally {
+      zeroResult(res);
     }
-    const hex = (res.stdout || '').trim().toLowerCase();
-    assertKeyHex(hex);
-    return Buffer.from(hex, 'hex');
+  }
+
+  probeCustody(accountId) {
+    const k = this.retrieveKey(accountId);
+    k.fill(0);
+    return Object.freeze({ available: true, backend: this.backend, executionMode: this.executionMode });
   }
 
   deleteKey(accountId) {
@@ -377,12 +528,14 @@ export class MacOsKeychainKeyProvider {
     const res = this.runner(
       this.binaryPath,
       ['delete-generic-password', '-s', SERVICE_PREFIX, '-a', accountId],
-      { encoding: 'utf8', timeout: 10000, env: this.env }
+      { timeout: 10000, env: this.env }
     );
-    if (res.status !== 0) {
+    const status = res?.status;
+    zeroResult(res);
+    if (status !== 0) {
       throw new VaultStorageError(
         VaultErrorCode.KEY_CUSTODY_UNAVAILABLE,
-        `macOS Keychain delete failed (exit=${res.status})`
+        `macOS Keychain delete failed (exit=${status})`
       );
     }
     return Object.freeze({ deleted: true, backend: this.backend, accountId });
@@ -403,6 +556,7 @@ export const AndroidKeystoreBridgeDescriptor = Object.freeze({
   nativeModule: 'NegrescoFinanceSecurityV1',
   kotlinContract: 'apps/mobile/modules/negresco-finance-security/android/src/main/java/com/negresco/finance/security/NativeVaultStorageContractV1.kt',
   kotlinDebugAdapter: 'apps/mobile/modules/negresco-finance-security/android/src/debug/java/com/negresco/finance/security/AndroidSqlCipherVaultAdapterV1.kt',
+  kotlinDebugAuthorizer: 'apps/mobile/modules/negresco-finance-security/android/src/debug/java/com/negresco/finance/security/AndroidKeystoreOperationAuthorizerV1.kt',
 });
 
 /**
@@ -417,13 +571,12 @@ export class EphemeralTestKeyProvider {
     this.backend = VaultKeyCustodyBackend.EPHEMERAL_TEST_INJECTED_ONLY;
     this.plaintextFallbackAllowed = false;
     this.isProductionCustody = false;
+    this.executionMode = ProviderExecutionMode.IN_MEMORY_TEST_ONLY;
   }
 
   storeKey(accountId, keyBuffer) {
     assertValidAccountId(accountId);
-    if (!Buffer.isBuffer(keyBuffer) || keyBuffer.length !== KEY_BYTES) {
-      throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, '256-bit Buffer required');
-    }
+    assertKeyBuffer(keyBuffer);
     this.#keys.set(accountId, Buffer.from(keyBuffer));
     return Object.freeze({ stored: true, backend: this.backend, accountId });
   }
@@ -435,6 +588,12 @@ export class EphemeralTestKeyProvider {
       throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, `No ephemeral test key for ${accountId}`);
     }
     return Buffer.from(k);
+  }
+
+  probeCustody(accountId) {
+    const k = this.retrieveKey(accountId);
+    k.fill(0);
+    return Object.freeze({ available: true, backend: this.backend, executionMode: this.executionMode });
   }
 
   deleteKey(accountId) {
@@ -450,5 +609,51 @@ export class EphemeralTestKeyProvider {
   clearAll() {
     for (const k of this.#keys.values()) k.fill(0);
     this.#keys.clear();
+  }
+}
+
+/**
+ * Desktop attestor (Linux/Windows/macOS): issuance requires a REAL native custody
+ * round-trip (Secret Service lookup / DPAPI unprotect / Keychain lookup) for the
+ * account. Assurance is OS_USER_SESSION_CUSTODY: it proves the OS user session
+ * can unlock the custody item, NOT per-operation user presence. Destructive
+ * operations therefore remain blocked in production on desktop until a verified
+ * presence mechanism (Windows Hello / macOS LocalAuthentication / polkit) exists.
+ */
+export class KeyCustodyPresenceAttestor {
+  #keyProvider;
+
+  constructor({ keyProvider, allowSimulation = false } = {}) {
+    if (!keyProvider || typeof keyProvider.probeCustody !== 'function') {
+      throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, 'Key provider with probeCustody required');
+    }
+    const simulated = keyProvider.executionMode !== ProviderExecutionMode.NATIVE_OS_PROCESS;
+    if (simulated && !allowSimulation) {
+      throw new VaultStorageError(
+        VaultErrorCode.INVALID_AUTHORIZATION,
+        'Custody attestor requires a native OS process provider (simulation/in-memory providers rejected)'
+      );
+    }
+    this.#keyProvider = keyProvider;
+    this.assurance = simulated ? AuthorizationAssurance.SYNTHETIC_TEST_ONLY : AuthorizationAssurance.OS_USER_SESSION_CUSTODY;
+    this.authMechanism = simulated
+      ? VaultAuthMechanism.SYNTHETIC_TEST_MECHANISM_ONLY
+      : (keyProvider.authMechanism || VaultAuthMechanism.SYNTHETIC_TEST_MECHANISM_ONLY);
+    this.isProductionEvidence = !simulated;
+  }
+
+  async attest({ accountId, signal = null } = {}) {
+    if (signal?.aborted) {
+      throw new VaultStorageError(VaultErrorCode.OPERATION_CANCELLED, 'Aborted before custody attestation');
+    }
+    const probe = this.#keyProvider.probeCustody(accountId);
+    if (!probe || probe.available !== true) {
+      throw new VaultStorageError(VaultErrorCode.KEY_CUSTODY_UNAVAILABLE, 'Custody probe failed');
+    }
+    return Object.freeze({
+      verified: true,
+      assurance: this.assurance,
+      evidence: `custody-roundtrip:${this.#keyProvider.backend}:${probe.executionMode}`,
+    });
   }
 }
