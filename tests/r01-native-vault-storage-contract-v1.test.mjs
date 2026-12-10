@@ -767,35 +767,256 @@ test('R01.2 native SQLCipher 4 execution (runs full native lifecycle when offici
     );
     return;
   }
+  // 1. Open, encrypted write/read & zero plaintext on disk
   await adapter.open(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }));
   const tx = await adapter.appendTransaction(
     await authy.issue({ accountId: ACCT_A, operation: VaultOperation.APPEND }),
     makeSyntheticEntries(ACCT_A, 'sqlc')
   );
   const ov = await adapter.getOverview(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }));
+  assert.equal(ov.entryCount, 2);
   assert.equal(ov.totalsByCurrency.BRL, 324950);
+  const hist = await adapter.getHistory(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.HISTORY }));
+  assert.equal(hist.entries.length, 2);
+
+  for (const p of [adapter.dbPath, `${adapter.dbPath}-wal`]) {
+    if (!existsSync(p)) continue;
+    const rawText = (await readFile(p)).toString('latin1');
+    assert.ok(!rawText.includes('SQLite format 3'), `plaintext SQLite header leaked in ${p}`);
+    assert.ok(!rawText.includes('Salario Sintetico'), `plaintext description leaked in ${p}`);
+    assert.ok(!rawText.includes('Aluguel Sintetico'), `plaintext description leaked in ${p}`);
+    assert.ok(!rawText.includes('450000'), `plaintext amount leaked in ${p}`);
+  }
+
+  // 2. Strict POSIX 0700/0600 permissions on DB and -wal/-shm sidecars + unsafe 0644 fail-closed
+  assert.equal((await stat(adapter.accountDir)).mode & 0o777, 0o700);
+  assert.equal((await stat(adapter.dbPath)).mode & 0o777, 0o600);
+  for (const suffix of ['-wal', '-shm']) {
+    const sidecar = `${adapter.dbPath}${suffix}`;
+    if (existsSync(sidecar)) {
+      assert.equal((await stat(sidecar)).mode & 0o777, 0o600, `sidecar ${suffix} must be 0600`);
+    }
+  }
   const integ = await adapter.verifyIntegrity();
   assert.equal(integ.valid, true);
+  assert.equal(integ.posixMode, '0600');
 
-  // WAL-consistent encrypted backup & isolated staging restore
+  await chmod(adapter.dbPath, 0o644);
+  await assert.rejects(
+    () => adapter.verifyIntegrity(),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.INSECURE_FILESYSTEM_STATE
+  );
+  await chmod(adapter.dbPath, 0o600);
+
+  // 3. WAL-consistent exportEncryptedBackup + staging restore (corrupted, foreign-account, cancelled rollback, positive restore)
   const backup = await adapter.exportEncryptedBackup(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.EXPORT }));
+  assert.ok(!backup.bytes.toString('latin1').includes('SQLite format 3'));
   assert.ok(!backup.bytes.toString('latin1').includes('Salario Sintetico'));
+
+  // Append an extra entry so positive restore can prove state rollback to exact backup snapshot
+  await adapter.appendTransaction(
+    await authy.issue({ accountId: ACCT_A, operation: VaultOperation.APPEND }),
+    [{
+      entryId: 'sqlc-extra-0003',
+      accountId: ACCT_A,
+      amountCents: 100000,
+      currency: 'BRL',
+      category: 'bonus-synthetic',
+      description: 'Extra Depois Do Backup',
+      occurredAtMs: 1765249900000,
+    }]
+  );
+  const ovWithExtra = await adapter.getOverview(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }));
+  assert.equal(ovWithExtra.totalsByCurrency.BRL, 424950);
+
+  // Corrupted backup rejected in staging WITHOUT modifying live DB
   const badBackup = Buffer.from(backup.bytes);
   badBackup[badBackup.length - 1] ^= 0x01;
   await assert.rejects(
     async () => adapter.restoreEncryptedBackup(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.RESTORE }), badBackup),
-    err => err instanceof VaultStorageError
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.INTEGRITY_CORRUPTION_DETECTED
   );
-  // Existing DB still intact after rejected restore
-  const ovStillOk = await adapter.getOverview(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }));
-  assert.equal(ovStillOk.totalsByCurrency.BRL, 324950);
+  assert.equal((await adapter.getOverview(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }))).totalsByCurrency.BRL, 424950);
 
-  // Recover receipt & authorized wipe
-  const rec = await adapter.recoverReceipt(
-    await authy.issue({ accountId: ACCT_A, operation: VaultOperation.RECOVER_RECEIPT }),
+  // Foreign-account backup rejected in staging even if same key is injected (cross-account isolation)
+  const keyA = kp.retrieveKey(ACCT_A);
+  kp.storeKey(ACCT_B, keyA);
+  keyA.fill(0);
+  const adapterB = new SqlCipherNativeVaultAdapter({
+    rootDir: dir,
+    accountId: ACCT_B,
+    keyProvider: kp,
+    authority: authy,
+    platform: VaultPlatform.LINUX,
+  });
+  await assert.rejects(
+    async () => adapterB.restoreEncryptedBackup(await authy.issue({ accountId: ACCT_B, operation: VaultOperation.RESTORE }), backup.bytes),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.ACCOUNT_ISOLATION_VIOLATION
+  );
+
+  // Cancelled restore in beforeSwapHook leaves live DB untouched
+  const cancelRestore = new AbortController();
+  await assert.rejects(
+    async () => adapter.restoreEncryptedBackup(
+      await authy.issue({ accountId: ACCT_A, operation: VaultOperation.RESTORE }),
+      backup.bytes,
+      { signal: cancelRestore.signal, beforeSwapHook: async () => { cancelRestore.abort(); } }
+    ),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.OPERATION_CANCELLED
+  );
+  assert.equal((await adapter.getOverview(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }))).totalsByCurrency.BRL, 424950);
+
+  // Positive restore atomically restores the exact earlier backup snapshot (324950)
+  const restored = await adapter.restoreEncryptedBackup(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.RESTORE }), backup.bytes);
+  assert.equal(restored.restored, true);
+  assert.equal((await adapter.getOverview(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }))).totalsByCurrency.BRL, 324950);
+
+  // 4. Concurrency lock conflict, AbortSignal cancellation & restart recovery
+  await writeFile(adapter.lockFilePath, JSON.stringify({ pid: process.pid, ts: Date.now() }), { mode: 0o600 });
+  await assert.rejects(
+    async () => adapter.appendTransaction(
+      await authy.issue({ accountId: ACCT_A, operation: VaultOperation.APPEND }),
+      [{
+        entryId: 'sqlc-lock-conflict-1', accountId: ACCT_A, amountCents: 100, currency: 'BRL',
+        category: 'conc', description: 'Lock Conflict', occurredAtMs: 1765250000000,
+      }]
+    ),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.CONCURRENCY_LOCK_CONFLICT
+  );
+  await rm(adapter.lockFilePath, { force: true });
+
+  const abortTx = new AbortController();
+  abortTx.abort();
+  await assert.rejects(
+    async () => adapter.appendTransaction(
+      await authy.issue({ accountId: ACCT_A, operation: VaultOperation.APPEND }),
+      [{
+        entryId: 'sqlc-cancel-0001', accountId: ACCT_A, amountCents: 500, currency: 'BRL',
+        category: 'cancel', description: 'Cancelado', occurredAtMs: 1765250100000,
+      }],
+      { signal: abortTx.signal }
+    ),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.OPERATION_CANCELLED
+  );
+  assert.equal((await adapter.getOverview(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }))).entryCount, 2);
+
+  // Simulate process restart: new authority rejects pre-restart token, fresh adapter recovers receipt
+  const staleTok = await authy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW });
+  const restartedAuthy = makeTestAuthority(VaultPlatform.LINUX);
+  t.after(() => restartedAuthy.destroy());
+  const restartedAdapter = new SqlCipherNativeVaultAdapter({
+    rootDir: dir,
+    accountId: ACCT_A,
+    keyProvider: kp,
+    authority: restartedAuthy,
+    platform: VaultPlatform.LINUX,
+  });
+  await assert.rejects(
+    () => restartedAdapter.open(staleTok),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.AUTHORIZATION_STALE_EPOCH
+  );
+  await restartedAdapter.open(await restartedAuthy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW }));
+  assert.equal((await restartedAdapter.verifyIntegrity()).valid, true);
+  const rec = await restartedAdapter.recoverReceipt(
+    await restartedAuthy.issue({ accountId: ACCT_A, operation: VaultOperation.RECOVER_RECEIPT }),
     tx.operationId
   );
   assert.equal(rec.found, true);
-  const wiped = await adapter.wipe(await authy.issue({ accountId: ACCT_A, operation: VaultOperation.WIPE }));
+
+  // Dedicated WIPE authorization
+  await assert.rejects(
+    async () => restartedAdapter.wipe(await restartedAuthy.issue({ accountId: ACCT_A, operation: VaultOperation.OVERVIEW })),
+    err => err instanceof VaultStorageError && err.code === VaultErrorCode.OPERATION_SCOPE_MISMATCH
+  );
+  const wiped = await restartedAdapter.wipe(await restartedAuthy.issue({ accountId: ACCT_A, operation: VaultOperation.WIPE }));
   assert.equal(wiped.wiped, true);
+  assert.equal(existsSync(restartedAdapter.accountDir), false);
+});
+
+test('R01.2 native SQLCipher 4 + Linux Secret Service integration (real sqlcipher + secret-tool + gnome-keyring-daemon)', {
+  skip: !(hasOfficialSqlCipher && process.platform === 'linux' && existsSync('/usr/bin/secret-tool') && existsSync('/usr/bin/dbus-run-session') && existsSync('/usr/bin/gnome-keyring-daemon')),
+}, async t => {
+  const isoDir = await mkdtemp(join(tmpdir(), 'negresco-r01-sqlcipher-ss-'));
+  t.after(() => rm(isoDir, { recursive: true, force: true }));
+  const homeDir = join(isoDir, 'home');
+  const runDir = join(isoDir, 'run');
+  await mkdir(homeDir, { recursive: true, mode: 0o700 });
+  await mkdir(runDir, { recursive: true, mode: 0o700 });
+
+  const childScript = `
+    import assert from 'node:assert/strict';
+    import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+    import { join } from 'node:path';
+    import { tmpdir } from 'node:os';
+    import {
+      AuthorizationAssurance, NativeOperationAuthority, VaultOperation, VaultPlatform,
+    } from './packages/security-core/src/native-vault-storage-contract-v1.mjs';
+    import {
+      KeyCustodyPresenceAttestor, LinuxSecretServiceKeyProvider, ProviderExecutionMode, generateVaultKeyMaterial,
+    } from './packages/security-core/src/adapters/vault-key-providers-v1.mjs';
+    import { SqlCipherNativeVaultAdapter } from './packages/security-core/src/adapters/sqlcipher-vault-adapter-v1.mjs';
+
+    const acct = 'acct-cachyos-sqlc-ss';
+    const kp = new LinuxSecretServiceKeyProvider();
+    assert.equal(kp.executionMode, ProviderExecutionMode.NATIVE_OS_PROCESS);
+    const key = generateVaultKeyMaterial();
+    kp.storeKey(acct, key);
+    key.fill(0);
+
+    const attestor = new KeyCustodyPresenceAttestor({ keyProvider: kp });
+    assert.equal(attestor.assurance, AuthorizationAssurance.OS_USER_SESSION_CUSTODY);
+    const authority = new NativeOperationAuthority({ platform: VaultPlatform.LINUX, attestor, productionMode: true });
+
+    const vaultDir = mkdtempSync(join(tmpdir(), 'ngf-sqlc-ss-vault-'));
+    try {
+      const adapter = new SqlCipherNativeVaultAdapter({
+        rootDir: vaultDir, accountId: acct, keyProvider: kp, authority, platform: VaultPlatform.LINUX,
+      });
+      assert.equal(adapter.capabilities.sqlCipherExecutionMode, ProviderExecutionMode.NATIVE_OS_PROCESS);
+      await adapter.open(await authority.issue({ accountId: acct, operation: VaultOperation.OVERVIEW }));
+      await adapter.appendTransaction(
+        await authority.issue({ accountId: acct, operation: VaultOperation.APPEND }),
+        [{
+          entryId: 'sqlc-ss-entry-001', accountId: acct, amountCents: 77750, currency: 'BRL',
+          category: 'native-sqlcipher-ss', description: 'CachyOS SQLCipher SecretService Real', occurredAtMs: 1765240000000,
+        }]
+      );
+      const ov = await adapter.getOverview(await authority.issue({ accountId: acct, operation: VaultOperation.OVERVIEW }));
+      assert.equal(ov.totalsByCurrency.BRL, 77750);
+      assert.equal((await adapter.verifyIntegrity()).valid, true);
+      const disk = readFileSync(adapter.dbPath).toString('latin1');
+      assert.ok(!disk.includes('SQLite format 3'));
+      assert.ok(!disk.includes('CachyOS SQLCipher SecretService Real'));
+    } finally {
+      authority.destroy();
+      kp.deleteKey(acct);
+      rmSync(vaultDir, { recursive: true, force: true });
+    }
+    assert.equal(existsSync(vaultDir), false);
+    console.log('NATIVE_SQLCIPHER_SECRET_SERVICE_OK');
+  `;
+
+  const res = spawnSync(
+    '/usr/bin/dbus-run-session',
+    [
+      '--',
+      'bash',
+      '-c',
+      'printf "r01-2-sqlc-ss-unlock" | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1; node --input-type=module -e "$NGF_SQLC_SS_SCRIPT"',
+    ],
+    {
+      encoding: 'utf8',
+      timeout: 25_000,
+      env: {
+        ...process.env,
+        HOME: homeDir,
+        XDG_DATA_HOME: join(homeDir, '.local', 'share'),
+        XDG_CONFIG_HOME: join(homeDir, '.config'),
+        XDG_RUNTIME_DIR: runDir,
+        NGF_SQLC_SS_SCRIPT: childScript,
+      },
+    }
+  );
+  assert.equal(res.status, 0, `Native SQLCipher + Secret Service test failed: ${res.stderr}`);
+  assert.match(res.stdout, /NATIVE_SQLCIPHER_SECRET_SERVICE_OK/);
 });
