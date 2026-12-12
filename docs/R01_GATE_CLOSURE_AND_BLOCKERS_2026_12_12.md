@@ -28,5 +28,8 @@
 2. **Execução nativa em host Windows real (`win32`):** DPAPI (`ProtectedData CurrentUser`) + Windows Credential Manager (`Advapi32 CredWriteW/CredReadW/CredDeleteW`) + `sqlcipher.exe` (atualmente coberto apenas por testes de contrato/simulação rotulados `INJECTED_SIMULATION`).
 3. **Execução nativa em host macOS real (`darwin`):** Keychain Services (`/usr/bin/security -i`) + `sqlcipher` (atualmente coberto apenas por testes de contrato/simulação rotulados `INJECTED_SIMULATION`).
 
-## 4. Parecer objetivo sobre o status da R01
-- **Status recomendado:** manter **`R01 IN_PROGRESS`** e **`R02–R16 LOCKED`** até confirmação de **5/5 jobs qualificados `SUCCESS`** na CI controlada sobre o commit corrigido e decisão formal do proprietário sobre os 3 bloqueios externos de hardware/OS (QA física Android real + hosts reais Windows e macOS).
+## 4. Decisão do proprietário e transição formal `R01 → R02` (12/12/2026)
+- **Decisão registrada (Paulo Vitor, 12/12/2026):**
+  - **R01 — Escopo técnico executável encerrado (`TECH_COMPLETE_EXTERNAL_QA_BLOCKED`):** validado no commit `b049330e4d355918c0c980ad26a846e24da41a7f` com **CI controlada Run `48929059232` `5/5` jobs qualificados `SUCCESS`** (`contracts`, `expo-native-diagnostic-compile`, `sqlcipher-android-lab`, `native-lock-spike`, `native-lock-android-lab`; `4/4` não qualificados `SKIPPED`; 0 APK/OTA/release), **`2.874 / 2.874` testes locais PASS**, e execução nativa real no CachyOS (`sqlcipher 4.18.0 community` + Linux Secret Service).
+  - **Bloqueios externos mantidos abertos (obrigatórios pré-release, NÃO declarados resolvidos):** (1) QA física em dispositivo Android real (`AndroidKeystoreOperationAuthorizerV1` + `AndroidSqlCipherVaultAdapterV1` + `#120`/`#126`), (2) execução nativa em host Windows real (DPAPI + Credential Manager) e (3) execução nativa em host macOS real (Keychain Services).
+  - **R02 aberta (`IN_PROGRESS`):** iniciada pela `R02.1` (`docs/R02_1_INVENTORY_GAPS_AND_GUT_PLAN_2026_12_12.md`). `R03–R16` permanecem `LOCKED`, `main` protegida e produção em `HOLD`.

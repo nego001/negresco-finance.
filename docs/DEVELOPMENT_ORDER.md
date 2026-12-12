@@ -43,4 +43,6 @@ Esta política é um controle documental e operacional; não substitui futura va
 
 ## Retomada registrada
 
-R00 continua aberto. Primeiro: revisar proteção de publicação automática e OTA da PR #85, em contexto isolado, e risco de releases da issue #86; depois reconciliar divergências #146/#148/#17/#23 e demais PRs, critérios de integração e evidências. A CI AI-06.22 terminou com 6/6 jobs obrigatórios aprovados, três skipped; não confundir com liberação de produção.
+- **R00 (`DONE`):** encerrada em `audit/ordered-resumption-20261202` (`904770a0`, Rulesets `29075725`/`29075727`/`29075728`, Run `48218580196` `5/5 SUCCESS`, D1 `#86` 23/23 depreciadas + `apksigner` 23/23 VERIFIES).
+- **R01 (`TECH_COMPLETE_EXTERNAL_QA_BLOCKED`):** escopo técnico executável no CachyOS/CI encerrado por decisão explícita do proprietário em 12/12/2026 (`b049330e4d355918c0c980ad26a846e24da41a7f`, Run `48929059232` `5/5 SUCCESS`, `2.874/2.874` testes locais, SQLCipher `4.18.0` + Secret Service nativos). Mantidos abertos e obrigatórios pré-release os 3 bloqueios externos de hardware/OS: QA física Android real (`#120`/`#126`), host Windows real (DPAPI/CredMan) e host macOS real (Keychain).
+- **R02 (`IN_PROGRESS` — `P0-3 SEC-05K`):** aberta em 12/12/2026 (`docs/R02_1_INVENTORY_GAPS_AND_GUT_PLAN_2026_12_12.md`). `R03–R16` permanecem `LOCKED`, `main` protegida e produção em `HOLD`.
