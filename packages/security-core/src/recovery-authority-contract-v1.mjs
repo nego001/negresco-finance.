@@ -27,6 +27,12 @@ export const RecoveryAuthorityMode = Object.freeze({
   LOCAL_SCOPED_AUTHORITY: 'LOCAL_SCOPED_AUTHORITY',
 });
 
+export const ExternalAuthorityBoundaryStatus = Object.freeze({
+  EXTERNAL_ANCHOR_QUALIFIED: 'EXTERNAL_ANCHOR_QUALIFIED',
+  LOCAL_SCOPED_ONLY_BLOCKED_CROSS_DEVICE: 'LOCAL_SCOPED_ONLY_BLOCKED_CROSS_DEVICE',
+  UNQUALIFIED_NO_ANCHOR: 'UNQUALIFIED_NO_ANCHOR',
+});
+
 export const RecoverySigningDomain = Object.freeze({
   CHALLENGE_EXTERNAL: 'NEGRESCO_R02_CHALLENGE_EXTERNAL_V1',
   CHALLENGE_LOCAL: 'NEGRESCO_R02_CHALLENGE_LOCAL_V1',
@@ -351,6 +357,103 @@ export class AuthorityTrustRegistry {
   hasAnchor(keyId) {
     return this.#anchors.has(keyId);
   }
+
+  listAnchors() {
+    return Object.freeze([...this.#anchors.values()]);
+  }
+}
+
+/**
+ * R02.5: Explicit fail-closed qualification of the external authority boundary.
+ * Distinguishes a pinned local test/process key from a deployed external
+ * independent authority service (requires BOTH a pinned EXTERNAL anchor AND
+ * deployedEndpointVerified === true).
+ */
+export function evaluateExternalAuthorityBoundary({
+  trustRegistry,
+  requiredKeyId = null,
+  deployedEndpointVerified = false,
+} = {}) {
+  if (!trustRegistry || typeof trustRegistry.listAnchors !== 'function') {
+    return Object.freeze({
+      qualifiedForCrossDevice: false,
+      status: ExternalAuthorityBoundaryStatus.UNQUALIFIED_NO_ANCHOR,
+      reason: 'TRUST_REGISTRY_MISSING',
+      externalAnchorCount: 0,
+      localAnchorCount: 0,
+    });
+  }
+  const anchors = trustRegistry.listAnchors();
+  const externalAnchors = anchors.filter(a => a.authorityMode === RecoveryAuthorityMode.EXTERNAL_INDEPENDENT_AUTHORITY);
+  const localAnchors = anchors.filter(a => a.authorityMode === RecoveryAuthorityMode.LOCAL_SCOPED_AUTHORITY);
+
+  if (anchors.length === 0) {
+    return Object.freeze({
+      qualifiedForCrossDevice: false,
+      status: ExternalAuthorityBoundaryStatus.UNQUALIFIED_NO_ANCHOR,
+      reason: 'NO_TRUST_ANCHORS_PINNED',
+      externalAnchorCount: 0,
+      localAnchorCount: 0,
+    });
+  }
+  if (requiredKeyId !== null) {
+    const match = anchors.find(a => a.keyId === requiredKeyId);
+    if (!match) {
+      return Object.freeze({
+        qualifiedForCrossDevice: false,
+        status: ExternalAuthorityBoundaryStatus.UNQUALIFIED_NO_ANCHOR,
+        reason: 'REQUIRED_KEY_ID_NOT_PINNED',
+        externalAnchorCount: externalAnchors.length,
+        localAnchorCount: localAnchors.length,
+      });
+    }
+    if (match.authorityMode !== RecoveryAuthorityMode.EXTERNAL_INDEPENDENT_AUTHORITY) {
+      return Object.freeze({
+        qualifiedForCrossDevice: false,
+        status: ExternalAuthorityBoundaryStatus.LOCAL_SCOPED_ONLY_BLOCKED_CROSS_DEVICE,
+        reason: 'REQUIRED_KEY_IS_LOCAL_SCOPED_ONLY',
+        externalAnchorCount: externalAnchors.length,
+        localAnchorCount: localAnchors.length,
+      });
+    }
+  }
+  if (externalAnchors.length === 0) {
+    return Object.freeze({
+      qualifiedForCrossDevice: false,
+      status: ExternalAuthorityBoundaryStatus.LOCAL_SCOPED_ONLY_BLOCKED_CROSS_DEVICE,
+      reason: 'ONLY_LOCAL_SCOPED_ANCHORS_PRESENT',
+      externalAnchorCount: 0,
+      localAnchorCount: localAnchors.length,
+    });
+  }
+  if (deployedEndpointVerified !== true) {
+    return Object.freeze({
+      qualifiedForCrossDevice: false,
+      status: ExternalAuthorityBoundaryStatus.LOCAL_SCOPED_ONLY_BLOCKED_CROSS_DEVICE,
+      reason: 'EXTERNAL_SERVICE_ENDPOINT_NOT_PROVISIONED',
+      externalAnchorCount: externalAnchors.length,
+      localAnchorCount: localAnchors.length,
+    });
+  }
+  return Object.freeze({
+    qualifiedForCrossDevice: true,
+    status: ExternalAuthorityBoundaryStatus.EXTERNAL_ANCHOR_QUALIFIED,
+    reason: 'EXTERNAL_BOUNDARY_QUALIFIED',
+    externalAnchorCount: externalAnchors.length,
+    localAnchorCount: localAnchors.length,
+  });
+}
+
+export function assertExternalAuthorityBoundaryReady(opts = {}) {
+  const evaluation = evaluateExternalAuthorityBoundary(opts);
+  if (!evaluation.qualifiedForCrossDevice) {
+    throw new RecoveryAuthorityError(
+      RecoveryAuthorityErrorCode.AUTHORITY_MODE_VIOLATION,
+      `External authority boundary not qualified (${evaluation.status}: ${evaluation.reason})`,
+      evaluation
+    );
+  }
+  return evaluation;
 }
 
 async function signEd25519(privateKey, domain, payloadObj) {
