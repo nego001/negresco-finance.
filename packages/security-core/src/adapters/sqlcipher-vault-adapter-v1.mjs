@@ -57,6 +57,56 @@ const HKDF_INFO_BACKUP = Buffer.from('negresco-finance-vault-v1-backup', 'utf8')
 
 const JSON_BEGIN_MARKER = '__NGF_SQLCIPHER_JSON_BEGIN__';
 const JSON_END_MARKER = '__NGF_SQLCIPHER_JSON_END__';
+const ZERO_HASH_64 = '0'.repeat(64);
+const HEX_64_RE = /^[0-9a-f]{64}$/;
+
+function defaultVaultMeta(accountId) {
+  return Object.freeze({
+    accountId,
+    vaultGeneration: 0,
+    checkpointSeq: 0,
+    stateHash: ZERO_HASH_64,
+    lastReceiptHash: ZERO_HASH_64,
+    authorityMode: null,
+    updatedAtMs: 0,
+  });
+}
+
+function assertMonotonicVaultMeta(accountId, current, next) {
+  if (!next || typeof next !== 'object') {
+    throw new VaultStorageError(VaultErrorCode.INVALID_RECORD_PAYLOAD, 'vaultMeta object required');
+  }
+  if (next.accountId !== accountId) {
+    throw new VaultStorageError(VaultErrorCode.ACCOUNT_ISOLATION_VIOLATION, 'vaultMeta accountId mismatch');
+  }
+  if (!Number.isSafeInteger(next.vaultGeneration) || next.vaultGeneration < 1) {
+    throw new VaultStorageError(VaultErrorCode.INVALID_RECORD_PAYLOAD, 'vaultGeneration must be >= 1');
+  }
+  if (!Number.isSafeInteger(next.checkpointSeq) || next.checkpointSeq < 1) {
+    throw new VaultStorageError(VaultErrorCode.INVALID_RECORD_PAYLOAD, 'checkpointSeq must be >= 1');
+  }
+  if (typeof next.stateHash !== 'string' || !HEX_64_RE.test(next.stateHash)) {
+    throw new VaultStorageError(VaultErrorCode.INVALID_RECORD_PAYLOAD, 'vaultMeta.stateHash must be 64-hex');
+  }
+  if (typeof next.lastReceiptHash !== 'string' || !HEX_64_RE.test(next.lastReceiptHash)) {
+    throw new VaultStorageError(VaultErrorCode.INVALID_RECORD_PAYLOAD, 'vaultMeta.lastReceiptHash must be 64-hex');
+  }
+  if (typeof next.authorityMode !== 'string' || next.authorityMode.length < 4) {
+    throw new VaultStorageError(VaultErrorCode.INVALID_RECORD_PAYLOAD, 'vaultMeta.authorityMode required');
+  }
+  if (next.vaultGeneration < current.vaultGeneration) {
+    throw new VaultStorageError(
+      VaultErrorCode.TRANSACTION_ABORTED,
+      `Anti-rollback: vaultGeneration (${next.vaultGeneration}) < current (${current.vaultGeneration})`
+    );
+  }
+  if (next.checkpointSeq <= current.checkpointSeq) {
+    throw new VaultStorageError(
+      VaultErrorCode.TRANSACTION_ABORTED,
+      `Anti-rollback: checkpointSeq (${next.checkpointSeq}) <= current (${current.checkpointSeq})`
+    );
+  }
+}
 
 function detectPlatform(p = process.platform) {
   if (p === 'linux') return VaultPlatform.LINUX;
@@ -717,6 +767,173 @@ export class AuthenticatedAeadVaultStore {
     }, { signal });
   }
 
+  async getVaultMeta() {
+    if (!this.#unlocked) {
+      throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
+    }
+    const key = this.#acquireKey();
+    try {
+      const state = await this.#readState(key);
+      return state.vaultMeta ? Object.freeze({ ...state.vaultMeta }) : defaultVaultMeta(this.#accountId);
+    } finally {
+      key.fill(0);
+    }
+  }
+
+  async getPendingJournal() {
+    const key = this.#acquireKey();
+    try {
+      const state = await this.#readState(key);
+      const pending = (state.recoveryJournal || []).find(j => j.phase === 'PREPARED') || null;
+      return pending ? Object.freeze({ ...pending }) : null;
+    } finally {
+      key.fill(0);
+    }
+  }
+
+  async updateVaultMeta(auth, vaultMeta, { nowMs = Date.now(), signal = null } = {}) {
+    if (!this.#unlocked) {
+      throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
+    }
+    const validated = this.#authorize(auth, VaultOperation.APPEND, { nowMs, signal });
+    return this.#withAccountLock(async () => {
+      const key = this.#acquireKey();
+      try {
+        const state = await this.#readState(key);
+        const cur = state.vaultMeta || defaultVaultMeta(this.#accountId);
+        assertMonotonicVaultMeta(this.#accountId, cur, vaultMeta);
+        const nextRev = state.revision + 1;
+        const nextMeta = Object.freeze({
+          accountId: this.#accountId,
+          vaultGeneration: vaultMeta.vaultGeneration,
+          checkpointSeq: vaultMeta.checkpointSeq,
+          stateHash: vaultMeta.stateHash,
+          lastReceiptHash: vaultMeta.lastReceiptHash,
+          authorityMode: vaultMeta.authorityMode,
+          updatedAtMs: nowMs,
+        });
+        const nextState = { ...state, revision: nextRev, vaultMeta: nextMeta };
+        const sealed = sealEnvelope(key, this.#accountId, nextRev, validated.operationId, nextState, 'vault');
+        await atomicWritePrivateFile(this.vaultFilePath, sealed, { platform: this.#hostPlatform, signal });
+        return nextMeta;
+      } finally {
+        key.fill(0);
+      }
+    }, { signal });
+  }
+
+  async prepareRecoveryJournal(auth, journalEntry, { nowMs = Date.now(), signal = null } = {}) {
+    const validated = this.#authorize(auth, VaultOperation.RESTORE, { nowMs, signal });
+    if (!journalEntry || typeof journalEntry.journalId !== 'string' || journalEntry.journalId.length < 8) {
+      throw new VaultStorageError(VaultErrorCode.INVALID_RECORD_PAYLOAD, 'Valid journalId required');
+    }
+    return this.#withAccountLock(async () => {
+      const key = this.#acquireKey();
+      try {
+        const state = await this.#readState(key);
+        const journal = Array.isArray(state.recoveryJournal) ? [...state.recoveryJournal] : [];
+        if (journal.some(j => j.phase === 'PREPARED')) {
+          throw new VaultStorageError(
+            VaultErrorCode.TRANSACTION_ABORTED,
+            'Another PREPARED recovery journal is pending reconciliation'
+          );
+        }
+        const entry = Object.freeze({
+          journalId: journalEntry.journalId,
+          accountId: this.#accountId,
+          phase: 'PREPARED',
+          operation: String(journalEntry.operation || 'cross-device-recovery'),
+          targetGeneration: journalEntry.targetGeneration,
+          targetCheckpointSeq: journalEntry.targetCheckpointSeq,
+          targetStateHash: journalEntry.targetStateHash,
+          envelopeId: journalEntry.envelopeId || null,
+          receiptHash: null,
+          updatedAtMs: nowMs,
+        });
+        journal.push(entry);
+        const nextRev = Math.max(1, state.revision + 1);
+        const nextState = { ...state, revision: nextRev, recoveryJournal: journal };
+        const sealed = sealEnvelope(key, this.#accountId, nextRev, validated.operationId, nextState, 'vault');
+        await atomicWritePrivateFile(this.vaultFilePath, sealed, { platform: this.#hostPlatform, signal });
+        return entry;
+      } finally {
+        key.fill(0);
+      }
+    }, { signal });
+  }
+
+  async commitRecoveryState(auth, { journalId, entries, vaultMeta, nowMs = Date.now(), signal = null } = {}) {
+    const validated = this.#authorize(auth, VaultOperation.RESTORE, { nowMs, signal });
+    const normalizedEntries = entries !== undefined
+      ? (entries.length === 0 ? [] : validateFinancialEntries(entries, this.#accountId))
+      : null;
+    return this.#withAccountLock(async () => {
+      const key = this.#acquireKey();
+      try {
+        const state = await this.#readState(key);
+        const journal = Array.isArray(state.recoveryJournal) ? [...state.recoveryJournal] : [];
+        const idx = journal.findIndex(j => j.journalId === journalId && j.phase === 'PREPARED');
+        if (idx < 0) {
+          throw new VaultStorageError(VaultErrorCode.TRANSACTION_ABORTED, `No PREPARED recovery journal for ${journalId}`);
+        }
+        const cur = state.vaultMeta || defaultVaultMeta(this.#accountId);
+        assertMonotonicVaultMeta(this.#accountId, cur, vaultMeta);
+        const nextMeta = Object.freeze({
+          accountId: this.#accountId,
+          vaultGeneration: vaultMeta.vaultGeneration,
+          checkpointSeq: vaultMeta.checkpointSeq,
+          stateHash: vaultMeta.stateHash,
+          lastReceiptHash: vaultMeta.lastReceiptHash,
+          authorityMode: vaultMeta.authorityMode,
+          updatedAtMs: nowMs,
+        });
+        journal[idx] = Object.freeze({
+          ...journal[idx],
+          phase: 'COMMITTED',
+          receiptHash: vaultMeta.lastReceiptHash,
+          updatedAtMs: nowMs,
+        });
+        const nextRev = Math.max(1, state.revision + 1);
+        const nextState = {
+          ...state,
+          revision: nextRev,
+          entries: normalizedEntries !== null ? normalizedEntries : state.entries,
+          vaultMeta: nextMeta,
+          recoveryJournal: journal,
+        };
+        const sealed = sealEnvelope(key, this.#accountId, nextRev, validated.operationId, nextState, 'vault');
+        await atomicWritePrivateFile(this.vaultFilePath, sealed, { platform: this.#hostPlatform, signal });
+        this.#unlocked = true;
+        return Object.freeze({ committed: true, journalId, vaultMeta: nextMeta });
+      } finally {
+        key.fill(0);
+      }
+    }, { signal });
+  }
+
+  async abortPendingJournal(auth, journalId, { nowMs = Date.now(), signal = null } = {}) {
+    const validated = this.#authorize(auth, VaultOperation.RECOVER_RECEIPT, { nowMs, signal });
+    return this.#withAccountLock(async () => {
+      const key = this.#acquireKey();
+      try {
+        const state = await this.#readState(key);
+        const journal = Array.isArray(state.recoveryJournal) ? [...state.recoveryJournal] : [];
+        const idx = journal.findIndex(j => j.journalId === journalId && j.phase === 'PREPARED');
+        if (idx < 0) {
+          return Object.freeze({ aborted: false, alreadyReconciled: true, journalId });
+        }
+        journal[idx] = Object.freeze({ ...journal[idx], phase: 'ABORTED', updatedAtMs: nowMs });
+        const nextRev = Math.max(1, state.revision + 1);
+        const nextState = { ...state, revision: nextRev, recoveryJournal: journal };
+        const sealed = sealEnvelope(key, this.#accountId, nextRev, validated.operationId, nextState, 'vault');
+        await atomicWritePrivateFile(this.vaultFilePath, sealed, { platform: this.#hostPlatform, signal });
+        return Object.freeze({ aborted: true, alreadyReconciled: false, journalId });
+      } finally {
+        key.fill(0);
+      }
+    }, { signal });
+  }
+
   async lock() {
     this.#unlocked = false;
     return Object.freeze({ locked: true, accountId: this.#accountId });
@@ -1064,6 +1281,8 @@ export class SqlCipherNativeVaultAdapter {
             'BEGIN IMMEDIATE;',
             'CREATE TABLE IF NOT EXISTS ledger_entries (entry_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, amount_cents INTEGER NOT NULL, currency TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL, occurred_at_ms INTEGER NOT NULL);',
             'CREATE TABLE IF NOT EXISTS operation_receipts (operation_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, entries_count INTEGER NOT NULL, batch_digest TEXT NOT NULL, committed_at_ms INTEGER NOT NULL);',
+            'CREATE TABLE IF NOT EXISTS vault_meta (account_id TEXT PRIMARY KEY, vault_generation INTEGER NOT NULL, checkpoint_seq INTEGER NOT NULL, state_hash TEXT NOT NULL, last_receipt_hash TEXT NOT NULL, authority_mode TEXT NOT NULL, updated_at_ms INTEGER NOT NULL);',
+            'CREATE TABLE IF NOT EXISTS recovery_journal (journal_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, phase TEXT NOT NULL, operation TEXT NOT NULL, target_generation INTEGER NOT NULL, target_checkpoint_seq INTEGER NOT NULL, target_state_hash TEXT NOT NULL, envelope_id TEXT, receipt_hash TEXT, updated_at_ms INTEGER NOT NULL);',
             'COMMIT;',
           ].join('\n'),
           key,
@@ -1323,6 +1542,233 @@ export class SqlCipherNativeVaultAdapter {
       } finally {
         key.fill(0);
         await rm(stageDir, { recursive: true, force: true }).catch(() => {});
+      }
+    }, { signal });
+  }
+
+  async #readVaultMetaWithKey(key, { signal = null } = {}) {
+    const rows = await this.#execMarkedJsonQuery(
+      `SELECT account_id, vault_generation, checkpoint_seq, state_hash, last_receipt_hash, authority_mode, updated_at_ms FROM vault_meta WHERE account_id='${escapeSqlLiteral(this.#accountId)}';`,
+      key,
+      { signal }
+    );
+    if (rows.length === 0) return defaultVaultMeta(this.#accountId);
+    const r = rows[0];
+    return Object.freeze({
+      accountId: r.account_id,
+      vaultGeneration: Number(r.vault_generation),
+      checkpointSeq: Number(r.checkpoint_seq),
+      stateHash: r.state_hash,
+      lastReceiptHash: r.last_receipt_hash,
+      authorityMode: r.authority_mode,
+      updatedAtMs: Number(r.updated_at_ms),
+    });
+  }
+
+  async getVaultMeta({ signal = null } = {}) {
+    if (!this.#unlocked) throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
+    await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
+    const key = this.#keyProvider.retrieveKey(this.#accountId);
+    try {
+      return await this.#readVaultMetaWithKey(key, { signal });
+    } finally {
+      key.fill(0);
+    }
+  }
+
+  async getPendingJournal({ signal = null } = {}) {
+    await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
+    const key = this.#keyProvider.retrieveKey(this.#accountId);
+    try {
+      const rows = await this.#execMarkedJsonQuery(
+        `SELECT journal_id, account_id, phase, operation, target_generation, target_checkpoint_seq, target_state_hash, envelope_id, receipt_hash, updated_at_ms FROM recovery_journal WHERE account_id='${escapeSqlLiteral(this.#accountId)}' AND phase='PREPARED' ORDER BY updated_at_ms DESC LIMIT 1;`,
+        key,
+        { signal }
+      );
+      if (rows.length === 0) return null;
+      const r = rows[0];
+      return Object.freeze({
+        journalId: r.journal_id,
+        accountId: r.account_id,
+        phase: r.phase,
+        operation: r.operation,
+        targetGeneration: Number(r.target_generation),
+        targetCheckpointSeq: Number(r.target_checkpoint_seq),
+        targetStateHash: r.target_state_hash,
+        envelopeId: r.envelope_id || null,
+        receiptHash: r.receipt_hash || null,
+        updatedAtMs: Number(r.updated_at_ms),
+      });
+    } finally {
+      key.fill(0);
+    }
+  }
+
+  async updateVaultMeta(auth, vaultMeta, { nowMs = Date.now(), signal = null } = {}) {
+    if (!this.#unlocked) throw new VaultStorageError(VaultErrorCode.VAULT_LOCKED, 'Vault is locked');
+    this.#authorize(auth, VaultOperation.APPEND, { nowMs, signal });
+    return this.#withAccountLock(async () => {
+      await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
+      const key = this.#keyProvider.retrieveKey(this.#accountId);
+      try {
+        const cur = await this.#readVaultMetaWithKey(key, { signal });
+        assertMonotonicVaultMeta(this.#accountId, cur, vaultMeta);
+        await this.#execSqlCipher(
+          [
+            'BEGIN IMMEDIATE;',
+            `INSERT INTO vault_meta(account_id,vault_generation,checkpoint_seq,state_hash,last_receipt_hash,authority_mode,updated_at_ms) VALUES('${escapeSqlLiteral(this.#accountId)}',${vaultMeta.vaultGeneration},${vaultMeta.checkpointSeq},'${escapeSqlLiteral(vaultMeta.stateHash)}','${escapeSqlLiteral(vaultMeta.lastReceiptHash)}','${escapeSqlLiteral(vaultMeta.authorityMode)}',${nowMs}) ON CONFLICT(account_id) DO UPDATE SET vault_generation=excluded.vault_generation, checkpoint_seq=excluded.checkpoint_seq, state_hash=excluded.state_hash, last_receipt_hash=excluded.last_receipt_hash, authority_mode=excluded.authority_mode, updated_at_ms=excluded.updated_at_ms;`,
+            'COMMIT;',
+          ].join('\n'),
+          key,
+          { signal }
+        );
+        await enforcePrivateDbSidecars(this.dbPath, this.#hostPlatform);
+        return Object.freeze({
+          accountId: this.#accountId,
+          vaultGeneration: vaultMeta.vaultGeneration,
+          checkpointSeq: vaultMeta.checkpointSeq,
+          stateHash: vaultMeta.stateHash,
+          lastReceiptHash: vaultMeta.lastReceiptHash,
+          authorityMode: vaultMeta.authorityMode,
+          updatedAtMs: nowMs,
+        });
+      } finally {
+        key.fill(0);
+      }
+    }, { signal });
+  }
+
+  async prepareRecoveryJournal(auth, journalEntry, { nowMs = Date.now(), signal = null } = {}) {
+    this.#authorize(auth, VaultOperation.RESTORE, { nowMs, signal });
+    if (!journalEntry || typeof journalEntry.journalId !== 'string' || journalEntry.journalId.length < 8) {
+      throw new VaultStorageError(VaultErrorCode.INVALID_RECORD_PAYLOAD, 'Valid journalId required');
+    }
+    return this.#withAccountLock(async () => {
+      await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
+      const key = this.#keyProvider.retrieveKey(this.#accountId);
+      try {
+        const existing = await this.#execMarkedJsonQuery(
+          `SELECT COUNT(*) AS cnt FROM recovery_journal WHERE account_id='${escapeSqlLiteral(this.#accountId)}' AND phase='PREPARED';`,
+          key,
+          { signal }
+        );
+        if (Number(existing[0]?.cnt || 0) > 0) {
+          throw new VaultStorageError(
+            VaultErrorCode.TRANSACTION_ABORTED,
+            'Another PREPARED recovery journal is pending reconciliation'
+          );
+        }
+        const envSql = journalEntry.envelopeId ? `'${escapeSqlLiteral(journalEntry.envelopeId)}'` : 'NULL';
+        await this.#execSqlCipher(
+          [
+            'BEGIN IMMEDIATE;',
+            `INSERT INTO recovery_journal(journal_id,account_id,phase,operation,target_generation,target_checkpoint_seq,target_state_hash,envelope_id,receipt_hash,updated_at_ms) VALUES('${escapeSqlLiteral(journalEntry.journalId)}','${escapeSqlLiteral(this.#accountId)}','PREPARED','${escapeSqlLiteral(journalEntry.operation || 'cross-device-recovery')}',${journalEntry.targetGeneration},${journalEntry.targetCheckpointSeq},'${escapeSqlLiteral(journalEntry.targetStateHash)}',${envSql},NULL,${nowMs});`,
+            'COMMIT;',
+          ].join('\n'),
+          key,
+          { signal }
+        );
+        await enforcePrivateDbSidecars(this.dbPath, this.#hostPlatform);
+        return Object.freeze({
+          journalId: journalEntry.journalId,
+          accountId: this.#accountId,
+          phase: 'PREPARED',
+          operation: String(journalEntry.operation || 'cross-device-recovery'),
+          targetGeneration: journalEntry.targetGeneration,
+          targetCheckpointSeq: journalEntry.targetCheckpointSeq,
+          targetStateHash: journalEntry.targetStateHash,
+          envelopeId: journalEntry.envelopeId || null,
+          receiptHash: null,
+          updatedAtMs: nowMs,
+        });
+      } finally {
+        key.fill(0);
+      }
+    }, { signal });
+  }
+
+  async commitRecoveryState(auth, { journalId, entries, vaultMeta, nowMs = Date.now(), signal = null } = {}) {
+    this.#authorize(auth, VaultOperation.RESTORE, { nowMs, signal });
+    const normalizedEntries = entries !== undefined
+      ? (entries.length === 0 ? [] : validateFinancialEntries(entries, this.#accountId))
+      : null;
+    return this.#withAccountLock(async () => {
+      await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
+      const key = this.#keyProvider.retrieveKey(this.#accountId);
+      try {
+        const pending = await this.#execMarkedJsonQuery(
+          `SELECT journal_id FROM recovery_journal WHERE account_id='${escapeSqlLiteral(this.#accountId)}' AND journal_id='${escapeSqlLiteral(journalId)}' AND phase='PREPARED';`,
+          key,
+          { signal }
+        );
+        if (pending.length !== 1) {
+          throw new VaultStorageError(VaultErrorCode.TRANSACTION_ABORTED, `No PREPARED recovery journal for ${journalId}`);
+        }
+        const cur = await this.#readVaultMetaWithKey(key, { signal });
+        assertMonotonicVaultMeta(this.#accountId, cur, vaultMeta);
+        const stmts = ['BEGIN IMMEDIATE;'];
+        if (normalizedEntries !== null) {
+          stmts.push(`DELETE FROM ledger_entries WHERE account_id='${escapeSqlLiteral(this.#accountId)}';`);
+          for (const e of normalizedEntries) {
+            stmts.push(
+              `INSERT INTO ledger_entries(entry_id,account_id,amount_cents,currency,category,description,occurred_at_ms) VALUES('${escapeSqlLiteral(e.entryId)}','${escapeSqlLiteral(e.accountId)}',${e.amountCents},'${escapeSqlLiteral(e.currency)}','${escapeSqlLiteral(e.category)}','${escapeSqlLiteral(e.description)}',${e.occurredAtMs});`
+            );
+          }
+        }
+        stmts.push(
+          `INSERT INTO vault_meta(account_id,vault_generation,checkpoint_seq,state_hash,last_receipt_hash,authority_mode,updated_at_ms) VALUES('${escapeSqlLiteral(this.#accountId)}',${vaultMeta.vaultGeneration},${vaultMeta.checkpointSeq},'${escapeSqlLiteral(vaultMeta.stateHash)}','${escapeSqlLiteral(vaultMeta.lastReceiptHash)}','${escapeSqlLiteral(vaultMeta.authorityMode)}',${nowMs}) ON CONFLICT(account_id) DO UPDATE SET vault_generation=excluded.vault_generation, checkpoint_seq=excluded.checkpoint_seq, state_hash=excluded.state_hash, last_receipt_hash=excluded.last_receipt_hash, authority_mode=excluded.authority_mode, updated_at_ms=excluded.updated_at_ms;`,
+          `UPDATE recovery_journal SET phase='COMMITTED', receipt_hash='${escapeSqlLiteral(vaultMeta.lastReceiptHash)}', updated_at_ms=${nowMs} WHERE account_id='${escapeSqlLiteral(this.#accountId)}' AND journal_id='${escapeSqlLiteral(journalId)}' AND phase='PREPARED';`,
+          'COMMIT;'
+        );
+        await this.#execSqlCipher(stmts.join('\n'), key, { signal });
+        await enforcePrivateDbSidecars(this.dbPath, this.#hostPlatform);
+        this.#unlocked = true;
+        return Object.freeze({
+          committed: true,
+          journalId,
+          vaultMeta: Object.freeze({
+            accountId: this.#accountId,
+            vaultGeneration: vaultMeta.vaultGeneration,
+            checkpointSeq: vaultMeta.checkpointSeq,
+            stateHash: vaultMeta.stateHash,
+            lastReceiptHash: vaultMeta.lastReceiptHash,
+            authorityMode: vaultMeta.authorityMode,
+            updatedAtMs: nowMs,
+          }),
+        });
+      } finally {
+        key.fill(0);
+      }
+    }, { signal });
+  }
+
+  async abortPendingJournal(auth, journalId, { nowMs = Date.now(), signal = null } = {}) {
+    this.#authorize(auth, VaultOperation.RECOVER_RECEIPT, { nowMs, signal });
+    return this.#withAccountLock(async () => {
+      await assertSecurePosixPath(this.dbPath, { isDir: false, platform: this.#hostPlatform });
+      const key = this.#keyProvider.retrieveKey(this.#accountId);
+      try {
+        const pending = await this.#execMarkedJsonQuery(
+          `SELECT journal_id FROM recovery_journal WHERE account_id='${escapeSqlLiteral(this.#accountId)}' AND journal_id='${escapeSqlLiteral(journalId)}' AND phase='PREPARED';`,
+          key,
+          { signal }
+        );
+        if (pending.length === 0) {
+          return Object.freeze({ aborted: false, alreadyReconciled: true, journalId });
+        }
+        await this.#execSqlCipher(
+          [
+            'BEGIN IMMEDIATE;',
+            `UPDATE recovery_journal SET phase='ABORTED', updated_at_ms=${nowMs} WHERE account_id='${escapeSqlLiteral(this.#accountId)}' AND journal_id='${escapeSqlLiteral(journalId)}' AND phase='PREPARED';`,
+            'COMMIT;',
+          ].join('\n'),
+          key,
+          { signal }
+        );
+        await enforcePrivateDbSidecars(this.dbPath, this.#hostPlatform);
+        return Object.freeze({ aborted: true, alreadyReconciled: false, journalId });
+      } finally {
+        key.fill(0);
       }
     }, { signal });
   }
