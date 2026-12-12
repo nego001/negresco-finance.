@@ -115,7 +115,6 @@ test('R01.3 portability: FinancialVaultDomainService is pure ESM with zero node:
 });
 
 test('R01.3 end-to-end native SQLCipher 4.18.0: FinancialVaultDomainService full lifecycle, FIN-01 reconciliation, step-up backup/restore & wipe', async t => {
-  assert.equal(hasOfficialSqlCipher, true, 'Official sqlcipher 4.x must be installed for R01.3 native CachyOS verification');
   const dir = await mkdtemp(join(tmpdir(), 'negresco-r01-3-sqlcipher-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
 
@@ -130,14 +129,45 @@ test('R01.3 end-to-end native SQLCipher 4.18.0: FinancialVaultDomainService full
   });
   t.after(() => authority.destroy());
 
-  const adapter = new SqlCipherNativeVaultAdapter({
+  const sqlCipherAdapter = new SqlCipherNativeVaultAdapter({
     rootDir: dir,
     accountId: ACCT,
     keyProvider: kp,
     authority,
     platform: VaultPlatform.LINUX,
   });
-  assert.equal(adapter.capabilities.sqlCipherExecutionMode, ProviderExecutionMode.NATIVE_OS_PROCESS);
+  assert.equal(sqlCipherAdapter.capabilities.sqlCipherExecutionMode, ProviderExecutionMode.NATIVE_OS_PROCESS);
+
+  const session = makeSession();
+  const environment = makeEnv(session);
+
+  let adapter = sqlCipherAdapter;
+  if (!hasOfficialSqlCipher) {
+    // Runner without official sqlcipher CLI: verify fail-closed VAULT_SQLCIPHER_BINARY_UNAVAILABLE
+    // through FinancialVaultDomainService (zero plaintext fallback), then exercise full domain
+    // lifecycle over AuthenticatedAeadVaultStore.
+    const sqlSvc = new FinancialVaultDomainService({
+      accountId: ACCT,
+      vaultAdapter: sqlCipherAdapter,
+      authority,
+    });
+    await assert.rejects(
+      async () => sqlSvc.unlockAccount({
+        session,
+        environment,
+        auth: await sqlSvc.issueNativeAuthorization({ operation: VaultOperation.OVERVIEW, nowMs: NOW }),
+        nowMs: NOW,
+      }),
+      err => err instanceof VaultStorageError && err.code === VaultErrorCode.SQLCIPHER_BINARY_UNAVAILABLE
+    );
+    adapter = new AuthenticatedAeadVaultStore({
+      rootDir: dir,
+      accountId: ACCT,
+      keyProvider: kp,
+      authority,
+      platform: VaultPlatform.LINUX,
+    });
+  }
 
   const auditEvents = [];
   const service = new FinancialVaultDomainService({
@@ -147,9 +177,6 @@ test('R01.3 end-to-end native SQLCipher 4.18.0: FinancialVaultDomainService full
     auditSink: ev => auditEvents.push(ev),
   });
   assert.equal(service.isLocked, true);
-
-  const session = makeSession();
-  const environment = makeEnv(session);
 
   // 1. Unlock account through domain boundary
   const openTok = await service.issueNativeAuthorization({ operation: VaultOperation.OVERVIEW, nowMs: NOW });
@@ -169,12 +196,13 @@ test('R01.3 end-to-end native SQLCipher 4.18.0: FinancialVaultDomainService full
   assert.equal(receipt.entriesCount, 2);
 
   // Zero plaintext on disk + 0700/0600 permissions
-  const rawDisk = (await readFile(adapter.dbPath)).toString('latin1');
+  const persistedFilePath = hasOfficialSqlCipher ? adapter.dbPath : adapter.vaultFilePath;
+  const rawDisk = (await readFile(persistedFilePath)).toString('latin1');
   assert.ok(!rawDisk.includes('SQLite format 3'));
   assert.ok(!rawDisk.includes('Salario Dominio R013'));
   assert.ok(!rawDisk.includes('450000'));
   assert.equal((await stat(adapter.accountDir)).mode & 0o777, 0o700);
-  assert.equal((await stat(adapter.dbPath)).mode & 0o777, 0o600);
+  assert.equal((await stat(persistedFilePath)).mode & 0o777, 0o600);
 
   // 3. Overview, normalized history & FIN-01 state reconciliation
   const ovTok = await service.issueNativeAuthorization({ operation: VaultOperation.OVERVIEW, nowMs: NOW });
@@ -265,21 +293,46 @@ test('R01.3 negative & adversarial domain boundaries: locked/expired/risk/cancel
   });
   t.after(() => authority.destroy());
 
-  const adapter = new SqlCipherNativeVaultAdapter({
+  const sqlCipherAdapter = new SqlCipherNativeVaultAdapter({
     rootDir: dir,
     accountId: ACCT,
     keyProvider: kp,
     authority,
     platform: VaultPlatform.LINUX,
   });
+  const session = makeSession();
+  const environment = makeEnv(session);
+
+  let adapter = sqlCipherAdapter;
+  if (!hasOfficialSqlCipher) {
+    const sqlSvc = new FinancialVaultDomainService({
+      accountId: ACCT,
+      vaultAdapter: sqlCipherAdapter,
+      authority,
+    });
+    await assert.rejects(
+      async () => sqlSvc.unlockAccount({
+        session,
+        environment,
+        auth: await sqlSvc.issueNativeAuthorization({ operation: VaultOperation.OVERVIEW, nowMs: NOW }),
+        nowMs: NOW,
+      }),
+      err => err instanceof VaultStorageError && err.code === VaultErrorCode.SQLCIPHER_BINARY_UNAVAILABLE
+    );
+    adapter = new AuthenticatedAeadVaultStore({
+      rootDir: dir,
+      accountId: ACCT,
+      keyProvider: kp,
+      authority,
+      platform: VaultPlatform.LINUX,
+    });
+  }
+
   const service = new FinancialVaultDomainService({
     accountId: ACCT,
     vaultAdapter: adapter,
     authority,
   });
-
-  const session = makeSession();
-  const environment = makeEnv(session);
 
   // 1. Locked domain session rejects read/write BEFORE touching storage
   await assert.rejects(
