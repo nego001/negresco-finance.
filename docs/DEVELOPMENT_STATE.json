@@ -8,11 +8,11 @@
   "production": "HOLD",
   "active_gate": "R03",
   "next_action": {
-    "id": "R03-SIGNING-PROVENANCE-AND-PHYSICAL-QA",
-    "description": "Executar R03 (P0-4/5/6): recuperar ferramentas existentes de assinatura, proveniencia, SBOM, validacao de APK e QA-01..40, preparar controles fail-closed de distribuicao sem usar chaves reais ou publicar versoes, manter R04-R16 LOCKED, main protegida e producao em HOLD.",
+    "id": "R03.3-ISSUE-83-REMEDIATION-AND-PHYSICAL-QA",
+    "description": "Remediar de forma controlada os advisories reais CRITICAL (cross-spawn) e HIGH (tar) da Issue #83 no apps/mobile/package-lock.json, manter preparacao de OTA producao/assinatura permanente sem chaves reais, preparar execucao fisica do pacote QA-01..40 + #120/#126 e obter execucao 5/5 limpa da CI controlada sem HTTP 429; manter R04-R16 LOCKED, main protegida e producao em HOLD.",
     "references": [
-      "docs/R01_GATE_CLOSURE_AND_BLOCKERS_2026_12_12.md",
-      "docs/R02_GATE_CLOSURE_AND_EVIDENCE_2026_12_12.md",
+      "docs/R03_2_RELEASE_HARDENING_AND_AUDIT_83_2026_12_16.md",
+      "docs/R03_PHYSICAL_ANDROID_QA_PACKET_QA01_QA40_2026_12_16.md",
       "docs/DEVELOPMENT_ORDER.md",
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md"
     ]
@@ -2351,7 +2351,7 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "Canonical state reconciled on 16/12/2026 per owner formal authorization: R00 DONE; R01 TECH_COMPLETE_EXTERNAL_QA_BLOCKED (b049330e, Run 48929059232 5/5 SUCCESS, SQLCipher 4.18.0 + Secret Service native); R02 TECH_COMPLETE_EXTERNAL_BOUNDARY_PENDING (c56a8ea6, 2887/2887 local PASS, Run 48989221348 4/5 SUCCESS + native-lock-spike FAILURE due to external Maven Central HTTP 429 — NOT 5/5, revalidation required); R03 IN_PROGRESS; R04-R16 LOCKED; production HOLD; all 5 external/CI blockers explicitly preserved.",
+  "checkpoint": "R03.2 concluida em 16/12/2026 (70d71f26, 2891/2891 locais PASS): gate release-signing-and-qa-gate-v1.mjs endurecido (estrutural vs autentico, bloqueio de booleanos/digests ficticios/fixtures sinteticas/segredos recursivos, vinculo de candidata, 5 jobs CI individuais, evidencias QA-01..40, prontidao tecnica vs aprovacao do proprietario vs HOLD), verificadores qualificados com material sintetico, auditoria real #83 (1 critical cross-spawn, 1 high tar — #83 OPEN/BLOCKED), pacote QA-01..40/#120/#126 pronto, CI Run 49868538535 4/5 SUCCESS (native-lock-spike revalidado SUCCESS; sqlcipher-android-lab HTTP 429 externo). R00 DONE, R01 TECH_COMPLETE_EXTERNAL_QA_BLOCKED, R02 TECH_COMPLETE_EXTERNAL_BOUNDARY_PENDING, R03 IN_PROGRESS, R04-R16 LOCKED, producao HOLD.",
   "r01_technical_closure": {
     "owner_authorization_date": "2026-12-12",
     "status": "TECH_COMPLETE_EXTERNAL_QA_BLOCKED",
@@ -2404,10 +2404,64 @@
     "scope": "P0-4/5/6: certificado permanente, atualizacao segura, QA-01..40, dependencias #83, releases #86, SBOM, permissoes, logs, OTA (sem chaves reais e sem publicacao)"
   },
   "mandatory_pre_release_blockers": [
+    "Issue #83 (Dependencias mobile): 1 critical (cross-spawn) e 1 high (tar) abertos em apps/mobile/package-lock.json",
+    "OTA apps/mobile/app.json ainda configurado no canal preview sem certificado X.509 de producao",
     "Homologacao fisica em aparelho Android real (AndroidKeystoreOperationAuthorizerV1 + AndroidSqlCipherVaultAdapterV1 + QA-01..40)",
-    "Issues #120 e #126 (Guardiao / seguranca nativa fisica Android)",
+    "Issues #120 e #126 (Guardiao / seguranca nativa fisica Android na candidata Release exata)",
     "Execucao nativa em host Windows real (DPAPI + Credential Manager) e host macOS real (Keychain Services)",
     "Autoridade externa independente da R02 provisionada e verificada (EXTERNAL_SERVICE_ENDPOINT_NOT_PROVISIONED fail-closed)",
-    "Validacao definitiva 5/5 da CI controlada incluindo revalidacao limpa de native-lock-spike (Run 48989221348 teve HTTP 429 externo do Maven Central)"
-  ]
+    "Validacao definitiva 5/5 da CI controlada no mesmo commit (Run 49868538535 revalidou native-lock-spike SUCCESS, mas sqlcipher-android-lab teve HTTP 429 externo do Maven Central)",
+    "Cerimonia de chave permanente de assinatura e levantamento formal do HOLD pelo proprietario"
+  ],
+  "r03_progress": {
+    "status": "IN_PROGRESS",
+    "r03_1_commit": "b9866b52d89a6ae8195aed9afd960bb7f25bf33d",
+    "r03_2_commit": "70d71f26f2a77fe34b9a606a989c820df989befa",
+    "r03_2_local_tests": "4/4 R03.2 targeted PASS + 2891/2891 full regression PASS (0 fail, 0 skipped)",
+    "issue_83_live_audit_2026_12_16": {
+      "status": "OPEN_BLOCKED",
+      "lockfile_sha256": "f66d6fd261dea4c82332bf0499058a039774da9dcaa77a6e3c30934e702a7c28",
+      "cyclonedx_sbom_1_6_components": 762,
+      "cyclonedx_sbom_sha256": "f2aef122daea732bdd4d2dbe3db03c4df59e815cfea66774410ba30f6a0dea0a",
+      "npm_audit_counts": {
+        "critical": 1,
+        "high": 1,
+        "moderate": 16,
+        "low": 1,
+        "info": 0,
+        "total": 19
+      },
+      "root_packages": [
+        "cross-spawn (critical)",
+        "tar (high)",
+        "glob (moderate)",
+        "minimatch (low)"
+      ],
+      "node_forge_1_4_4_advisories": 0
+    },
+    "synthetic_tool_qualification": {
+      "configure_release_signing": "PASS (synthetic, mode 0600, env-var only)",
+      "verify_ota_release_signing": "PASS (synthetic embedded-only + X.509 RSA-2048 signed-ota; live apps/mobile/app.json correctly BLOCKED on preview channel)",
+      "verify_release_apk_surface": "PASS (clean synthetic APK passes; contaminated Debug-class synthetic APK blocked)"
+    },
+    "controlled_ci_run_r03_2": {
+      "id": "49868538535",
+      "head_sha": "70d71f26f2a77fe34b9a606a989c820df989befa",
+      "qualified_jobs": "4/5 SUCCESS, 1/5 FAILURE (NOT 5/5)",
+      "passing_jobs": [
+        "contracts",
+        "expo-native-diagnostic-compile",
+        "native-lock-android-lab",
+        "native-lock-spike"
+      ],
+      "failed_job": "sqlcipher-android-lab",
+      "failure_cause": "External Maven Central HTTP 429 Too Many Requests on repo.maven.apache.org (org.jdom:jdom2:2.0.6, com.squareup:javawriter:2.5.0, com.google.code.findbugs:jsr305:3.0.2); native-lock-spike revalidated SUCCESS cleanly without disabling controls, but clean 5/5 run on same commit still required pre-release",
+      "unqualified_jobs": "4/4 SKIPPED"
+    },
+    "evidence_docs": [
+      "docs/R03_1_SIGNING_PROVENANCE_AND_QA_READINESS_2026_12_16.md",
+      "docs/R03_2_RELEASE_HARDENING_AND_AUDIT_83_2026_12_16.md",
+      "docs/R03_PHYSICAL_ANDROID_QA_PACKET_QA01_QA40_2026_12_16.md"
+    ]
+  }
 }
