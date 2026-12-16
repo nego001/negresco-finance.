@@ -25,7 +25,8 @@
   - Comando: `PYTHONDONTWRITEBYTECODE=1 node --test tests/*.test.mjs`
   - Resultado literal: **`2.887 passed / 0 failed / 0 skipped / 0 cancelled`** (`45,07 s`).
 - **Limpeza de `/tmp`:** confirmada (`0` diretórios remanescentes em `/tmp/negresco-r01-*`, `/tmp/negresco-r02-*`, `/tmp/ngf-*`).
-- **CI controlada (`run_emulators=false`, `authority-postgres-lab` inerte):** executada sobre o commit deste fechamento (resultado literal reportado na Declaração Oficial da Etapa).
+- **CI controlada (Run `48989221348`, `run_emulators=false`, `authority-postgres-lab` inerte):** **`4/5` jobs qualificados `SUCCESS`** (`contracts`, `expo-native-diagnostic-compile`, `native-lock-android-lab`, `sqlcipher-android-lab`), **`1/5 FAILURE`** em `native-lock-spike` por rate limit externo `HTTP 429 Too Many Requests` no Maven Central (`repo.maven.apache.org`, `org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21`), **`4/4` não qualificados `SKIPPED`**. **NÃO declarado `5/5` aprovado**; obrigação de revalidar `native-lock-spike` preservada antes da liberação.
+- **Transição formal `R02 → R03` (16/12/2026):** autorizada pelo proprietário e reconciliada na branch canônica `audit/ordered-resumption-20261202` (SHA `5e7d5eefdb0b0e60ff0039edfcf77e7648b31825`), preservando todos os bloqueios externos e produção em `HOLD`.
 
 ## 3. Bloqueios externos e limitações mantidos abertos (NÃO declarados resolvidos)
 1. **Fronteira externa da R02 (pré-R15 / infraestrutura externa):** o runtime local atual não provisiona um serviço/processo externo independente implantado; o contrato `evaluateExternalAuthorityBoundary` impõe fail-closed (`EXTERNAL_SERVICE_ENDPOINT_NOT_PROVISIONED`) para recuperação cross-device em produção até o provisionamento da infraestrutura externa independente (ou decisão formal de escopo local limitado).
