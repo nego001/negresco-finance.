@@ -6,14 +6,14 @@
   "technical_baseline": "a9501d6431182e19513a24df141ff41cccababc5",
   "audit_master_commit": "5bc678325959780584485b26448764756610008d",
   "production": "HOLD",
-  "active_gate": "R01",
+  "active_gate": "R03",
   "next_action": {
-    "id": "R01-STORAGE-SECURITY-BASELINE",
-    "description": "Iniciar R01 recuperando e consolidando as implementacoes existentes de armazenamento e seguranca nativa (apps/mobile/modules/negresco-finance-security, apps/mobile/security, packages/security-core, tooling/sqlcipher-android-lab, tooling/native-lock-android-lab, tooling/native-lock-spike) antes de criar codigo novo; desenvolver em paralelo Android, Linux (homologacao nativa prioritaria no CachyOS), Windows e macOS dentro de R01, mantendo main intacta, R02-R16 LOCKED e producao em HOLD.",
+    "id": "R03-SIGNING-PROVENANCE-AND-PHYSICAL-QA",
+    "description": "Executar R03 (P0-4/5/6): recuperar ferramentas existentes de assinatura, proveniencia, SBOM, validacao de APK e QA-01..40, preparar controles fail-closed de distribuicao sem usar chaves reais ou publicar versoes, manter R04-R16 LOCKED, main protegida e producao em HOLD.",
     "references": [
-      "docs/R00_CLOSURE_REPORT_AND_CANONICAL_SYNC_PROPOSAL_2026_12_08.md",
-      "docs/R01_EXISTING_IMPLEMENTATION_AUDIT_AND_PARALLEL_PLAN_2026_12_08.md",
-      "docs/R00_MULTIPLATFORM_PORTABILITY_INVENTORY_2026_12_08.md",
+      "docs/R01_GATE_CLOSURE_AND_BLOCKERS_2026_12_12.md",
+      "docs/R02_GATE_CLOSURE_AND_EVIDENCE_2026_12_12.md",
+      "docs/DEVELOPMENT_ORDER.md",
       "docs/R00_MASTER_OPEN_ITEMS_2026_12_02.md"
     ]
   },
@@ -26,17 +26,17 @@
     {
       "id": "R01",
       "title": "Armazenamento e segurança nativa",
-      "status": "IN_PROGRESS"
+      "status": "TECH_COMPLETE_EXTERNAL_QA_BLOCKED"
     },
     {
       "id": "R02",
       "title": "Integridade e recuperação",
-      "status": "LOCKED"
+      "status": "TECH_COMPLETE_EXTERNAL_BOUNDARY_PENDING"
     },
     {
       "id": "R03",
       "title": "Assinatura e homologação física",
-      "status": "LOCKED"
+      "status": "IN_PROGRESS"
     },
     {
       "id": "R04",
@@ -2351,5 +2351,63 @@
     "new_ideas_backlog_only": true,
     "no_automatic_merge_or_publication": true
   },
-  "checkpoint": "R00 DONE (09/12/2026): Run 48218580196 5/5 qualified jobs SUCCESS (2861/2861 contracts, 4/4 unqualified skipped, 0 APK/OTA/release); P1/P2 Rulesets 29075725/29075727/29075728 active and verified (main, integration, docs/negresco-vision-ai-ecosystem-v1 SHAs preserved); D1 #86 23/23 deprecated (76/76 assets identical) + official Google apksigner 23/23 VERIFIES; 115/115 PRs, 19/19 issues, 405/405 branches, 88/88 multiplatform modules complete. R01 IN_PROGRESS (R02-R16 LOCKED, production HOLD, main intact, parallel Android/Linux/Windows/macOS)."
+  "checkpoint": "Canonical state reconciled on 16/12/2026 per owner formal authorization: R00 DONE; R01 TECH_COMPLETE_EXTERNAL_QA_BLOCKED (b049330e, Run 48929059232 5/5 SUCCESS, SQLCipher 4.18.0 + Secret Service native); R02 TECH_COMPLETE_EXTERNAL_BOUNDARY_PENDING (c56a8ea6, 2887/2887 local PASS, Run 48989221348 4/5 SUCCESS + native-lock-spike FAILURE due to external Maven Central HTTP 429 — NOT 5/5, revalidation required); R03 IN_PROGRESS; R04-R16 LOCKED; production HOLD; all 5 external/CI blockers explicitly preserved.",
+  "r01_technical_closure": {
+    "owner_authorization_date": "2026-12-12",
+    "status": "TECH_COMPLETE_EXTERNAL_QA_BLOCKED",
+    "integration_branch": "integration/r00-consolidation-firewall-20261204",
+    "commits": {
+      "r01_1": "5425018f59efe8ad9ae4ae0b8180503b2ddf3b73",
+      "r01_2": "5bf5d7ee42a21e9a800a8dd6749371e88ef2ec1b",
+      "r01_3": "c430017fc9656f64bba7fa72076ead7a9e59b43f",
+      "r01_4": "b049330e4d355918c0c980ad26a846e24da41a7f"
+    },
+    "controlled_ci_run": {
+      "id": "48929059232",
+      "qualified_jobs": "5/5 SUCCESS",
+      "unqualified_jobs": "4/4 SKIPPED",
+      "publications": "0 APK/OTA/releases"
+    },
+    "cachyos_native_verification": "SQLCipher 4.18.0 community + Linux Secret Service (dbus-run-session + gnome-keyring-daemon + secret-tool): 17/17 PASS; full local regression 2874/2874 PASS",
+    "evidence_doc": "docs/R01_GATE_CLOSURE_AND_BLOCKERS_2026_12_12.md"
+  },
+  "r02_technical_closure": {
+    "owner_authorization_date": "2026-12-16",
+    "status": "TECH_COMPLETE_EXTERNAL_BOUNDARY_PENDING",
+    "integration_branch": "integration/r00-consolidation-firewall-20261204",
+    "commits": {
+      "r02_1": "0ce647ec79e449e094b1cf7aac23d486a2036416",
+      "r02_2": "cc438797ea90bbece8af91c7431a1aef7aa51097",
+      "r02_3": "6d3a3ceaf50406b8cac5da37371d8f7ad6cdba45",
+      "r02_4": "75b49a9d98f0cde518fab5174335c9f967647f90",
+      "r02_5": "c56a8ea693772875b67f644162e2d5b67f054b39"
+    },
+    "local_verification": "21/21 R02 targeted PASS (with sqlcipher 4.18.0) + 13/13 PASS (without sqlcipher on PATH) + 2887/2887 full regression PASS (0 fail, 0 skipped)",
+    "controlled_ci_run": {
+      "id": "48989221348",
+      "qualified_jobs": "4/5 SUCCESS, 1/5 FAILURE (NOT 5/5)",
+      "passing_jobs": [
+        "contracts",
+        "expo-native-diagnostic-compile",
+        "native-lock-android-lab",
+        "sqlcipher-android-lab"
+      ],
+      "failed_job": "native-lock-spike",
+      "failure_cause": "External Maven Central HTTP 429 Too Many Requests on repo.maven.apache.org (org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21); obligation to revalidate native-lock-spike before release preserved",
+      "unqualified_jobs": "4/4 SKIPPED"
+    },
+    "evidence_doc": "docs/R02_GATE_CLOSURE_AND_EVIDENCE_2026_12_12.md"
+  },
+  "r03_opening": {
+    "owner_authorization_date": "2026-12-16",
+    "status": "IN_PROGRESS",
+    "scope": "P0-4/5/6: certificado permanente, atualizacao segura, QA-01..40, dependencias #83, releases #86, SBOM, permissoes, logs, OTA (sem chaves reais e sem publicacao)"
+  },
+  "mandatory_pre_release_blockers": [
+    "Homologacao fisica em aparelho Android real (AndroidKeystoreOperationAuthorizerV1 + AndroidSqlCipherVaultAdapterV1 + QA-01..40)",
+    "Issues #120 e #126 (Guardiao / seguranca nativa fisica Android)",
+    "Execucao nativa em host Windows real (DPAPI + Credential Manager) e host macOS real (Keychain Services)",
+    "Autoridade externa independente da R02 provisionada e verificada (EXTERNAL_SERVICE_ENDPOINT_NOT_PROVISIONED fail-closed)",
+    "Validacao definitiva 5/5 da CI controlada incluindo revalidacao limpa de native-lock-spike (Run 48989221348 teve HTTP 429 externo do Maven Central)"
+  ]
 }
